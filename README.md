@@ -6,6 +6,8 @@ Tokenized funds such as money-market and T-bill tokens are issued with `AUTH_REQ
 
 Standby keeps **issuer-approved capital on call**. Approved providers commit USDC behind a quote ("I'll buy at NAV minus 1.5%"). When an auction reaches the right ledger, anyone can call `execute`, and the vault fills it from the queue in one transaction, with no change to the lending pool.
 
+The app shows that guarantee as an **exit depth curve**: eligible capital stacked by each provider's discount, read live from the vault, giving a headline such as *"Guaranteed exit: 5,351 TUSDC within 3.00% of NAV, 1.03× the debt."* Capital under notice and providers the issuer has frozen are left out.
+
 Built for **Stellar Hacks: Full Orbit**. Everything below runs on **Stellar testnet** against an **unmodified Blend v2 pool**.
 
 ---

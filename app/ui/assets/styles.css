@@ -621,3 +621,16 @@ body.app .site-only, body.site .app-only { display: none !important; }
 .c-amber { color: var(--amber); }
 .depth-panel .chart { margin-top: 10px; }
 @media (max-width: 720px) { .depth-head b { font-size: 26px; } .chart.depth .lbl { font-size: 13px; } .chart.depth .axis text { font-size: 12.5px; } }
+
+/* ---------- hero live exit strip ---------- */
+.exit-strip { display: inline-flex; align-items: center; gap: 12px; margin: 26px auto 0; padding: 10px 18px 10px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); backdrop-filter: blur(8px); color: var(--ink); text-decoration: none; font-size: 14px; transition: border-color .2s; }
+.exit-strip:hover { border-color: var(--signal); }
+.exit-strip .k { font: 600 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.exit-strip b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.exit-strip b span { font-weight: 400; color: var(--muted); }
+.exit-strip.warn { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
+.exit-strip.bad { border-color: color-mix(in srgb, var(--red) 55%, transparent); } .exit-strip.bad b { color: var(--red); }
+.hero .exit-strip + .meta { margin-top: 18px; }
+#freezes .panel .n { font-size: 10.5px; letter-spacing: .14em; margin: 14px 0 6px; }
+@media (max-width: 720px) { .exit-strip { flex-wrap: wrap; justify-content: center; border-radius: 16px; text-align: center; } .exit-strip b span { display: block; font-size: 12.5px; } }
+@media (min-width: 860px) { #freezes .grid { grid-template-columns: repeat(3, 1fr); } }

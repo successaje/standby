@@ -282,6 +282,11 @@ function renderHome(s) {
   const tk = items.join(''); if ($('ticker').dataset.k !== tk) { $('ticker').dataset.k = tk; $('ticker').innerHTML = tk + tk; }
   const ratio = s.coverage.ratio;
   if (s.v2) setHTML($('home-depth'), depthPanel(s));
+  if (s.v2) { const d = depth(s), e = $('hero-exit');
+    e.classList.toggle('bad', d.paused); e.classList.toggle('warn', !d.paused && d.frozen.length > 0);
+    e.querySelector('.light').className = `light ${d.paused ? 'red' : d.frozen.length ? 'amber' : 'green'}`;
+    e.querySelector('b').innerHTML = d.paused ? 'Paused by issuer freeze'
+      : `${fmt(d.total)} TUSDC <span>within ${(d.maxBps / 100).toFixed(2)}% of NAV · ${d.debt ? `${fmt(d.total / d.debt, 2)}× the debt · ` : ''}${d.steps.length} provider${d.steps.length === 1 ? '' : 's'}${d.frozen.length ? ` · ${d.frozen.length} frozen` : ''}</span>`; }
   setHTML($('live-stats'), [
     ['Standby capital', `${fmt(s.v2?.coverage?.available)}<small>TUSDC</small>`, `${s.v2?.coverage?.providers ?? 0} approved providers on call`, 'good'],
     ['Debt at risk', `${fmt(s.coverage.outstanding)}<small>TUSDC</small>`, 'backed by restricted collateral', ''],

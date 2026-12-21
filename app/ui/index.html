@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/styles.css?v=26">
+<link rel="stylesheet" href="/assets/styles.css?v=28">
 </head>
 <body class="site">
 
@@ -99,16 +99,17 @@
     <div class="hero-glow"></div>
     <div class="wrap">
       <a class="badge reveal" href="#/app/proof"><span>Live on Stellar testnet against an unmodified Blend v2 pool</span><b>SEE PROOF →</b></a>
-      <h1 class="reveal d1">Every liquidation needs a buyer.<br class="hide-sm"> <span class="grad">Standby is that buyer.</span></h1>
-      <p class="lead reveal d2">Tokenized funds can only be held by wallets the issuer approves. When a loan backed by one goes underwater, the usual liquidators can't take the collateral, and the lenders absorb the loss. Standby keeps approved capital on call to fill those liquidations at the right moment.</p>
+      <h1 class="reveal d1">A guaranteed exit for<br class="hide-sm"> <span class="grad">tokenized fund collateral.</span></h1>
+      <p class="lead reveal d2">Lenders only accept collateral they can sell when a loan fails. Fund tokens can only be held by wallets their issuer approves, so ordinary liquidators can't buy them. Standby is committed, issuer-approved exit capacity on Stellar. It buys the collateral at a quoted discount, in one transaction, at the right ledger, and it keeps working when the issuer freezes someone.</p>
       <div class="cta reveal d3">
         <a class="btn lg" href="#/app/auctions">Launch app <span class="arrow">→</span></a>
         <a class="btn ghost lg" href="#/" data-anchor="how">See how it works</a>
       </div>
+      <a class="exit-strip reveal d3" id="hero-exit" href="#/" data-anchor="guarantee"><span class="light"></span><span class="k">Guaranteed exit now</span><b>Reading testnet…</b></a>
       <div class="meta reveal d3">
-        <span><svg class="i"><use href="#i-shield"/></svg>No changes to the lending pool</span>
-        <span><svg class="i"><use href="#i-lock"/></svg>Built for AUTH_REQUIRED assets</span>
-        <span><svg class="i"><use href="#i-bolt"/></svg>One transaction per fill</span>
+        <span><svg class="i"><use href="#i-shield"/></svg>No changes to Blend</span>
+        <span><svg class="i"><use href="#i-lock"/></svg>Issuer allow-list respected</span>
+        <span><svg class="i"><use href="#i-ban"/></svg>Routes around issuer freezes</span>
       </div>
 
       <div class="window reveal">
@@ -145,9 +146,9 @@
     <div class="problem">
       <div class="reveal">
         <span class="eyebrow">The problem</span>
-        <h2>Tokenized funds are great collateral that nobody can liquidate.</h2>
+        <h2>Good collateral with no way out.</h2>
         <p>A money-market fund token keeps its value and earns yield, so lenders want to accept it. But its issuer only lets approved wallets hold it. Stellar enforces that at the protocol level, with the <span class="mono">AUTH_REQUIRED</span> flag.</p>
-        <p>So when a borrower's loan goes underwater, a normal liquidator can repay the debt but can never take the collateral out. Rational liquidators stay away, the auction decays, and lenders end up with bad debt.</p>
+        <p>So when a borrower's loan goes underwater, a normal liquidator can repay the debt but can never take the collateral out. Rational liquidators stay away, the auction decays, and lenders end up with bad debt. Without a known exit, pools can't safely list the asset at all.</p>
         <div class="grid g2 mt2">
           <div class="stat"><div class="k">Stuck on testnet</div><div class="v c-red">9,950<small>TBENJI</small></div><div class="d">seized by an unapproved liquidator, never withdrawable</div></div>
           <div class="stat"><div class="k">Written off</div><div class="v c-red">1,000<small>TUSDC</small></div><div class="d">bad debt from one late fill</div></div>
@@ -172,6 +173,17 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- GUARANTEE -->
+  <div class="section wrap" id="guarantee">
+    <div class="section-title reveal">
+      <span class="eyebrow">The guarantee</span>
+      <h2>How much can be exited, right now.</h2>
+      <p>Each approved provider adds a step: the capital it has committed, at the discount it quoted. Capital under notice and providers the issuer has frozen don't count. Read from Stellar testnet as you watch.</p>
+    </div>
+    <div class="reveal" id="home-depth"></div>
+    <div class="grid g4 mt reveal" id="live-stats"></div>
   </div>
 
   <!-- HOW: scrollytelling -->
@@ -199,6 +211,20 @@
   </div>
 
   <!-- WHO -->
+  <!-- FREEZES -->
+  <div class="section wrap" id="freezes">
+    <div class="section-title reveal">
+      <span class="eyebrow">Issuer freezes</span>
+      <h2>The issuer can freeze anyone. The exit still works.</h2>
+      <p>Fund tokens are revocable: the issuer can freeze any holder at any moment. Standby checks every holder's authorization before it moves anything, so a freeze never strands a liquidation halfway. The first two cases ran live on testnet; the third is covered by the contract tests.</p>
+    </div>
+    <div class="grid g3">
+      <div class="panel fit reveal"><span class="ic"><svg><use href="#i-user"/></svg></span><div class="n mono muted">PROVIDER FROZEN</div><h3>Skipped. The next quote fills.</h3><p>Northwind was frozen before Nova's auction. The vault passed over it and Meridian filled alone at +199.</p><p class="mono" style="font-size:12px"><a class="hash" href="https://stellar.expert/explorer/testnet/tx/a782506f1c06432f3a9437318ee24d687872bb8812e3a1c50c33bc4b27c60088" target="_blank" rel="noopener">a78250…0088 ↗</a></p></div>
+      <div class="panel fit reveal d1"><span class="ic"><svg><use href="#i-shield"/></svg></span><div class="n mono muted">VAULT OR POOL FROZEN</div><h3>Market paused, then resumed.</h3><p>The issuer froze the vault during Orin's auction. The keeper held without sending a failing transaction. When the freeze lifted, the fill went through at +204.</p><p class="mono" style="font-size:12px"><a class="hash" href="https://stellar.expert/explorer/testnet/tx/922cf46769310ff818da69b593a2bbfa828885a7934cca6ab37e8882522c8d59" target="_blank" rel="noopener">922cf4…8d59 ↗</a></p></div>
+      <div class="panel fit reveal d2"><span class="ic"><svg><use href="#i-lock"/></svg></span><div class="n mono muted">BORROWER FROZEN</div><h3>Still liquidated. Refund held.</h3><p>Lenders are repaid anyway. The borrower's leftover collateral waits in the vault until the issuer lets it be delivered with <span class="mono">claim_refund</span>.</p><p class="mono muted" style="font-size:12px">covered by contract tests</p></div>
+    </div>
+  </div>
+
   <div class="section wrap" id="who">
     <div class="section-title reveal">
       <span class="eyebrow">Who it's for</span>
@@ -247,16 +273,6 @@
     </div>
   </div>
 
-  <!-- LIVE NETWORK -->
-  <div class="section wrap">
-    <div class="section-title reveal">
-      <span class="eyebrow">Live network</span>
-      <h2>Not a mockup. Read from testnet right now.</h2>
-    </div>
-    <div class="grid g4 reveal" id="live-stats"></div>
-    <div class="mt reveal" id="home-depth"></div>
-  </div>
-
   <!-- WHY STELLAR -->
   <div class="section wrap" id="stellar">
     <div class="section-title reveal">
@@ -298,7 +314,7 @@
   <div class="section wrap narrow">
     <div class="section-title reveal"><span class="eyebrow">FAQ</span><h2>Questions we'd ask too.</h2></div>
     <div class="faq reveal">
-      <details open><summary>Does the Standby vault ever hold the restricted token?</summary><p>No. The vault holds providers' TUSDC and nothing else. When it fills, the pool sends the collateral directly to the chosen provider's approved wallet. On testnet the vault isn't even on TBENJI's allow-list, and its balance is zero.</p></details>
+      <details open><summary>Does the Standby vault hold the restricted token?</summary><p>Only for the length of one transaction. The issuer approves the vault the same way it approves the pool. During a fill the pool sends the lot to the vault, which passes each provider exactly its share and the borrower the rest before the transaction ends. Between fills the vault holds providers' TUSDC and, at most, refunds owed to frozen borrowers.</p></details>
       <details><summary>Who triggers a fill?</summary><p>Anyone. <span class="mono">execute</span> needs no signature from a provider. The vault itself enforces the timing (<span class="mono">TooEarly</span>) and capacity (<span class="mono">NoCapacity</span>), so a keeper can't make it fill badly.</p></details>
       <details><summary>Why fill at ledger +195 and not immediately?</summary><p>Blend's auction gives out 0.5% more of the collateral each ledger. Before about +195 the lot is worth less than the debt it costs to repay. After +200 the debt side starts decaying, which turns into bad debt for lenders. +195 is the first ledger where the trade is fair.</p></details>
       <details><summary>What if the issuer freezes someone?</summary><p>Standby reads each holder's authorization before it fills. A frozen provider is skipped and the next quote fills instead. If the issuer freezes the Standby vault or the lending pool, that market is paused: nothing moves until the freeze is lifted, and nothing fails halfway. A frozen borrower is still liquidated, and their refund waits in the vault.</p></details>
@@ -550,6 +566,6 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
 </nav>
 <div class="toasts" id="toasts"></div>
 <script src="/vendor/freighter-api.js"></script>
-<script src="/assets/app.js?v=26"></script>
+<script src="/assets/app.js?v=28"></script>
 </body>
 </html>
