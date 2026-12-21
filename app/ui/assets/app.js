@@ -46,19 +46,20 @@ function avatar(name, addr, size = 40) {
 const auctions = (s) => s.borrowers.filter((b) => b.auction && b.who !== 'vulture');
 const providers = (s) => (s.v2?.providers || []).filter((p) => p.commitment);
 const queue = (s) => providers(s).slice().sort((a, b) => a.commitment.discountBps - b.commitment.discountBps);
-const nextFiller = (s, need = 0) => queue(s).find((p) => p.commitment.available > 0 && p.commitment.available >= need * 1.1);
+const nextFiller = (s, need = 0) => s.v2?.market?.paused ? null : queue(s).find((p) => !p.frozen && p.commitment.available > 0 && p.commitment.available >= need * 1.1);
 // Mirrors vault v4's plan: cheapest first, each provider fills the whole percent of what is left its capital covers.
 const fillPlan = (s, bid) => {
+  if (s.v2?.market?.paused) return null;
   let left = bid * 1.1; const plan = [];
   for (const p of queue(s)) {
     if (left <= 0) break;
-    const av = p.commitment.available; if (av <= 0) continue;
+    const av = p.commitment.available; if (av <= 0 || p.frozen) continue;
     const pct = av >= left ? 100 : Math.floor(av * 100 / left); if (!pct) continue;
     plan.push({ p, pct }); left = pct === 100 ? 0 : left - Math.ceil(left * pct) / 100;
   }
   return left > 0 ? null : plan;
 };
-const planText = (plan) => !plan ? '<span class="c-red">no capacity</span>' : plan.map(({ p, pct }, i) =>
+const planText = (plan) => !plan ? (S?.v2?.market?.paused ? '<span class="c-red">paused by issuer freeze</span>' : '<span class="c-red">no capacity</span>') : plan.map(({ p, pct }, i) =>
   `${esc(cap(p.name))} ${plan.length > 1 ? (i === plan.length - 1 && i > 0 ? 'rest ' : `${pct}% `) : ''}· ${(p.commitment.discountBps / 100).toFixed(2)}%`).join(' + ');
 const fills = (s) => s.txlog.filter((t) => /StandbyVault.*execute/.test(t.step) && t.hash && t.status === 'SUCCESS');
 function navHistory(s) {
@@ -264,6 +265,18 @@ function renderDocs(s) {
 }
 
 /* =========================== APP =========================== */
+// Issuer freezes: a paused market, or providers the fill will route around.
+function freezeBanner(s) {
+  const m = s.v2?.market; if (!m) return '';
+  const frozen = (s.v2.providers || []).filter((p) => p.frozen && p.commitment?.available > 0);
+  if (m.paused) return `<div class="panel freeze-banner bad"><span class="big-ic">${icon('lock')}</span><div><span class="eyebrow">Freeze detected · market paused</span>
+      <h2 style="margin:8px 0 4px">TBENJI liquidations are paused</h2><p class="sub" style="margin:0">${esc(m.reason)}. Standby will not fill while the issuer's freeze is in place, so no capital moves and no transaction fails halfway. Fills resume on their own when the freeze is lifted.</p></div>
+      <div class="end"><a class="btn sm ghost" href="#/app/issuer">Issuer controls <span class="arrow">→</span></a></div></div>`;
+  if (frozen.length) return `<div class="panel freeze-banner warn"><span class="big-ic">${icon('lock')}</span><div><span class="eyebrow">Freeze detected · routing around it</span>
+      <h2 style="margin:8px 0 4px">${frozen.map((p) => esc(cap(p.name))).join(' and ')} ${frozen.length > 1 ? 'are' : 'is'} frozen by the issuer</h2><p class="sub" style="margin:0">A frozen provider can't receive TBENJI, so Standby skips it and fills from the next quote. Exit capacity still eligible: <b class="num">${fmt(m.capacity)} TUSDC</b> from ${m.eligible} provider${m.eligible === 1 ? '' : 's'}.</p></div>
+      <div class="end"><a class="btn sm ghost" href="#/app/issuer">Issuer controls <span class="arrow">→</span></a></div></div>`;
+  return '';
+}
 function demoPanel(s) {
   const d = s.demo?.current; if (!d) return '';
   const st = (x) => (x.status === 'done' ? 'ok' : x.status === 'run' ? 'run' : x.status === 'err' ? 'err' : '');
@@ -272,7 +285,7 @@ function demoPanel(s) {
       <p class="sub">About a minute of real testnet transactions. The auction chart appears as soon as Blend opens it.</p></div><div class="end"><span class="pill warn"><span class="dot amber"></span>Step ${Math.min(d.step + 1, d.steps.length - 1)} of ${d.steps.length - 1}</span></div></div>${steps}</div>`;
   if (d.status === 'auction') {
     const b = s.borrowers.find((x) => x.address === d.address), el = b?.auction?.elapsed;
-    return `<div class="demo-strip"><span class="pill good"><span class="dot"></span>Live demo · ${esc(d.name)}</span><span>Liquidating ${d.percent}% of the position. A keeper on this server calls <span class="mono">execute</span> the moment the vault allows it${el != null ? `, in about ${Math.max(0, FILL_AT - el)} ledgers` : ''}. No one signs for the providers.</span>${d.error ? `<span class="c-red mono" style="font-size:11.5px">last try: ${esc(d.error)}</span>` : ''}</div>`;
+    return `<div class="demo-strip"><span class="pill good"><span class="dot"></span>Live demo · ${esc(d.name)}</span><span>Liquidating ${d.percent}% of the position. A keeper on this server calls <span class="mono">execute</span> the moment the vault allows it${el != null ? `, in about ${Math.max(0, FILL_AT - el)} ledgers` : ''}. No one signs for the providers.</span>${d.paused ? `<span class="pill bad">Held: market paused</span>` : ''}${d.error ? `<span class="c-red mono" style="font-size:11.5px">last try: ${esc(d.error)}</span>` : ''}</div>`;
   }
   if (d.status === 'filled') {
     const off = d.fillLedger && d.auctionBlock ? d.fillLedger - d.auctionBlock : null;
@@ -306,10 +319,26 @@ function startDemo() {
   };
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-demo-start]')) startDemo(); });
+const FREEZE_COPY = {
+  northwind: ['Northwind', 'Northwind can no longer receive TBENJI. Standby skips it and fills from the next quote.'],
+  meridian: ['Meridian', 'Meridian can no longer receive TBENJI. Standby skips it and fills from the next quote.'],
+  vault: ['the Standby vault', 'Standby can no longer hold TBENJI, so it pauses the market: no fills, no capital moved, until the freeze is lifted.'],
+};
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-freeze]'); if (!b) return;
+  const t = b.dataset.freeze, frozen = b.dataset.to === '1', [name, effect] = FREEZE_COPY[t];
+  runFlow({
+    title: frozen ? `Freeze ${name}` : `Lift the freeze on ${name}`,
+    intro: frozen ? `The test issuer deauthorizes ${name} on TBENJI, the same <span class="mono">set_authorized</span> call a real fund issuer makes to freeze a holder.` : `The test issuer authorizes ${name} on TBENJI again.`,
+    rows: [['Signed by', 'test issuer (demo key)'], ['Call', `TBENJI · set_authorized(${frozen ? 'false' : 'true'})`], ['Effect', frozen ? effect : 'back in the fill queue']],
+    ok: frozen ? 'Freeze' : 'Unfreeze', stages: ['Issuer signs set_authorized', 'Confirmed on testnet', 'Standby re-reads the market'],
+    exec: async (stage) => { const j = await api('/api/demo/freeze', { target: t, frozen }); stage(2); await poll(); pollIssuer?.(); return { ...j, label: frozen ? `${cap(name)} frozen` : `${cap(name)} unfrozen` }; },
+  });
+});
 
 let chartKey = '';
 function renderAuctions(s) {
-  const list = auctions(s), body = $('auc-body'), demo = demoPanel(s), d = s.demo?.current;
+  const list = auctions(s), body = $('auc-body'), fb = freezeBanner(s), demo = fb + (fb && demoPanel(s) ? '<div class="mt"></div>' : '') + demoPanel(s), d = s.demo?.current;
   if (!list.length) {
     const last = fills(s).slice(-1)[0], setting = d?.status === 'setup';
     setHTML(body, demo + (setting ? '' : `<div class="panel glow ${demo ? 'mt' : ''}"><div class="empty"><div class="ic">${icon('moon')}</div><h3>All quiet. No auction is open.</h3>
@@ -507,7 +536,7 @@ function renderProviders(s) {
   }
   const q = queue(s), nf = nextFiller(s), maxAmt = Math.max(1, ...q.map((x) => x.commitment.amount));
   setHTML($('queue'), q.map((x, i) => `<div class="q-row ${x === nf ? 'next' : ''}"><div class="rank">${i + 1}</div>
-      <div><div style="display:flex;align-items:center;gap:10px">${avatar(x.name, x.address, 28)}<b style="font:600 14px var(--display)">${esc(cap(x.name))}</b>${x.address === p.address ? '<span class="pill dim">You</span>' : ''}${x === nf ? '<span class="pill good">Fills next</span>' : x.commitment.available === 0 ? '<span class="pill dim">Skipped</span>' : ''}</div>
+      <div><div style="display:flex;align-items:center;gap:10px">${avatar(x.name, x.address, 28)}<b style="font:600 14px var(--display)">${esc(cap(x.name))}</b>${x.address === p.address ? '<span class="pill dim">You</span>' : ''}${x.frozen ? '<span class="pill bad">Frozen by issuer</span>' : x === nf ? '<span class="pill good">Fills next</span>' : x.commitment.available === 0 ? '<span class="pill dim">Skipped</span>' : ''}</div>
         <div class="bar"><i class="a" style="width:${(x.commitment.available / maxAmt) * 100}%"></i><i class="p" style="width:${(x.commitment.pending / maxAmt) * 100}%"></i></div></div>
       <div style="text-align:right"><div class="num" style="font-size:16px;font-weight:600">${(x.commitment.discountBps / 100).toFixed(2)}%</div><div class="muted mono" style="font-size:11px">${fmt(x.commitment.available)} avail</div></div></div>`).join('') || '<div class="muted">No commitments yet.</div>');
   const mine = !p.address ? [] : s.txlog.filter((t) => t.addr === p.address || (!p.isWallet && t.step.toLowerCase().startsWith(p.name)) || (c.fills > 0 && /v[234]\.execute/.test(t.step))).reverse();
@@ -668,6 +697,13 @@ function renderIssuer() {
   const f = I.flags || {};
   setHTML($('iss-flags'), [['AUTH_REQUIRED', f.auth_required, 'holders need approval'], ['AUTH_REVOCABLE', f.auth_revocable, 'approval can be withdrawn'], ['AUTH_CLAWBACK', f.auth_clawback_enabled, 'issuer can claw back'], ['AUTH_IMMUTABLE', f.auth_immutable, 'flags are locked']]
     .map(([k, on, d]) => `<div class="row"><span><span class="mono" style="color:var(--ink)">${k}</span><br><small>${d}</small></span><span class="pill ${on ? 'good' : 'dim'}">${on ? 'On' : 'Off'}</span></div>`).join(''));
+  const m = S.v2?.market, prov = (n) => S.v2?.providers?.find((p) => p.name === n);
+  const targets = [['northwind', 'Northwind', 'Provider · 1.50% quote', prov('northwind')?.frozen],
+    ['meridian', 'Meridian', 'Provider · 3.00% quote', prov('meridian')?.frozen],
+    ['vault', 'Standby vault v5', 'Freezing it pauses the market', m?.paused === 1]];
+  setHTML($('iss-freeze'), `<div class="facts">${targets.map(([t, name, d, fz]) => `<div class="row"><span><span class="light ${fz ? 'red' : 'green'}"></span><b style="color:var(--ink)">${name}</b><br><small>${d}</small></span>
+      <span style="display:flex;gap:8px;align-items:center"><span class="pill ${fz ? 'bad' : 'good'}">${fz ? 'Frozen' : 'Authorized'}</span><button class="btn sm ${fz ? '' : 'ghost'}" data-freeze="${t}" data-to="${fz ? 0 : 1}" ${busy ? 'disabled' : ''}>${fz ? 'Unfreeze' : 'Freeze'}</button></span></div>`).join('')}</div>
+    <p class="muted" style="font-size:12.5px;margin-top:12px">${m ? `Market: <b class="${m.paused ? 'c-red' : 'c-signal'}">${m.paused ? 'paused' : 'open'}</b> · eligible exit capacity <b class="num">${fmt(m.capacity)} TUSDC</b> from ${m.eligible} provider${m.eligible === 1 ? '' : 's'}${m.frozen ? ` · ${m.frozen} frozen` : ''}` : ''}</p>`);
   setHTML($('iss-contracts'), I.contracts.map((c) => `<div class="c-card"><span class="ic">${icon('cube')}</span><div><b>${c.label}</b><small>${short(c.id, 6)} · holds ${fmt(c.balance, 0)} TBENJI</small></div>
       <div class="acts"><span class="pill ${c.authorized ? 'good' : 'dim'}">${c.authorized ? 'Authorized' : 'Not authorized'}</span></div></div>`).join(''));
 }
