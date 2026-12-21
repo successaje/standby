@@ -1,0 +1,9 @@
+# testnet keys: created by app/run.js and the demo runner. TESTNET ONLY, never commit.
+app/state.json
+app/demo.json
+.env*
+# build output and dependencies
+node_modules/
+target/
+blend-tests/blend-contracts-v2/
+.DS_Store
