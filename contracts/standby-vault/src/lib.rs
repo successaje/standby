@@ -1,14 +1,15 @@
 #![no_std]
-//! Standby vault v3 — provider commitments, priced at the provider's quote.
+//! Standby vault v4 — provider commitments, priced at each provider's quote, split across providers.
 //!
 //! Providers (issuer-approved buyers) commit debt-asset capital at a discount they choose. Withdrawals
 //! need a notice period, so committed capital is really standby. `execute` (keeper-callable, no auth)
-//! fills a Blend v2 user-liquidation auction from the cheapest provider with enough available capital,
-//! and prices the fill at that provider's quote: the provider pays the debt and receives collateral worth
+//! fills a Blend v2 user-liquidation auction by working down the queue from the cheapest provider: each
+//! provider fills the share of the auction its capital covers (Blend fills a percent of what is left), and
+//! each share is priced at that provider's own quote: the provider pays the debt and receives collateral worth
 //! debt / (1 - discount) at the pool oracle's NAV. Any collateral beyond that goes back to the borrower, so
 //! the borrower's liquidation cost is capped at the winning quote instead of whatever the auction gives.
 //!
-//! Spike limits: one debt asset per vault; one provider per fill; the oracle is the pool's own.
+//! Spike limits: one debt asset per vault; shares are whole percents of what is left; the oracle is the pool's own.
 use soroban_sdk::{
     contract, contractclient, contracterror, contractimpl, symbol_short, contracttype, panic_with_error, token, vec,
     Address, Env, Map, Vec,
@@ -221,9 +222,9 @@ impl StandbyVault {
         amt
     }
 
-    /// Keeper-callable. Fills `user`'s auction from the cheapest provider with enough available capital,
-    /// at that provider's quote. Returns the provider.
-    pub fn execute(e: Env, pool: Address, user: Address, collateral: Address) -> Address {
+    /// Keeper-callable. Fills `user`'s auction down the queue, cheapest quote first, each provider covering
+    /// the share its available capital allows and paid at its own quote. Returns the providers that filled.
+    pub fn execute(e: Env, pool: Address, user: Address, collateral: Address) -> Vec<Address> {
         if Self::wait(e.clone(), pool.clone(), user.clone()) > 0 { panic_with_error!(&e, StandbyError::TooEarly); }
         let debt_asset = asset(&e);
         let pc = PoolClient::new(&e, &pool);
@@ -231,57 +232,81 @@ impl StandbyVault {
         // dTokens -> underlying is >= 1:1; 10% headroom covers accrued interest for the capacity check.
         let need = auction.bid.get(debt_asset.clone()).unwrap_or(0) * 11 / 10;
 
-        let mut best: Option<(Address, Commitment)> = None;
+        // Plan: providers with available capital, cheapest first (stable on ties: earlier commitment wins).
+        let mut queue: Vec<Address> = vec![&e];
+        let mut quotes: Vec<u32> = vec![&e];
         for p in providers(&e).iter() {
             if let Some(c) = load(&e, &p) {
-                if c.amount - c.pending >= need && best.as_ref().map_or(true, |(_, b)| c.discount_bps < b.discount_bps) {
-                    best = Some((p.clone(), c));
-                }
+                if c.amount - c.pending <= 0 { continue; }
+                let mut i = 0;
+                while i < quotes.len() && quotes.get(i).unwrap() <= c.discount_bps { i += 1; }
+                queue.insert(i, p.clone());
+                quotes.insert(i, c.discount_bps);
             }
         }
-        let (provider, mut c) = best.unwrap_or_else(|| panic_with_error!(&e, StandbyError::NoCapacity));
+        // Each provider takes the whole percent of what is left that its capital covers.
+        let mut plan: Vec<(Address, u32)> = vec![&e];
+        let mut left = need;
+        for p in queue.iter() {
+            if left <= 0 { break; }
+            let c = load(&e, &p).unwrap();
+            let avail = c.amount - c.pending;
+            let pct: i128 = if avail >= left { 100 } else { avail * 100 / left };
+            if pct == 0 { continue; }
+            plan.push_back((p.clone(), pct as u32));
+            left = if pct == 100 { 0 } else { left - (left * pct + 99) / 100 };
+        }
+        if left > 0 { panic_with_error!(&e, StandbyError::NoCapacity); }
 
-        // 1. Fill, repay and withdraw the seized collateral to the vault. The issuer approves the vault
-        //    itself to hold the collateral, the same way it approves the pool.
         let me = e.current_contract_address();
         let debt = token::Client::new(&e, &debt_asset);
         let cl = token::Client::new(&e, &collateral);
-        let cap = c.amount - c.pending;
-        let debt_before = debt.balance(&me);
-        let coll_before = cl.balance(&me);
-        debt.approve(&me, &pool, &cap, &(e.ledger().sequence() + 10));
-        let reqs = vec![
-            &e,
-            Request { request_type: 6, address: user.clone(), amount: 100 },
-            Request { request_type: 5, address: debt_asset.clone(), amount: cap },
-            Request { request_type: 3, address: collateral.clone(), amount: i128::MAX },
-        ];
-        pc.submit_with_allowance(&me, &me, &me, &reqs);
-        let spent = debt_before - debt.balance(&me);
-        let lot = cl.balance(&me) - coll_before;
-        debt.approve(&me, &pool, &0, &e.ledger().sequence());
+        let mut filled: Vec<Address> = vec![&e];
+        let mut refund = 0i128;
+        for (provider, pct) in plan.iter() {
+            let mut c = load(&e, &provider).unwrap();
+            // 1. Fill this share, repay it from this provider's capital, withdraw its lot to the vault.
+            let cap = c.amount - c.pending;
+            let debt_before = debt.balance(&me);
+            let coll_before = cl.balance(&me);
+            debt.approve(&me, &pool, &cap, &(e.ledger().sequence() + 10));
+            let reqs = vec![
+                &e,
+                Request { request_type: 6, address: user.clone(), amount: pct as i128 },
+                Request { request_type: 5, address: debt_asset.clone(), amount: cap },
+                Request { request_type: 3, address: collateral.clone(), amount: i128::MAX },
+            ];
+            pc.submit_with_allowance(&me, &me, &me, &reqs);
+            let spent = debt_before - debt.balance(&me);
+            let lot = cl.balance(&me) - coll_before;
+            debt.approve(&me, &pool, &0, &e.ledger().sequence());
 
-        // 2. The provider gets collateral worth `spent` at its quote (all of the lot, if it is worth less).
-        let seized = price_out(&e, &pool, &debt_asset, &collateral, spent, c.discount_bps).min(lot);
-        cl.transfer(&me, &provider, &seized);
+            // 2. This provider gets collateral worth `spent` at its own quote (all of its slice, if worth less).
+            let seized = price_out(&e, &pool, &debt_asset, &collateral, spent, c.discount_bps).min(lot);
+            cl.transfer(&me, &provider, &seized);
+            refund += lot - seized;
+
+            c.amount -= spent;
+            c.filled += spent;
+            c.seized += seized;
+            c.fills += 1;
+            store(&e, &provider, &c);
+            e.events().publish((symbol_short!("sb_fill"), user.clone(), provider.clone()), (spent, seized, pct));
+            filled.push_back(provider);
+        }
 
         // 3. The rest goes back to the borrower. If they cannot receive it right now (for example the issuer
         //    froze their trustline), it is held for them and `claim_refund` delivers it later.
-        let refund = lot - seized;
-        if refund > 0 && cl.try_transfer(&me, &user, &refund).is_err() {
-            let k = Key::Owed(user.clone(), collateral.clone());
-            let prev: i128 = e.storage().persistent().get(&k).unwrap_or(0);
-            e.storage().persistent().set(&k, &(prev + refund));
-            e.storage().persistent().extend_ttl(&k, 100_000, 500_000);
+        if refund > 0 {
+            if cl.try_transfer(&me, &user, &refund).is_err() {
+                let k = Key::Owed(user.clone(), collateral.clone());
+                let prev: i128 = e.storage().persistent().get(&k).unwrap_or(0);
+                e.storage().persistent().set(&k, &(prev + refund));
+                e.storage().persistent().extend_ttl(&k, 100_000, 500_000);
+            }
+            e.events().publish((symbol_short!("sb_refund"), user), refund);
         }
-
-        c.amount -= spent;
-        c.filled += spent;
-        c.seized += seized;
-        c.fills += 1;
-        store(&e, &provider, &c);
-        e.events().publish((symbol_short!("sb_fill"), user, provider.clone()), (spent, seized, refund));
-        provider
+        filled
     }
 }
 
