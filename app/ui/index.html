@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standby · Liquidation coverage for tokenized funds on Stellar</title>
+<meta name="description" content="Standby keeps issuer-approved capital on call so tokenized funds on Stellar can be used as collateral: every liquidation has a buyer, at the right ledger.">
+<meta property="og:title" content="Standby · Liquidation coverage for tokenized funds">
+<meta property="og:description" content="Approved capital on call for restricted collateral on Stellar. Live on testnet against an unmodified Blend v2 pool.">
+<meta name="theme-color" content="#060a12">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script>
+  // Set the theme before first paint: saved choice, else the OS preference.
+  (function () { var t = localStorage.getItem('standby.theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); document.documentElement.dataset.theme = t; })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/styles.css?v=24">
+</head>
+<body class="site">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ext" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-checkc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></g></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></symbol>
+  <symbol id="i-coins" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M9 15v3c0 1.7 2.7 3 6 3s6-1.3 6-3v-5c0-1.7-2.7-3-6-3"/></g></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></g></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></g></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3 7 9 5 9-5M12 12v10"/></g></symbol>
+  <symbol id="i-radar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18 6"/></g></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10 12 4l9 6H3ZM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></g></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M10 21v-3h4v3"/></g></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></g></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></g></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/></g></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></g></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h11v4"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M16 13.5h4"/><circle cx="16.5" cy="13.5" r=".6" fill="currentColor"/></g></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></g></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></g></symbol>
+  <!-- ecosystem marks: simple glyphs, not the projects' official logos -->
+  <symbol id="m-stellar" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="10"/><path d="M3 20 29 10" stroke-linecap="round"/><path d="M5 25 27 16" stroke-linecap="round" opacity=".6"/></g></symbol>
+  <symbol id="m-soroban" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16 4 27 10v12L16 28 5 22V10Z"/><path d="M11 13h10M11 19h10"/></g></symbol>
+  <symbol id="m-blend" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="16" r="7"/><circle cx="20" cy="16" r="7"/></g></symbol>
+  <symbol id="m-oracle" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 22 10 14l5 5 6-9 7 6"/><circle cx="21" cy="10" r="2"/></g></symbol>
+  <symbol id="m-sac" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="20" height="20" rx="6"/><path d="M12 16l3 3 5-6" stroke-linecap="round" stroke-linejoin="round"/></g></symbol>
+</svg>
+
+<!-- SITE HEADER -->
+<header class="topbar site-only" id="site-top">
+  <div class="wrap">
+    <a class="brand" href="#/"><img src="/assets/logo.svg" alt=""><div><b>STANDBY</b><small>LIQUIDATION COVERAGE</small></div></a>
+    <nav class="nav site-nav">
+      <a href="#/" data-anchor="product">Product</a>
+      <a href="#/" data-anchor="how">How it works</a>
+      <a href="#/" data-anchor="who">Who it's for</a>
+      <a href="#/" data-anchor="stellar">Why Stellar</a>
+      <a href="#/docs" data-r="docs">Docs</a>
+    </nav>
+    <div class="right">
+      <span class="chip hide-sm"><span class="dot off live-dot"></span><span class="live-txt">TESTNET</span></span>
+      <button class="theme-btn" data-theme-toggle title="Toggle theme" aria-label="Toggle light or dark theme"><svg class="sun"><use href="#i-sun"/></svg><svg class="moon"><use href="#i-moon"/></svg></button>
+      <a class="btn sm" href="#/app/auctions">Launch app <span class="arrow">→</span></a>
+    </div>
+  </div>
+</header>
+
+<!-- APP HEADER -->
+<header class="topbar app-only">
+  <div class="wrap">
+    <a class="brand" href="#/"><img src="/assets/logo.svg" alt=""><div><b>STANDBY</b></div><span class="tag">APP</span></a>
+    <nav class="nav" id="nav">
+      <a href="#/app/auctions" data-r="auctions">Auctions</a>
+      <a href="#/app/providers" data-r="providers">Providers</a>
+      <a href="#/app/positions" data-r="positions">Positions</a>
+      <a href="#/app/issuer" data-r="issuer">Issuer</a>
+      <a href="#/app/proof" data-r="proof">Proof</a>
+    </nav>
+    <div class="right">
+      <span class="chip hide-sm"><span class="dot off live-dot"></span><span class="live-txt">CONNECTING</span></span>
+      <span class="chip hide-sm">LEDGER <span class="ledger-tick num" id="ledger">———</span></span>
+      <div class="wallet-wrap"><button class="btn sm wallet-btn" id="wallet-btn"><svg class="i"><use href="#i-wallet"/></svg><span>Connect wallet</span></button><div class="wallet-menu" id="wallet-menu" hidden></div></div>
+      <button class="theme-btn" data-theme-toggle title="Toggle theme" aria-label="Toggle light or dark theme"><svg class="sun"><use href="#i-sun"/></svg><svg class="moon"><use href="#i-moon"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- ============================== LANDING ============================== -->
+<section class="view" id="v-home">
+  <div class="hero" id="product">
+    <div class="hero-glow"></div>
+    <div class="wrap">
+      <a class="badge reveal" href="#/app/proof"><span>Live on Stellar testnet against an unmodified Blend v2 pool</span><b>SEE PROOF →</b></a>
+      <h1 class="reveal d1">Every liquidation needs a buyer.<br class="hide-sm"> <span class="grad">Standby is that buyer.</span></h1>
+      <p class="lead reveal d2">Tokenized funds can only be held by wallets the issuer approves. When a loan backed by one goes underwater, the usual liquidators can't take the collateral, and the lenders absorb the loss. Standby keeps approved capital on call to fill those liquidations at the right moment.</p>
+      <div class="cta reveal d3">
+        <a class="btn lg" href="#/app/auctions">Launch app <span class="arrow">→</span></a>
+        <a class="btn ghost lg" href="#/" data-anchor="how">See how it works</a>
+      </div>
+      <div class="meta reveal d3">
+        <span><svg class="i"><use href="#i-shield"/></svg>No changes to the lending pool</span>
+        <span><svg class="i"><use href="#i-lock"/></svg>Built for AUTH_REQUIRED assets</span>
+        <span><svg class="i"><use href="#i-bolt"/></svg>One transaction per fill</span>
+      </div>
+
+      <div class="window reveal">
+        <div class="bar"><i></i><i></i><i></i><span class="url"><svg class="i" style="width:12px;height:12px"><use href="#i-lock"/></svg>standby.app/auctions</span><span class="pill good" id="hw-pill"><span class="dot"></span>Live</span></div>
+        <div class="body">
+          <div>
+            <div class="panel-head"><div><h2 id="hw-title" style="font:600 14px var(--display);letter-spacing:.1em;text-transform:uppercase;margin:0">Liquidation replay</h2><div class="muted mono" style="font-size:11px;margin-top:4px" id="hw-sub">Iona · filled by vault v2 on testnet</div></div></div>
+            <svg class="chart mt" id="hw-chart" viewBox="0 0 760 300"></svg>
+            <div class="legend"><span><i style="background:var(--sky)"></i>Collateral value</span><span><i style="background:var(--amber)"></i>Debt to repay</span><span><i style="background:var(--signal)"></i>Standby fill window</span></div>
+          </div>
+          <div>
+            <div class="facts" id="hw-facts"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="logos reveal">
+        <div class="k">Built on Stellar's native rails</div>
+        <div class="row">
+          <span class="mark"><svg><use href="#m-stellar"/></svg>Stellar</span>
+          <span class="mark"><svg><use href="#m-soroban"/></svg>Soroban</span>
+          <span class="mark"><svg><use href="#m-blend"/></svg>Blend v2</span>
+          <span class="mark"><svg><use href="#m-sac"/></svg>Stellar Asset Contract</span>
+          <span class="mark"><svg><use href="#m-oracle"/></svg>SEP-40 oracles</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ticker"><div class="track" id="ticker"></div></div>
+
+  <!-- PROBLEM -->
+  <div class="section wrap">
+    <div class="problem">
+      <div class="reveal">
+        <span class="eyebrow">The problem</span>
+        <h2>Tokenized funds are great collateral that nobody can liquidate.</h2>
+        <p>A money-market fund token keeps its value and earns yield, so lenders want to accept it. But its issuer only lets approved wallets hold it. Stellar enforces that at the protocol level, with the <span class="mono">AUTH_REQUIRED</span> flag.</p>
+        <p>So when a borrower's loan goes underwater, a normal liquidator can repay the debt but can never take the collateral out. Rational liquidators stay away, the auction decays, and lenders end up with bad debt.</p>
+        <div class="grid g2 mt2">
+          <div class="stat"><div class="k">Stuck on testnet</div><div class="v c-red">9,950<small>TBENJI</small></div><div class="d">seized by an unapproved liquidator, never withdrawable</div></div>
+          <div class="stat"><div class="k">Written off</div><div class="v c-red">1,000<small>TUSDC</small></div><div class="d">bad debt from one late fill</div></div>
+        </div>
+      </div>
+      <div class="flow-cols reveal d2">
+        <div class="panel flow">
+          <h4 class="c-red">Without Standby</h4>
+          <div class="node"><span class="ic" style="background:var(--red-soft);color:var(--red)"><svg><use href="#i-user"/></svg></span><div><b>Generic liquidator</b><small>not on the allow-list</small></div></div>
+          <div class="edge"><span>fills + repays</span></div>
+          <div class="node"><span class="ic" style="background:var(--sky-soft);color:var(--sky)"><svg><use href="#m-blend"/></svg></span><div><b>Blend pool</b><small>debt repaid</small></div></div>
+          <div class="edge bad"><span>withdraw ✕ #11</span></div>
+          <div class="node"><span class="ic" style="background:var(--red-soft);color:var(--red)"><svg><use href="#i-ban"/></svg></span><div><b>Collateral stuck</b><small>BalanceDeauthorized</small></div></div>
+        </div>
+        <div class="panel flow">
+          <h4 class="c-signal">With Standby</h4>
+          <div class="node"><span class="ic" style="background:var(--signal-soft);color:var(--signal)"><svg><use href="#i-radar"/></svg></span><div><b>Any keeper</b><small>no keys, no approval</small></div></div>
+          <div class="edge good"><span>execute at +195</span></div>
+          <div class="node"><span class="ic" style="background:var(--signal-soft);color:var(--signal)"><svg><use href="#i-shield"/></svg></span><div><b>Standby vault</b><small>fill · repay · withdraw</small></div></div>
+          <div class="edge good"><span>one transaction</span></div>
+          <div class="node"><span class="ic" style="background:var(--signal-soft);color:var(--signal)"><svg><use href="#i-checkc"/></svg></span><div><b>Approved provider</b><small>receives the collateral</small></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW: scrollytelling -->
+  <div class="section wrap" id="how">
+    <div class="section-title reveal">
+      <span class="eyebrow">How it works</span>
+      <h2>Timing is the whole game.</h2>
+      <p>Blend sells collateral in a Dutch auction. Too early and the filler loses money. Too late and the lenders do. Scroll through a real liquidation from testnet.</p>
+    </div>
+    <div class="story">
+      <div class="sticky">
+        <div class="panel glow">
+          <div class="story-head"><span class="pill sky" id="st-pill">Ledger +0</span><span class="muted mono" style="font-size:11px">Iona · 7,800 TBENJI lot · 4,000 TUSDC debt · NAV $0.55</span></div>
+          <svg class="chart" id="st-chart" viewBox="0 0 760 320"></svg>
+          <div class="story-read" id="st-read"></div>
+        </div>
+      </div>
+      <div class="steps">
+        <div class="s" data-t="2"><div class="n">01 · TRIGGER</div><h3>The fund's NAV is marked down</h3><p>The oracle reports a lower price. Iona's 10,000 TBENJI no longer covers her 5,000 TUSDC loan, and Blend opens a liquidation auction for 80% of the position.</p></div>
+        <div class="s" data-t="110"><div class="n">02 · WAIT</div><h3>The lot grows every ledger</h3><p>Each 5-second ledger releases another 0.5% of the collateral. Filling now would pay 4,000 TUSDC for collateral worth far less. The vault simply refuses: <span class="mono">TooEarly</span>.</p></div>
+        <div class="s" data-t="196"><div class="n">03 · FILL</div><h3>At +195, Standby fills in one transaction</h3><p>A keeper calls <span class="mono">execute</span>. The vault works down the queue from the cheapest approved provider and repays the debt in full. Each provider receives collateral worth the debt at its quoted discount, and whatever is left goes back to the borrower. On testnet: ledger +196, Northwind, zero bad debt.</p></div>
+        <div class="s" data-t="250"><div class="n">04 · OR LOSE</div><h3>Wait longer and lenders pay</h3><p>After +200 the debt side decays. Whatever isn't repaid is written off to the pool's backstop. One testnet fill at +225 left 1,000 TUSDC of bad debt. Standby exists so that doesn't happen.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHO -->
+  <div class="section wrap" id="who">
+    <div class="section-title reveal">
+      <span class="eyebrow">Who it's for</span>
+      <h2>Three parties, one missing piece.</h2>
+      <p>Issuers want their fund to be useful. Pools want their loans to be safe. Capital wants a yield. Standby connects them.</p>
+      <div class="mt2"><div class="seg" id="aud-seg"><button data-a="issuers" class="on">Issuers</button><button data-a="providers">Capital providers</button><button data-a="pools">Lending pools</button></div></div>
+    </div>
+    <div class="panel aud reveal" data-aud="issuers">
+      <div>
+        <span class="eyebrow">For fund issuers</span>
+        <h3>Make your fund token borrowable without giving up control.</h3>
+        <ul>
+          <li><svg><use href="#i-checkc"/></svg><span><b>Your allow-list stays the law.</b> Collateral only ever moves to wallets you've approved.</span></li>
+          <li><svg><use href="#i-checkc"/></svg><span><b>The vault never holds your asset.</b> It's not on your allow-list and holds zero tokens. Collateral moves pool → provider directly.</span></li>
+          <li><svg><use href="#i-checkc"/></svg><span><b>Every holder is visible on-chain.</b> The issuer view lists every approved and unapproved account.</span></li>
+        </ul>
+        <a class="btn ghost" href="#/app/issuer">Open the issuer view <span class="arrow">→</span></a>
+      </div>
+      <div class="aud-art" id="art-issuers"></div>
+    </div>
+    <div class="panel aud" data-aud="providers" hidden>
+      <div>
+        <span class="eyebrow">For capital providers</span>
+        <h3>Get paid to be the buyer of last resort.</h3>
+        <ul>
+          <li><svg><use href="#i-checkc"/></svg><span><b>Quote your own discount.</b> Lower quotes fill first, a fill splits down the queue when one provider can't cover it, and your quote is your price: you receive collateral worth the debt you repay, at that discount to NAV.</span></li>
+          <li><svg><use href="#i-checkc"/></svg><span><b>Capital on call, not locked forever.</b> Give notice and it unlocks after a short notice period.</span></li>
+          <li><svg><use href="#i-checkc"/></svg><span><b>No bots to run.</b> Anyone can trigger a fill. Your keys never sign it.</span></li>
+        </ul>
+        <a class="btn ghost" href="#/app/providers">Open provider console <span class="arrow">→</span></a>
+      </div>
+      <div class="aud-art" id="art-providers"></div>
+    </div>
+    <div class="panel aud" data-aud="pools" hidden>
+      <div>
+        <span class="eyebrow">For lending pools</span>
+        <h3>List tokenized funds as collateral and keep lenders whole.</h3>
+        <ul>
+          <li><svg><use href="#i-checkc"/></svg><span><b>Zero changes to Blend.</b> Standby uses the pool's public auction interface.</span></li>
+          <li><svg><use href="#i-checkc"/></svg><span><b>Coverage you can measure.</b> Standby capital ÷ debt at risk, live.</span></li>
+          <li><svg><use href="#i-checkc"/></svg><span><b>Fills before the decay.</b> The vault targets the ledger where the lot first covers the debt.</span></li>
+        </ul>
+        <a class="btn ghost" href="#/app/positions">See pool positions <span class="arrow">→</span></a>
+      </div>
+      <div class="aud-art" id="art-pools"></div>
+    </div>
+  </div>
+
+  <!-- LIVE NETWORK -->
+  <div class="section wrap">
+    <div class="section-title reveal">
+      <span class="eyebrow">Live network</span>
+      <h2>Not a mockup. Read from testnet right now.</h2>
+    </div>
+    <div class="grid g4 reveal" id="live-stats"></div>
+  </div>
+
+  <!-- WHY STELLAR -->
+  <div class="section wrap" id="stellar">
+    <div class="section-title reveal">
+      <span class="eyebrow">Why Stellar</span>
+      <h2>Regulated assets are native here. So is the fix.</h2>
+      <p>Standby isn't a workaround bolted onto a chain. It uses features Stellar already has.</p>
+    </div>
+    <div class="grid g4">
+      <div class="panel fit reveal"><span class="ic"><svg><use href="#i-lock"/></svg></span><div class="big-n">L1</div><h3>Asset controls in the protocol</h3><p><span class="mono">AUTH_REQUIRED</span> and revocable trustlines are enforced by the network itself, for classic accounts and contracts alike.</p></div>
+      <div class="panel fit reveal d1"><span class="ic"><svg><use href="#i-timer"/></svg></span><div class="big-n">~5s</div><h3>Ledgers precise enough to aim at</h3><p>A fill window of about 16 minutes, targeted to a single ledger.</p></div>
+      <div class="panel fit reveal d2"><span class="ic"><svg><use href="#i-coins"/></svg></span><div class="big-n" id="fit-fee">&lt;1 XLM</div><h3>Cheap enough to be routine</h3><p>The whole fill, repay and withdraw runs as one Soroban transaction. Fee measured on testnet.</p></div>
+      <div class="panel fit reveal d3"><span class="ic"><svg><use href="#m-blend"/></svg></span><div class="big-n">0 forks</div><h3>Composable with Blend</h3><p>Standby calls Blend's public <span class="mono">submit_with_allowance</span>. No fork, no new pool, no permissions.</p></div>
+    </div>
+  </div>
+
+  <!-- PROOF -->
+  <div class="section wrap">
+    <div class="section-title reveal">
+      <span class="eyebrow">Proof</span>
+      <h2>Same pool. Different timing. Different outcome.</h2>
+    </div>
+    <div class="panel glow vs reveal">
+      <div class="side">
+        <span class="pill good">Iris · filled at +197</span>
+        <div class="big good mt">0</div><div class="muted">TUSDC of bad debt</div>
+        <dl class="kv"><dt>Debt repaid</dt><dd>7,000.00 TUSDC</dd><dt>Bid at fill</dt><dd>100%</dd><dt>Transaction</dt><dd id="vs-iris"></dd></dl>
+      </div>
+      <div class="mid">VS</div>
+      <div class="side">
+        <span class="pill bad">Ivy · filled at +225</span>
+        <div class="big bad mt">1,000</div><div class="muted">TUSDC written off to the backstop</div>
+        <dl class="kv"><dt>Debt repaid</dt><dd>7,000.01 of 8,000</dd><dt>Bid at fill</dt><dd>87.5%</dd><dt>Transaction</dt><dd id="vs-ivy"></dd></dl>
+      </div>
+    </div>
+    <div style="text-align:center" class="mt2"><a class="link" href="#/app/proof">All on-chain evidence <span class="arrow">→</span></a></div>
+  </div>
+
+  <!-- FAQ -->
+  <div class="section wrap narrow">
+    <div class="section-title reveal"><span class="eyebrow">FAQ</span><h2>Questions we'd ask too.</h2></div>
+    <div class="faq reveal">
+      <details open><summary>Does the Standby vault ever hold the restricted token?</summary><p>No. The vault holds providers' TUSDC and nothing else. When it fills, the pool sends the collateral directly to the chosen provider's approved wallet. On testnet the vault isn't even on TBENJI's allow-list, and its balance is zero.</p></details>
+      <details><summary>Who triggers a fill?</summary><p>Anyone. <span class="mono">execute</span> needs no signature from a provider. The vault itself enforces the timing (<span class="mono">TooEarly</span>) and capacity (<span class="mono">NoCapacity</span>), so a keeper can't make it fill badly.</p></details>
+      <details><summary>Why fill at ledger +195 and not immediately?</summary><p>Blend's auction gives out 0.5% more of the collateral each ledger. Before about +195 the lot is worth less than the debt it costs to repay. After +200 the debt side starts decaying, which turns into bad debt for lenders. +195 is the first ledger where the trade is fair.</p></details>
+      <details><summary>Who keeps the extra collateral?</summary><p>The borrower. The winning provider receives collateral worth the repaid debt at its quoted discount to NAV, priced by the pool's own oracle. Anything left in the auction lot goes back to the borrower, so being liquidated costs them the winning quote instead of whatever the auction happens to give.</p></details>
+      <details><summary>What happens if no provider has enough capital?</summary><p>The vault refuses with <span class="mono">NoCapacity</span> and the auction carries on as a normal Blend auction. The coverage ratio exists to show that risk ahead of time.</p></details>
+      <details><summary>Does Blend need to change anything?</summary><p>No. Everything on testnet runs against unmodified Blend v2 contracts built from the public repository.</p></details>
+      <details><summary>Is TBENJI a real asset?</summary><p>No. It's a test token on testnet that mimics a restricted tokenized fund. Its issuer account and NAV oracle are both test fixtures.</p></details>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="cta-band reveal">
+      <svg class="bg" viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid slice"><circle cx="500" cy="420" r="160"/><circle cx="500" cy="420" r="260"/><circle cx="500" cy="420" r="360"/><circle cx="500" cy="420" r="460"/></svg>
+      <h2>Put your capital on standby.</h2>
+      <p>Watch a live auction, commit capital as a demo provider, or read exactly how the contracts work.</p>
+      <div class="cta"><a class="btn lg" href="#/app/providers">Open provider console <span class="arrow">→</span></a><a class="btn ghost lg" href="#/docs">Read the docs</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== DOCS ============================== -->
+<section class="view" id="v-docs">
+  <div class="wrap docs">
+    <nav>
+      <div class="k">Overview</div><a href="#/docs" data-anchor="d-what">What Standby is</a><a href="#/docs" data-anchor="d-flow">The fill flow</a>
+      <div class="k">Reference</div><a href="#/docs" data-anchor="d-api">Vault interface</a><a href="#/docs" data-anchor="d-errors">Errors</a><a href="#/docs" data-anchor="d-keeper">Keeper rules</a>
+      <div class="k">Providers</div><a href="#/docs" data-anchor="d-wallet">Connect a wallet</a><a href="#/docs" data-anchor="d-demo">Live demo</a>
+      <div class="k">Run it</div><a href="#/docs" data-anchor="d-run">Run locally</a><a href="#/docs" data-anchor="d-ids">Testnet addresses</a>
+    </nav>
+    <article class="prose">
+      <span class="eyebrow">Documentation</span>
+      <h1 id="d-what">Standby vault</h1>
+      <p>Standby is a Soroban contract that fills Blend v2 liquidation auctions for collateral whose issuer restricts who can hold it. Approved providers commit capital at a discount, and anyone can trigger a fill once the auction reaches the right ledger. The winning provider's quote is the price of the fill: it receives collateral worth the repaid debt at that discount, and the rest goes back to the borrower.</p>
+      <h2 id="d-flow">The fill flow</h2>
+      <p>One call to <code>execute</code> works down the queue, cheapest quote first. Each provider fills the whole percent of what is left that its available capital covers (Blend v2 fills a percent of the remaining auction). For each share it runs three Blend requests in one <code>submit_with_allowance</code>, then splits the lot:</p>
+      <pre><code><span class="c">// vault is `from`, `spender` and `to`; the issuer approves the vault like the pool</span>
+<span class="k">FillUserLiquidationAuction</span>(user, pct)   <span class="c">// this provider's share of what is left</span>
+<span class="k">Repay</span>(debt_asset, available)             <span class="c">// pay the debt from provider capital</span>
+<span class="k">WithdrawCollateral</span>(collateral, MAX)      <span class="c">// the lot comes to the vault</span>
+<span class="c">// then, at the pool oracle's prices:</span>
+provider  ← spent × price(debt) ÷ price(collateral) ÷ (1 − discount)   <span class="c">// capped at the lot</span>
+borrower  ← lot − provider's share                               <span class="c">// held for claim_refund if frozen</span></code></pre>
+      <p>Blend checks health once after all requests and only then moves tokens. If the issuer has frozen the borrower, the fill still goes through and their refund waits in the vault until <code>claim_refund</code> can deliver it.</p>
+      <h2 id="d-api">Vault interface</h2>
+      <pre><code><span class="k">fn</span> <span class="t">__constructor</span>(debt_asset: Address, notice_ledgers: u32)
+<span class="k">fn</span> <span class="t">commit</span>(provider: Address, amount: i128, discount_bps: u32) -> Commitment   <span class="c">// provider auth</span>
+<span class="k">fn</span> <span class="t">request_withdraw</span>(provider: Address, amount: i128) -> Commitment        <span class="c">// starts notice</span>
+<span class="k">fn</span> <span class="t">withdraw</span>(provider: Address) -> i128                                     <span class="c">// after notice</span>
+<span class="k">fn</span> <span class="t">wait</span>(pool: Address, user: Address) -> u32                               <span class="c">// ledgers until fill</span>
+<span class="k">fn</span> <span class="t">execute</span>(pool: Address, user: Address, collateral: Address) -> Vec&lt;Address&gt;  <span class="c">// no auth; returns fillers</span>
+<span class="k">fn</span> <span class="t">quote</span>(pool, collateral, spent: i128, discount_bps: u32) -> i128         <span class="c">// provider's share</span>
+<span class="k">fn</span> <span class="t">owed</span>(user, collateral) -> i128     <span class="k">fn</span> <span class="t">claim_refund</span>(user, collateral) -> i128   <span class="c">// anyone can call</span>
+<span class="k">fn</span> <span class="t">coverage</span>() -> Coverage     <span class="k">fn</span> <span class="t">providers</span>() -> Vec&lt;Address&gt;     <span class="k">fn</span> <span class="t">get_commitment</span>(p) -> Option&lt;Commitment&gt;</code></pre>
+      <h2 id="d-errors">Errors</h2>
+      <div class="tbl"><table><thead><tr><th>Code</th><th>Name</th><th>When</th></tr></thead><tbody>
+        <tr><td class="mono">1</td><td class="mono">TooEarly</td><td>Fewer than 195 ledgers since the auction started</td></tr>
+        <tr><td class="mono">2</td><td class="mono">NoCapacity</td><td>All available capital together can't cover the debt</td></tr>
+        <tr><td class="mono">3</td><td class="mono">BadAmount</td><td>Zero, negative, or more than available</td></tr>
+        <tr><td class="mono">4</td><td class="mono">BadDiscount</td><td>Discount above 10%</td></tr>
+        <tr><td class="mono">5</td><td class="mono">NoticeNotOver</td><td>Withdrawing before the notice period ends</td></tr>
+        <tr><td class="mono">6</td><td class="mono">NothingPending</td><td>Withdrawing with nothing under notice</td></tr>
+        <tr><td class="mono">7</td><td class="mono">NotProvider</td><td>No commitment for this address</td></tr>
+        <tr><td class="mono">8</td><td class="mono">NoPrice</td><td>The pool oracle has no price for the debt or collateral asset</td></tr>
+        <tr><td class="mono">9</td><td class="mono">NothingOwed</td><td><code>claim_refund</code> with no refund held</td></tr>
+      </tbody></table></div>
+      <h2 id="d-keeper">Keeper rules</h2>
+      <p>Three rules learned running this on testnet:</p>
+      <ol>
+        <li><b>Simulate only after <code>wait() == 0</code>.</b> A transaction simulated while the vault returns <code>TooEarly</code> gets a truncated footprint and fails on-chain.</li>
+        <li><b>Search for a valid liquidation size.</b> Blend rejects liquidations that leave health outside 1.03–1.15, so mild markdowns need a partial auction (80% for Iona).</li>
+        <li><b>Check the final status, not just the simulation.</b> An expected contract error can come back as a result value instead of a thrown error.</li>
+      </ol>
+      <h2 id="d-wallet">Connect a wallet</h2>
+      <p>The provider console works with <a class="link" href="https://www.freighter.app/" target="_blank" rel="noopener">Freighter</a> on Testnet. Your keys stay in the wallet. For every action the server builds and simulates the transaction for your address, Freighter shows it to you to sign, and the server relays the signed transaction. It only relays transactions it built, so nothing else can be pushed through it.</p>
+      <div class="tbl"><table><thead><tr><th>Step</th><th>Signed by</th><th>What happens</th></tr></thead><tbody>
+        <tr><td>Fund account</td><td>Friendbot</td><td>Creates the account with free test XLM for fees</td></tr>
+        <tr><td>Trustlines</td><td>You</td><td><code>change_trust</code> for TUSDC (capital) and TBENJI (collateral)</td></tr>
+        <tr><td>Issuer approval</td><td>Demo issuer</td><td><code>set_trust_line_flags</code> authorizes your TBENJI line and sends 25,000 test TUSDC. A real fund runs KYC here.</td></tr>
+        <tr><td>Commit, notice, withdraw</td><td>You</td><td>Soroban calls on vault v4, same as the demo providers</td></tr>
+      </tbody></table></div>
+      <h2 id="d-demo">Live demo</h2>
+      <p><b>Start a live liquidation</b> on the auction desk runs the whole story on testnet with a fresh test borrower:</p>
+      <ol>
+        <li>The issuer approves the borrower and sends 10,000 TBENJI.</li>
+        <li>NAV is reset to $1.00 and the borrower takes 7,800 TUSDC.</li>
+        <li>NAV is marked down to $0.85.</li>
+        <li>Blend opens an auction for the smallest valid share of the position.</li>
+      </ol>
+      <p>A keeper in the local server checks <code>wait()</code> every 10 seconds and calls <code>execute</code> as soon as it reaches 0. Like any keeper, it holds no provider keys. Only one run can be active at a time, and a run that a restart cuts off is marked failed.</p>
+      <h2 id="d-run">Run locally</h2>
+      <pre><code><span class="c"># contracts (Rust 1.81, soroban-sdk 22)</span>
+cd spike/standby-vault && cargo build --target wasm32-unknown-unknown --release
+<span class="c"># tests against real Blend contracts</span>
+cd spike/blend-contracts-v2 && cargo test -p test-suites --test test_standby_spike
+<span class="c"># this app, reading testnet</span>
+cd spike/testnet && npm install && node server.js   <span class="c"># → http://localhost:4173</span></code></pre>
+      <h2 id="d-ids">Testnet addresses</h2>
+      <div class="grid" style="gap:10px" id="docs-ids"></div>
+    </article>
+  </div>
+</section>
+
+<!-- ============================== APP ============================== -->
+<section class="view" id="v-auctions">
+  <div class="wrap">
+    <div class="page-head"><div><span class="eyebrow">Auction desk</span><h1>Live liquidations</h1>
+      <p>Blend v2 Dutch auctions on testnet. The collateral lot grows 0.5% per ledger, and after ledger 200 the debt bid starts to decay. Standby fills where the lot first covers the debt.</p></div></div>
+    <div id="auc-body"></div>
+  </div>
+</section>
+
+<section class="view" id="v-providers">
+  <div class="wrap">
+    <div class="page-head">
+      <div><span class="eyebrow">Provider console</span><h1>Your standby capital</h1>
+      <p>Connect Freighter to commit your own testnet capital, or act as one of the demo providers. Every action is a real Soroban transaction on vault v4.</p></div>
+      <div class="actions"><a class="chip mono" id="v2-link" target="_blank">VAULT V4 ↗</a></div>
+    </div>
+    <div class="identity" id="identity"></div>
+    <div class="grid g5 mt" id="p-stats"></div>
+    <div class="grid g-main mt">
+      <div class="panel" id="onboard" hidden></div>
+      <div class="panel" id="manage">
+        <div class="panel-head">
+          <div><h2>Manage</h2><p class="sub">Choose an action. You'll review it before anything is signed.</p></div>
+          <div class="end tabs" id="act-tabs"><button data-t="commit" class="on">Commit</button><button data-t="notice">Give notice</button><button data-t="withdraw">Withdraw</button></div>
+        </div>
+        <div data-pane="commit">
+          <div class="field">
+            <label><span>Amount</span><span>Wallet: <b class="num" id="c-wallet">—</b> TUSDC</span></label>
+            <div class="input"><input id="c-amount" type="number" min="1" step="100" value="2000"><div class="unit"><button class="max" data-max="c">MAX</button>TUSDC</div></div>
+            <div class="quick" data-q="c-amount"><button>1,000</button><button>2,500</button><button>5,000</button><button>10,000</button></div>
+          </div>
+          <div class="field">
+            <label><span>Discount to NAV</span><span class="num c-signal" id="c-bps-l">2.00%</span></label>
+            <input id="c-bps" type="range" min="0" max="1000" step="25" value="200">
+            <div style="display:flex;justify-content:space-between" class="muted mono"><small>0% · fills first if cheapest</small><small>10% max</small></div>
+          </div>
+          <div class="preview" id="c-preview"></div>
+          <button class="btn block mt" id="c-go">Review commitment <span class="arrow">→</span></button>
+        </div>
+        <div data-pane="notice" hidden>
+          <div class="field">
+            <label><span>Amount to free up</span><span>Available: <b class="num" id="n-avail">—</b></span></label>
+            <div class="input"><input id="n-amount" type="number" min="1" step="100" value="2000"><div class="unit"><button class="max" data-max="n">MAX</button>TUSDC</div></div>
+          </div>
+          <div class="preview" id="n-preview"></div>
+          <button class="btn block mt" id="n-go">Review notice <span class="arrow">→</span></button>
+        </div>
+        <div data-pane="withdraw" hidden>
+          <div class="mt" id="w-state"></div>
+          <div class="notice-track" id="w-track"><div style="width:0"></div></div>
+          <div class="muted mono" style="font-size:11.5px;display:flex;justify-content:space-between"><span id="w-l"></span><span id="w-r"></span></div>
+          <button class="btn block mt2" id="w-go" disabled>Withdraw to wallet <span class="arrow">→</span></button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Fill queue</h2><p class="sub">Lowest discount fills first. If it can't cover the whole auction, the next quote fills the rest. Capital under notice is skipped.</p>
+        <div class="queue" id="queue"></div>
+        <div class="legend"><span><i style="background:var(--signal)"></i>Available</span><span><i style="background:var(--amber)"></i>Under notice</span></div>
+      </div>
+    </div>
+    <div class="panel mt"><h2>Activity</h2><p class="sub">This provider's transactions on testnet.</p>
+      <table><thead><tr><th style="width:120px">Time</th><th>Action</th><th class="r">Transaction</th></tr></thead><tbody id="p-log"></tbody></table></div>
+  </div>
+</section>
+
+<section class="view" id="v-positions">
+  <div class="wrap">
+    <div class="page-head"><div><span class="eyebrow">Pool positions</span><h1>Borrowers with restricted collateral</h1>
+      <p>Read straight from the Blend pool. Health = collateral × NAV × c-factor ÷ (debt ÷ l-factor). Below 1.0 the position can be liquidated.</p></div></div>
+    <div class="grid g4 mb" id="pos-kpis"></div>
+    <div class="grid g3 mt" id="pos-grid"></div>
+    <div class="panel mt" id="vulture"></div>
+  </div>
+</section>
+
+<section class="view" id="v-issuer">
+  <div class="wrap">
+    <div class="page-head">
+      <div class="asset-head"><span class="asset-logo">TB</span><div><span class="eyebrow">Issuer view</span><h1>TBENJI · restricted fund token</h1>
+        <p>Who is allowed to hold the asset, where it sits, and how much liquidation coverage exists for loans against it. Read from Horizon and the asset's Stellar Asset Contract.</p></div></div>
+      <div class="actions"><a class="chip mono" id="iss-link" target="_blank">ISSUER ↗</a></div>
+    </div>
+    <div class="grid g4" id="iss-kpis"></div>
+    <div class="grid g-main mt">
+      <div class="panel"><h2>Holders</h2><p class="sub">Every account with a TBENJI trustline. Only authorized ones can receive the asset.</p>
+        <table><thead><tr><th>Account</th><th>Role</th><th class="r">Balance</th><th class="r">Status</th></tr></thead><tbody id="iss-holders"></tbody></table></div>
+      <div>
+        <div class="panel"><h2>Asset controls</h2><p class="sub">Flags on the issuer account, enforced by the network.</p><div class="facts" id="iss-flags"></div></div>
+        <div class="panel mt"><h2>Contracts</h2><p class="sub">Authorization checked live through the asset contract.</p><div class="grid" style="gap:10px" id="iss-contracts"></div></div>
+      </div>
+    </div>
+    <div class="callout mt"><svg><use href="#i-shield"/></svg><div><b>The Standby vault never needs your approval.</b><span>It holds providers' TUSDC, never TBENJI. In each fill the pool sends the collateral straight to an approved provider, so your allow-list is the only gate. Approving a new provider is one <span class="mono">set_trust_line_flags</span> operation, as it is for any holder.</span></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-proof">
+  <div class="wrap">
+    <div class="page-head"><div><span class="eyebrow">Evidence</span><h1>Everything happened on-chain</h1>
+      <p>Decoded liquidations, the full transaction trail and every contract. Each link opens stellar.expert.</p></div></div>
+    <div class="grid g2" id="cases"></div>
+    <div class="grid g-main mt2">
+      <div class="panel"><h2>Transaction trail</h2><p class="sub">Every step of the testnet run, newest first.</p><div class="timeline" id="trail"></div></div>
+      <div>
+        <div class="panel"><h2>Contracts</h2><p class="sub">Stellar testnet · Protocol 30</p><div class="grid" style="gap:10px" id="contracts"></div></div>
+        <div class="panel mt"><h2>NAV history</h2><p class="sub">Mock SEP-40 oracle markdowns that triggered each liquidation.</p><svg id="nav-chart" viewBox="0 0 400 160" class="chart"></svg></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap site-only">
+    <div class="foot">
+      <div><a class="brand" href="#/"><img src="/assets/logo.svg" alt=""><div><b>STANDBY</b></div></a><p>Liquidation coverage for tokenized funds on Stellar. A prototype on testnet.</p></div>
+      <div><h4>Product</h4><a href="#/app/auctions">Auction desk</a><a href="#/app/providers">Provider console</a><a href="#/app/issuer">Issuer view</a><a href="#/app/positions">Positions</a></div>
+      <div><h4>Developers</h4><a href="#/docs">Documentation</a><a href="#/docs" data-anchor="d-api">Vault interface</a><a href="#/docs" data-anchor="d-keeper">Keeper rules</a><a href="#/app/proof">On-chain proof</a></div>
+      <div><h4>Ecosystem</h4><a href="https://stellar.org" target="_blank" rel="noopener">Stellar ↗</a><a href="https://github.com/blend-capital/blend-contracts-v2" target="_blank" rel="noopener">Blend v2 ↗</a><a href="https://stellar.expert/explorer/testnet" target="_blank" rel="noopener">stellar.expert ↗</a></div>
+    </div>
+    <div class="foot-bottom"><span>TBENJI is a test stand-in for a restricted tokenized fund, not any issuer's real asset. NAV comes from a mock SEP-40 oracle.</span><span>Stellar testnet · Protocol 30</span></div>
+  </div>
+  <div class="wrap app-only">
+    <div class="app-foot"><span>Standby prototype · Stellar testnet</span><span>Wallet actions are signed in Freighter. Demo providers are signed with testnet-only keys held by the local server.</span><span><a href="#/">← Back to site</a></span></div>
+  </div>
+</footer>
+
+<nav class="tabbar" id="tabbar">
+  <a href="#/app/auctions" data-r="auctions"><svg><use href="#i-timer"/></svg>Auctions</a>
+  <a href="#/app/providers" data-r="providers"><svg><use href="#i-coins"/></svg>Providers</a>
+  <a href="#/app/positions" data-r="positions"><svg><use href="#i-gauge"/></svg>Positions</a>
+  <a href="#/app/issuer" data-r="issuer"><svg><use href="#i-building"/></svg>Issuer</a>
+  <a href="#/app/proof" data-r="proof"><svg><use href="#i-cube"/></svg>Proof</a>
+</nav>
+<div class="toasts" id="toasts"></div>
+<script src="/vendor/freighter-api.js"></script>
+<script src="/assets/app.js?v=24"></script>
+</body>
+</html>

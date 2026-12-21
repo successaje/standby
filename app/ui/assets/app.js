@@ -1,0 +1,767 @@
+// Standby frontend. Marketing site (#/, #/docs) and app (#/app/*) in one hash-routed page.
+// Data: /api/state (live testnet reads), /api/issuer (Horizon + asset contract), /api/provider/* (demo signer).
+'use strict';
+
+const FILL_AT = 195;
+const POLL_MS = 6000;
+// Iona's real auction on testnet, used for the replay and the scroll story.
+const IONA = { lotBase: 7800, bidBase: 4000, nav: 0.55, filler: 'Northwind', fillAt: 196 };
+
+const $ = (id) => document.getElementById(id);
+const $$ = (sel) => [...document.querySelectorAll(sel)];
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n, d = 0) => (n == null || Number.isNaN(n) ? '—' : Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+const usd = (n, d = 0) => (n == null ? '—' : '$' + fmt(n, d));
+const short = (a, n = 5) => (a ? `${a.slice(0, n)}…${a.slice(-4)}` : '');
+const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
+const X = 'https://stellar.expert/explorer/testnet';
+const txUrl = (h) => `${X}/tx/${h}`, ctUrl = (id) => `${X}/contract/${id}`, acUrl = (id) => `${X}/account/${id}`;
+const icon = (name, cls = '') => `<svg class="${cls}"><use href="#i-${name}"/></svg>`;
+const hashLink = (h, n = 6) => (h ? `<a class="hash" href="${txUrl(h)}" target="_blank" rel="noopener">${h.slice(0, n)}…${h.slice(-4)}${icon('ext')}</a>` : '<span class="muted">—</span>');
+function setHTML(el, html) { if (el && el._h !== html) { el._h = html; el.innerHTML = html; } }
+
+let S = null, I = null;               // latest /api/state and /api/issuer
+let page = 'home';
+let who = localStorage.getItem('standby.who') || 'northwind';
+let actTab = 'commit', busy = false;
+
+/* ---------- theme ------------------------------------------------------------------------- */
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem('standby.theme', t);
+  document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#f5f7fb' : '#060a12';
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-theme-toggle]')) setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+});
+
+/* ---------- identity art -------------------------------------------------------------------- */
+function hue(str) { let h = 0; for (const c of str || '') h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; }
+function avatar(name, addr, size = 40) {
+  const h = hue(addr || name);
+  return `<span class="avatar" style="width:${size}px;height:${size}px;border-radius:${size * 0.3}px;font-size:${size * 0.38}px;background:linear-gradient(135deg,hsl(${h} 70% 55%),hsl(${(h + 60) % 360} 75% 42%))">${esc((name || '?')[0].toUpperCase())}</span>`;
+}
+
+/* ---------- derived data -------------------------------------------------------------------- */
+const auctions = (s) => s.borrowers.filter((b) => b.auction && b.who !== 'vulture');
+const providers = (s) => (s.v2?.providers || []).filter((p) => p.commitment);
+const queue = (s) => providers(s).slice().sort((a, b) => a.commitment.discountBps - b.commitment.discountBps);
+const nextFiller = (s, need = 0) => queue(s).find((p) => p.commitment.available > 0 && p.commitment.available >= need * 1.1);
+// Mirrors vault v4's plan: cheapest first, each provider fills the whole percent of what is left its capital covers.
+const fillPlan = (s, bid) => {
+  let left = bid * 1.1; const plan = [];
+  for (const p of queue(s)) {
+    if (left <= 0) break;
+    const av = p.commitment.available; if (av <= 0) continue;
+    const pct = av >= left ? 100 : Math.floor(av * 100 / left); if (!pct) continue;
+    plan.push({ p, pct }); left = pct === 100 ? 0 : left - Math.ceil(left * pct) / 100;
+  }
+  return left > 0 ? null : plan;
+};
+const planText = (plan) => !plan ? '<span class="c-red">no capacity</span>' : plan.map(({ p, pct }, i) =>
+  `${esc(cap(p.name))} ${plan.length > 1 ? (i === plan.length - 1 && i > 0 ? 'rest ' : `${pct}% `) : ''}· ${(p.commitment.discountBps / 100).toFixed(2)}%`).join(' + ');
+const fills = (s) => s.txlog.filter((t) => /StandbyVault.*execute/.test(t.step) && t.hash && t.status === 'SUCCESS');
+function navHistory(s) {
+  const pts = [];
+  for (const t of s.txlog) {
+    const m = /NAV (?:markdown|reset) TBENJI ([\d.?]+) -> ([\d.]+)/.exec(t.step);
+    if (!m) continue;
+    if (!pts.length && m[1] !== '?') pts.push({ v: +m[1] });
+    if (pts[pts.length - 1].v !== +m[2]) pts.push({ v: +m[2] });
+  }
+  if (s.nav != null && (!pts.length || pts[pts.length - 1].v !== s.nav)) pts.push({ v: s.nav });
+  return pts;
+}
+function curve(a, nav, t) {
+  return { lot: a.lotBase * nav * Math.min(Math.max(t, 0) / 200, 1), bid: a.bidBase * (t <= 200 ? 1 : Math.max(0, 1 - (t - 200) / 200)) };
+}
+function status(b) {
+  if (b.auction) return ['warn', 'In auction'];
+  if (!b.debt && b.collateral < 1) return ['dim', 'Liquidated'];
+  if (!b.debt) return ['dim', 'No debt'];
+  if (b.health != null && b.health < 1) return ['bad', 'Liquidatable'];
+  return ['good', 'Healthy'];
+}
+const roleOf = (name) => (S?.borrowers?.some((b) => b.demo && b.who === name) ? 'Borrower' : 0) || ({ meridian: 'Provider', northwind: 'Provider', vulture: 'Liquidator', ivy: 'Borrower', ivan: 'Borrower', iris: 'Borrower', iona: 'Borrower' }[name] || 'Holder');
+
+/* ---------- charts -------------------------------------------------------------------------- */
+function auctionChart(a, nav, o = {}) {
+  const W = o.w || 760, H = o.h || 320, P = { l: 56, r: 16, t: 24, b: 34 };
+  const top = Math.max(a.lotBase * nav, a.bidBase) * 1.15 || 1;
+  const x = (t) => P.l + (t / 400) * (W - P.l - P.r);
+  const y = (v) => H - P.b - (v / top) * (H - P.t - P.b);
+  const N = o.n || 120, lot = [], bid = [], prof = [];
+  for (let i = 0; i <= N; i++) {
+    const t = (i / N) * 400, c = curve(a, nav, t);
+    lot.push(`${x(t).toFixed(1)},${y(c.lot).toFixed(1)}`); bid.push(`${x(t).toFixed(1)},${y(c.bid).toFixed(1)}`);
+    if (c.lot >= c.bid) prof.push([t, c]);
+  }
+  const profit = prof.length > 1 ? `<polygon class="profit" points="${prof.map(([t, c]) => `${x(t)},${y(c.lot)}`).concat(prof.slice().reverse().map(([t, c]) => `${x(t)},${y(c.bid)}`)).join(' ')}"/>` : '';
+  const now = Math.min(Math.max(o.now ?? a.elapsed ?? 0, 0), 400), cn = curve(a, nav, now);
+  let loss = '';
+  if (o.loss && now > 200) {
+    const pts = []; for (let t = 200; t <= now; t += 4) pts.push([t, curve(a, nav, t).bid]);
+    pts.push([now, cn.bid]);
+    loss = `<polygon class="loss" points="${[`${x(200)},${y(a.bidBase)}`, ...pts.map(([t]) => `${x(t)},${y(a.bidBase)}`), ...pts.slice().reverse().map(([t, v]) => `${x(t)},${y(v)}`)].join(' ')}"/>
+      <text class="lbl red" x="${x((200 + now) / 2)}" y="${y(a.bidBase) - 8}" text-anchor="middle">BAD DEBT ${fmt(a.bidBase - cn.bid)}</text>`;
+  }
+  const yt = [0, .25, .5, .75, 1].map((k) => k * top);
+  const filled = o.filled ? `<circle class="core" cx="${x(o.filled)}" cy="${y(curve(a, nav, o.filled).lot)}" r="7" style="fill:var(--signal)"/><text class="lbl sig" x="${x(o.filled) + 12}" y="${y(curve(a, nav, o.filled).lot) + 4}">FILLED</text>` : '';
+  return `<g class="axis">${yt.map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${P.l - 10}" y="${y(v) + 4}" text-anchor="end">$${fmt(v / 1000, 1)}k</text>`).join('')}
+      ${[0, 100, 200, 300, 400].map((t) => `<text x="${x(t)}" y="${H - 10}" text-anchor="middle">+${t}</text>`).join('')}</g>
+    <rect class="band" x="${x(FILL_AT - 5)}" y="${P.t}" width="${x(FILL_AT + 5) - x(FILL_AT - 5)}" height="${H - P.t - P.b}"/>
+    <line class="band-line" x1="${x(FILL_AT)}" x2="${x(FILL_AT)}" y1="${P.t}" y2="${H - P.b}"/>
+    <text class="lbl sig" x="${x(FILL_AT)}" y="${P.t - 8}" text-anchor="middle">STANDBY FILLS · +${FILL_AT}</text>
+    ${profit}${loss}
+    <polyline class="bid ${o.animate ? 'draw' : ''}" points="${bid.join(' ')}"/>
+    <polyline class="lot ${o.animate ? 'draw' : ''}" points="${lot.join(' ')}"/>
+    ${o.hideNow ? '' : `<g class="now"><line x1="${x(now)}" x2="${x(now)}" y1="${P.t}" y2="${H - P.b}" stroke-dasharray="3 3"/>
+      <circle class="halo" cx="${x(now)}" cy="${y(cn.lot)}" r="5"/><circle class="core" cx="${x(now)}" cy="${y(cn.lot)}" r="5"/>
+      <text class="lbl" x="${x(now) + (now > 330 ? -8 : 8)}" y="${H - P.b - 8}" text-anchor="${now > 330 ? 'end' : 'start'}">NOW +${Math.round(now)}</text></g>`}
+    ${filled}`;
+}
+function spark(vals) {
+  if (!vals || vals.length < 2) return '';
+  const W = 90, H = 34, mn = Math.min(...vals), mx = Math.max(...vals), r = mx - mn || 1, step = W / (vals.length - 1);
+  let d = ''; vals.forEach((v, i) => { const yy = H - 3 - ((v - mn) / r) * (H - 6); d += i ? ` H${i * step} V${yy}` : `M0 ${yy}`; });
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}"><path d="${d}"/></svg>`;
+}
+
+/* ---------- toasts & modal ------------------------------------------------------------------ */
+function toast(title, body, err) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (err ? ' err' : '');
+  t.innerHTML = `<span class="t-ic">${icon(err ? 'x' : 'check')}</span><div><b>${esc(title)}</b><span>${body}</span></div>`;
+  $('toasts').appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, err ? 8000 : 6500);
+}
+function modal(html) {
+  const scrim = document.createElement('div'); scrim.className = 'scrim';
+  scrim.innerHTML = `<div class="modal">${html}</div>`; document.body.appendChild(scrim);
+  return { el: scrim, close: () => scrim.remove() };
+}
+
+/* ---------- header live state --------------------------------------------------------------- */
+function renderTop(s) {
+  $$('.live-dot').forEach((d) => d.classList.remove('off'));
+  $$('.live-txt').forEach((t) => (t.textContent = 'LIVE · TESTNET'));
+  const l = $('ledger');
+  if (l.textContent !== fmt(s.latestLedger)) { l.textContent = fmt(s.latestLedger); l.classList.add('bump'); setTimeout(() => l.classList.remove('bump'), 600); }
+}
+window.addEventListener('scroll', () => { $('site-top').classList.toggle('clear', window.scrollY < 20 && page === 'home'); }, { passive: true });
+
+/* =========================== SITE =========================== */
+// Hero product window: the live auction if one is open, else a replay of Iona's real fill.
+let heroT = 0, heroHold = 0, heroLast = 0;
+function heroFrame(ts) {
+  requestAnimationFrame(heroFrame);
+  if (page !== 'home' || ts - heroLast < 33) return;
+  const dt = heroLast ? (ts - heroLast) / 1000 : 0; heroLast = ts;
+  const live = S && auctions(S)[0];
+  let a, nav, t, filled = 0, label;
+  if (live) {
+    a = live.auction; nav = S.nav; t = a.elapsed;
+    $('hw-title').textContent = `Live auction · ${cap(live.who)}`;
+    $('hw-sub').textContent = `opened ledger ${fmt(a.block)} · Standby fills in ${Math.max(0, FILL_AT - t)} ledgers`;
+    $('hw-pill').innerHTML = '<span class="dot amber"></span>Live'; $('hw-pill').className = 'pill warn';
+  } else {
+    a = IONA; nav = IONA.nav;
+    if (heroHold > 0) { heroHold -= dt; if (heroHold <= 0) heroT = 0; }
+    else { heroT += dt * 30; if (heroT >= IONA.fillAt) { heroT = IONA.fillAt; heroHold = 3.2; } }
+    t = heroT; if (t >= IONA.fillAt) filled = IONA.fillAt;
+    $('hw-title').textContent = 'Liquidation replay';
+    $('hw-sub').textContent = 'Iona · filled by vault v2 on Stellar testnet';
+    $('hw-pill').innerHTML = '<span class="dot"></span>Replay'; $('hw-pill').className = 'pill good';
+  }
+  const svg = $('hw-chart');
+  const r = svg.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+  svg.innerHTML = auctionChart(a, nav, { now: t, n: 80, filled, h: 300 });
+  const c = curve(a, nav, t), edge = c.bid ? c.lot / c.bid - 1 : 0;
+  setHTML($('hw-facts'), `
+    <div class="row"><span>Ledger</span><span>+${Math.round(t)}</span></div>
+    <div class="row"><span>Collateral value</span><span>${usd(c.lot)}</span></div>
+    <div class="row"><span>Debt to repay</span><span>${usd(c.bid)}</span></div>
+    <div class="row"><span>Filler edge</span><span class="${edge >= 0 ? 'c-signal' : 'c-red'}">${edge >= 0 ? '+' : ''}${fmt(edge * 100, 1)}%</span></div>
+    <div class="row"><span>Vault says</span><span>${filled ? '<span class="pill good">Filled</span>' : t < FILL_AT ? '<span class="pill dim">TooEarly</span>' : '<span class="pill good">Ready</span>'}</span></div>
+    <div class="row"><span>Filled by</span><span>${filled ? `${IONA.filler} · 1.50%` : live ? planText(fillPlan(S, a.bidBase)) : '—'}</span></div>
+    <div class="row"><span>Bad debt</span><span class="c-signal">${filled ? '0 TUSDC' : '—'}</span></div>`);
+}
+
+// Scroll story: each step sets a target ledger; the chart eases toward it.
+let storyT = 0, storyTarget = 2, storyLast = 0;
+function storyFrame(ts) {
+  requestAnimationFrame(storyFrame);
+  const dt = storyLast ? Math.min(0.25, (ts - storyLast) / 1000) : 0.016; storyLast = ts;
+  if (page !== 'home') return;
+  const svg = $('st-chart'), r = svg.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) return;
+  if (Math.abs(storyTarget - storyT) < 0.5 && svg._t === storyTarget) return;
+  storyT += (storyTarget - storyT) * (1 - Math.exp(-dt * 5));
+  if (Math.abs(storyTarget - storyT) < 0.5) storyT = storyTarget;
+  svg._t = storyT === storyTarget ? storyTarget : null;
+  const t = storyT, a = IONA, nav = IONA.nav, c = curve(a, nav, t);
+  svg.innerHTML = auctionChart(a, nav, { now: t, n: 90, loss: true, filled: storyTarget === 196 && t > 194 ? 196 : 0 });
+  $('st-pill').textContent = `Ledger +${Math.round(t)}`;
+  const edge = c.bid ? c.lot / c.bid - 1 : 0, bad = Math.max(0, a.bidBase - c.bid);
+  setHTML($('st-read'), `<div><span>Lot value</span><b>${usd(c.lot)}</b></div><div><span>Debt bid</span><b>${usd(c.bid)}</b></div>
+    <div><span>Filler edge</span><b class="${edge >= 0 ? 'c-signal' : 'c-red'}">${edge >= 0 ? '+' : ''}${fmt(edge * 100, 0)}%</b></div>
+    <div><span>Bad debt</span><b class="${bad > 0 ? 'c-red' : 'c-signal'}">${fmt(bad)}</b></div>`);
+}
+const stepObs = new IntersectionObserver((es) => {
+  es.forEach((e) => { if (e.isIntersecting) { $$('.story .s').forEach((s) => s.classList.toggle('on', s === e.target)); storyTarget = Number(e.target.dataset.t); } });
+}, { rootMargin: '-45% 0px -45% 0px' });
+$$('.story .s').forEach((s) => stepObs.observe(s));
+const revealObs = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); revealObs.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+$$('.reveal').forEach((el) => revealObs.observe(el));
+
+$('aud-seg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  $$('#aud-seg button').forEach((x) => x.classList.toggle('on', x === b));
+  $$('[data-aud]').forEach((p) => { p.hidden = p.dataset.aud !== b.dataset.a; if (!p.hidden) p.classList.add('in'); });
+});
+
+function renderHome(s) {
+  const items = [
+    ...s.cases.map((c) => `<span class="${c.tone === 'good' ? '' : 'bad'}"><b>●</b>${esc(c.title)}</span>`),
+    `<span><b>●</b>${fmt(s.v2?.coverage?.available)} TUSDC on standby</span>`, `<span><b>●</b>NAV ${usd(s.nav, 2)}</span>`, `<span><b>●</b>Ledger ${fmt(s.latestLedger)}</span>`,
+  ];
+  const tk = items.join(''); if ($('ticker').dataset.k !== tk) { $('ticker').dataset.k = tk; $('ticker').innerHTML = tk + tk; }
+  const ratio = s.coverage.ratio;
+  setHTML($('live-stats'), [
+    ['Standby capital', `${fmt(s.v2?.coverage?.available)}<small>TUSDC</small>`, `${s.v2?.coverage?.providers ?? 0} approved providers on call`, 'good'],
+    ['Debt at risk', `${fmt(s.coverage.outstanding)}<small>TUSDC</small>`, 'backed by restricted collateral', ''],
+    ['Coverage', ratio == null ? '∞' : `${fmt(ratio, 2)}×`, 'standby capital ÷ debt at risk', ''],
+    ['Fills on testnet', fmt(fills(s).length), 'one transaction each', ''],
+  ].map(([k, v, d, c]) => `<div class="stat ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join(''));
+  const ivy = s.cases.find((c) => c.id === 'ivy'), iris = s.cases.find((c) => c.id === 'iris');
+  setHTML($('vs-ivy'), hashLink(ivy?.hash)); setHTML($('vs-iris'), hashLink(iris?.hash));
+  // audience art
+  const q = queue(s), nf = nextFiller(s);
+  setHTML($('art-providers'), `<div class="muted mono" style="font-size:10.5px;letter-spacing:.14em">FILL QUEUE · VAULT V4</div>` + q.map((p, i) => `<div class="row">${avatar(p.name, p.address, 34)}<div><b>${cap(p.name)}</b><small>${fmt(p.commitment.available)} TUSDC available · ${p.commitment.fills} fills</small></div>
+      <div class="end" style="text-align:right"><div class="num" style="font-weight:600">${(p.commitment.discountBps / 100).toFixed(2)}%</div>${p === nf ? '<span class="pill good">Next</span>' : `<span class="muted mono" style="font-size:11px">#${i + 1}</span>`}</div></div>`).join('')
+    + (q.find((p) => p.commitment.fills) ? `<div class="row" style="border-color:var(--signal-line)"><span class="c-signal">${icon('checkc', 'i')}</span><div><b>${cap(q.find((p) => p.commitment.fills).name)} received ${fmt(q.find((p) => p.commitment.fills).tbenji)} TBENJI</b><small>below NAV, delivered in one transaction</small></div></div>` : ''));
+  const r = s.coverage.ratio, pct = r == null ? 100 : Math.min(100, (1 / Math.max(r, 1)) * 100);
+  setHTML($('art-pools'), `<div class="muted mono" style="font-size:10.5px;letter-spacing:.14em">COVERAGE · TBENJI LOANS</div>
+    <div style="font:600 64px/1 var(--display);margin-top:6px" class="c-signal">${r == null ? '∞' : fmt(r, 2) + '×'}</div>
+    <div class="muted">standby capital for every 1 TUSDC of debt at risk</div>
+    <div style="margin-top:14px;height:14px;border-radius:99px;background:var(--signal-soft);overflow:hidden;border:1px solid var(--signal-line)"><div style="height:100%;width:${pct}%;background:var(--amber)"></div></div>
+    <div class="legend"><span><i style="background:var(--amber)"></i>Debt at risk ${fmt(s.coverage.outstanding)}</span><span><i style="background:var(--signal)"></i>Standby ${fmt(s.v2?.coverage?.available)}</span></div>`);
+  if (I) renderIssuerArt();
+}
+function renderIssuerArt() {
+  const rows = I.holders.slice(0, 4).map((h) => `<div class="row">${avatar(h.name || '?', h.address, 34)}<div><b>${cap(h.name) || short(h.address)}</b><small>${roleOf(h.name)} · ${fmt(h.balance)} TBENJI</small></div>
+      <span class="end pill ${h.authorized ? 'good' : 'bad'}">${h.authorized ? 'Approved' : 'Blocked'}</span></div>`).join('');
+  const v = I.contracts.find((c) => c.label.includes('v4'));
+  setHTML($('art-issuers'), `<div class="muted mono" style="font-size:10.5px;letter-spacing:.14em">TBENJI ALLOW-LIST · LIVE</div>${rows}
+    ${v ? `<div class="row" style="border-color:var(--signal-line)"><span class="c-signal">${icon('shield', 'i')}</span><div><b>Standby vault</b><small>not on the allow-list · holds ${fmt(v.balance)} TBENJI</small></div><span class="end pill dim">Not needed</span></div>` : ''}`);
+  const maxFee = Math.max(...Object.values(I.fees || {}).filter((x) => x != null));
+  if (Number.isFinite(maxFee)) $('fit-fee').textContent = `${fmt(I.fees.iona ?? maxFee, 2)} XLM`;
+}
+
+function renderDocs(s) {
+  setHTML($('docs-ids'), [['Blend pool', s.ids.pool], ['Standby vault v4', s.ids.vault2], ['TBENJI (restricted SAC)', s.ids.tbenji], ['TUSDC', s.ids.tusdc], ['Oracle (mock SEP-40)', s.ids.oracle]]
+    .filter(([, id]) => id).map(([n, id]) => `<div class="c-card"><span class="ic">${icon('cube')}</span><div><b>${n}</b><small class="mono">${id}</small></div><div class="acts"><button class="icon-btn" data-copy="${id}" title="Copy">${icon('copy')}</button><a class="icon-btn" href="${ctUrl(id)}" target="_blank">${icon('ext')}</a></div></div>`).join(''));
+}
+
+/* =========================== APP =========================== */
+function demoPanel(s) {
+  const d = s.demo?.current; if (!d) return '';
+  const st = (x) => (x.status === 'done' ? 'ok' : x.status === 'run' ? 'run' : x.status === 'err' ? 'err' : '');
+  const steps = `<div class="stages demo-steps">${d.steps.map((x) => `<div class="stage ${st(x)}"><span class="s-ic">${x.status === 'done' ? icon('check') : x.status === 'err' ? icon('x') : ''}</span><span>${esc(x.label)}</span>${x.hash ? hashLink(x.hash) : ''}</div>`).join('')}</div>`;
+  if (d.status === 'setup') return `<div class="panel glow demo-panel"><div class="panel-head"><div><span class="eyebrow">Live demo</span><h2 style="margin-top:8px">Setting up ${esc(d.name)}'s liquidation</h2>
+      <p class="sub">About a minute of real testnet transactions. The auction chart appears as soon as Blend opens it.</p></div><div class="end"><span class="pill warn"><span class="dot amber"></span>Step ${Math.min(d.step + 1, d.steps.length - 1)} of ${d.steps.length - 1}</span></div></div>${steps}</div>`;
+  if (d.status === 'auction') {
+    const b = s.borrowers.find((x) => x.address === d.address), el = b?.auction?.elapsed;
+    return `<div class="demo-strip"><span class="pill good"><span class="dot"></span>Live demo · ${esc(d.name)}</span><span>Liquidating ${d.percent}% of the position. A keeper on this server calls <span class="mono">execute</span> the moment the vault allows it${el != null ? `, in about ${Math.max(0, FILL_AT - el)} ledgers` : ''}. No one signs for the providers.</span>${d.error ? `<span class="c-red mono" style="font-size:11.5px">last try: ${esc(d.error)}</span>` : ''}</div>`;
+  }
+  if (d.status === 'filled') {
+    const off = d.fillLedger && d.auctionBlock ? d.fillLedger - d.auctionBlock : null;
+    return `<div class="panel demo-panel done"><div class="demo-result"><span class="big-ic">${icon('checkc')}</span><div><span class="eyebrow">Live demo · result</span>
+      <h2 style="margin:8px 0 4px">${esc(d.name)}'s auction was filled${off != null ? ` at +${off}` : ''}</h2>
+      <p class="sub" style="margin:0">${d.split ? `${d.split.shares?.length > 1 ? `Split across ${d.split.shares.length} providers, each at its own quote: ${d.split.shares.map((x) => `${esc(cap(x.name))} paid ${fmt(x.paid)} TUSDC for ${fmt(x.got)} TBENJI at ${(x.bps / 100).toFixed(2)}%`).join('; ')}.` : `${esc(cap(d.filler))} paid ${fmt(d.split.paid)} TUSDC and received ${fmt(d.split.got)} TBENJI, priced at its ${(d.split.bps / 100).toFixed(2)}% quote.`} ${d.split.refund > 0 ? `The other ${fmt(d.split.refund)} TBENJI went back to ${esc(d.name)}.` : 'The lot was worth less than the quote, so nothing was left to return.'}` : `Routed to ${esc(cap(d.filler || 'a provider'))}, the cheapest approved provider with capacity. Debt repaid and collateral delivered in one transaction.`}</p></div>
+      <div class="end demo-actions">${hashLink(d.fillHash, 8)}<button class="btn sm" data-demo-start>Run another <span class="arrow">→</span></button></div></div></div>`;
+  }
+  if (d.status === 'failed') return `<div class="panel demo-panel"><div class="panel-head"><div><span class="eyebrow">Live demo</span><h2 style="margin-top:8px">${esc(d.name)}'s setup stopped</h2>
+      <p class="sub c-red">${esc(d.error || 'unknown error')}</p></div><div class="end"><button class="btn sm" data-demo-start>Try again <span class="arrow">→</span></button></div></div>${steps}</div>`;
+  return '';
+}
+function startDemo() {
+  const m = modal(`<h3>Start a live liquidation</h3><p>This runs a real liquidation on Stellar testnet, end to end. Nothing here is simulated.</p>
+    <div class="summary facts"><div class="row"><span>Borrower</span><span>a new test account</span></div>
+      <div class="row"><span>Position</span><span>10,000 TBENJI → 7,800 TUSDC</span></div>
+      <div class="row"><span>Trigger</span><span>NAV $1.00 → $0.85</span></div>
+      <div class="row"><span>Setup</span><span>~1 min · up to 9 transactions</span></div>
+      <div class="row"><span>Capital</span><span>Northwind topped up if under 9,000</span></div>
+      <div class="row"><span>Standby fill</span><span>at +${FILL_AT} · ~16 min, automatic</span></div></div>
+    <div class="btns"><button class="btn ghost" data-x>Cancel</button><button class="btn" data-ok>Start <span class="arrow">→</span></button></div>`);
+  m.el.querySelector('[data-x]').onclick = m.close;
+  m.el.onclick = (e) => { if (e.target === m.el) m.close(); };
+  m.el.querySelector('[data-ok]').onclick = async () => {
+    try {
+      const r = await api('/api/demo/start', {});
+      m.close(); toast('Live liquidation started', `${esc(r.name)} is being set up on testnet.`);
+      if (page !== 'auctions') location.hash = '#/app/auctions';
+      poll();
+    } catch (e) { m.close(); toast('Could not start', esc(e.message), true); }
+  };
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-demo-start]')) startDemo(); });
+
+let chartKey = '';
+function renderAuctions(s) {
+  const list = auctions(s), body = $('auc-body'), demo = demoPanel(s), d = s.demo?.current;
+  if (!list.length) {
+    const last = fills(s).slice(-1)[0], setting = d?.status === 'setup';
+    setHTML(body, demo + (setting ? '' : `<div class="panel glow ${demo ? 'mt' : ''}"><div class="empty"><div class="ic">${icon('moon')}</div><h3>All quiet. No auction is open.</h3>
+      <p>Every borrower is healthy or already liquidated. ${fmt(s.v2?.coverage?.available)} TUSDC is on standby for the next one.</p>
+      ${last ? `<p class="mono" style="margin-top:16px;font-size:12px">Last fill · ${esc(last.step.split(':')[0])} · ${hashLink(last.hash)}</p>` : ''}
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap"><a class="btn ghost" href="#/app/proof">Review past fills</a>${d?.status === 'filled' || d?.status === 'failed' ? '' : `<button class="btn" data-demo-start>Start a live liquidation <span class="arrow">→</span></button>`}</div>
+      <p class="muted" style="margin-top:14px;font-size:12.5px">Opens a real Blend auction on testnet. Standby fills it about 16 minutes later.</p></div></div>`));
+    chartKey = ''; return;
+  }
+  const b = list[0], a = b.auction, nav = s.nav, left = Math.max(0, FILL_AT - a.elapsed);
+  const atFill = curve(a, nav, FILL_AT), now = curve(a, nav, a.elapsed);
+  const edge = atFill.bid ? atFill.lot / atFill.bid - 1 : 0, nowEdge = now.bid ? now.lot / now.bid - 1 : 0;
+  const plan = fillPlan(s, a.bidBase), C = 2 * Math.PI * 92, prog = Math.min(1, a.elapsed / FILL_AT);
+  const key = `${b.who}:${a.block}`, animate = chartKey !== key; chartKey = key;
+  body.innerHTML = `${demo}
+    <div class="grid g-main ${demo ? 'mt' : ''}">
+      <div class="panel glow">
+        <div class="panel-head"><div style="display:flex;align-items:center;gap:12px">${avatar(b.who, b.address)}<div><h2 style="margin:0">${esc(cap(b.who))}'s auction</h2>
+          <div class="muted mono" style="font-size:11.5px">opened ledger ${fmt(a.block)} · ${short(b.address)}</div></div></div>
+          <div class="end"><span class="pill warn"><span class="dot amber"></span>Live · +${a.elapsed}</span></div></div>
+        <svg class="chart mt" viewBox="0 0 760 320">${auctionChart(a, nav, { animate })}</svg>
+        <div class="legend"><span><i style="background:var(--sky)"></i>Collateral lot at NAV</span><span><i style="background:var(--amber)"></i>Debt to repay</span><span><i style="background:var(--signal)"></i>Filler profits</span></div>
+      </div>
+      <div class="panel"><h2>Standby status</h2>
+        <div class="ring-wrap"><svg viewBox="0 0 210 210"><circle class="track" cx="105" cy="105" r="92"/><circle class="prog" cx="105" cy="105" r="92" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - prog)}"/></svg>
+          <div class="center"><div>${left > 0 ? `<b class="num">${left}</b><small>ledgers to fill</small><small style="margin-top:2px">≈ ${Math.max(1, Math.ceil(left * 5 / 60))} min</small>` : `<b class="c-signal" style="font-size:34px">FILLING</b><small>window open</small>`}</div></div></div>
+        <div class="facts">
+          <div class="row"><span>Collateral lot now</span><span>${fmt(a.lotNow)} / ${fmt(a.lotBase)} TBENJI</span></div>
+          <div class="row"><span>Debt to repay</span><span>${fmt(a.bidNow)} TUSDC</span></div>
+          <div class="row"><span>Filler edge now</span><span class="${nowEdge >= 0 ? 'c-signal' : 'c-red'}">${nowEdge >= 0 ? '+' : ''}${fmt(nowEdge * 100, 1)}%</span></div>
+          <div class="row"><span>Filler edge at +${FILL_AT}</span><span class="c-signal">+${fmt(edge * 100, 1)}%</span></div>
+          <div class="row"><span>Will be filled by</span><span>${planText(plan)}</span></div>
+        </div></div>
+    </div>
+    <div class="grid g3 mt">
+      <div class="stat"><div class="k">${icon('timer')}Why wait?</div><div class="d" style="margin-top:10px">Fill too early and the lot is a fraction of the debt, so the filler loses money. At +${FILL_AT} the lot first covers the debt.</div></div>
+      <div class="stat warn"><div class="k">Why not later?</div><div class="d" style="margin-top:10px">After +200 the debt bid decays. Whatever isn't repaid becomes bad debt: Ivy's +225 fill wrote off 1,000 TUSDC.</div></div>
+      <div class="stat good"><div class="k">${icon('shield')}Who can fill</div><div class="d" style="margin-top:10px">TBENJI is AUTH_REQUIRED. Only an approved wallet can receive the lot, so the vault sends it straight to the provider.</div></div>
+    </div>`;
+}
+
+/* ---------- wallet (Freighter) ------------------------------------------------------------- */
+// The server builds and simulates each transaction for the connected address; Freighter signs it;
+// the server relays only transactions it built. Keys never leave the wallet.
+const TESTNET = 'Test SDF Network ; September 2015';
+const FA = () => window.freighterApi;
+const W = { address: localStorage.getItem('standby.wallet') || null, status: null, net: null, installed: null, watching: false };
+const withTimeout = (p, ms, v) => Promise.race([p, new Promise((r) => setTimeout(() => r(v), ms))]);
+const errMsg = (e) => (typeof e === 'string' ? e : e?.message || '');
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || 'request failed'); return j;
+}
+async function detectWallet() {
+  if (!FA()) return (W.installed = false);
+  const r = await withTimeout(FA().isConnected().catch(() => null), 1500, null);
+  return (W.installed = !!r?.isConnected);
+}
+const wrongNet = () => !!(W.address && W.net && W.net !== TESTNET);
+async function checkNetwork() {
+  const n = await withTimeout(FA()?.getNetworkDetails().catch(() => null), 1500, null);
+  W.net = n?.networkPassphrase || W.net; renderWallet();
+}
+function watchWallet() {
+  if (W.watching || !FA()?.WatchWalletChanges) return;
+  try {
+    new (FA().WatchWalletChanges)(3000).watch((ch) => {
+      if (ch?.networkPassphrase && ch.networkPassphrase !== W.net) { W.net = ch.networkPassphrase; renderWallet(); render(); }
+      if (W.address && ch?.address && ch.address !== W.address) {
+        W.address = ch.address; W.status = null; localStorage.setItem('standby.wallet', ch.address);
+        toast('Account switched', `Now using <span class="mono">${short(ch.address)}</span>`); refreshWallet();
+      }
+    });
+    W.watching = true;
+  } catch { /* older extension: no live updates */ }
+}
+async function connectWallet() {
+  if (!(await detectWallet())) return noWalletModal();
+  const r = await FA().requestAccess().catch((e) => ({ error: e }));
+  if (r.error || !r.address) { toast('Not connected', esc(errMsg(r.error) || 'Access was not granted in Freighter'), true); return; }
+  W.address = r.address; W.status = null; localStorage.setItem('standby.wallet', r.address);
+  who = 'wallet'; localStorage.setItem('standby.who', who);
+  await checkNetwork(); watchWallet();
+  toast('Wallet connected', `<span class="mono">${short(r.address)}</span> · Freighter`);
+  if (page !== 'providers') location.hash = '#/app/providers';
+  await refreshWallet();
+}
+function disconnectWallet() {
+  W.address = null; W.status = null; localStorage.removeItem('standby.wallet');
+  if (who === 'wallet') { who = 'northwind'; localStorage.setItem('standby.who', who); }
+  $('wallet-menu').hidden = true; renderWallet(); render();
+  toast('Disconnected', 'Standby forgot this wallet. You can also revoke site access in Freighter.');
+}
+let walletLoad = null;
+function refreshWallet() {
+  if (!W.address) return Promise.resolve();
+  if (walletLoad) return walletLoad;
+  const addr = W.address;
+  walletLoad = api('/api/wallet/status/' + addr).then((st) => { if (W.address === addr) W.status = st; }).catch(() => {}).finally(() => {
+    walletLoad = null; renderWallet(); if (S && (page === 'providers' || page === 'issuer')) render();
+  });
+  return walletLoad;
+}
+function noWalletModal() {
+  const m = modal(`<h3>Freighter not found</h3><p>Standby signs with Freighter, the Stellar Development Foundation's browser wallet. Install the extension, switch it to <b>Testnet</b>, then reload this page.</p>
+    <div class="summary facts"><div class="row"><span>Get Freighter</span><span><a class="link" href="https://www.freighter.app/" target="_blank" rel="noopener">freighter.app ↗</a></span></div>
+    <div class="row"><span>No wallet?</span><span>Try the console as a demo provider</span></div></div>
+    <div class="btns"><button class="btn ghost" data-demo>Use a demo provider</button><button class="btn" data-x>Close</button></div>`);
+  m.el.querySelector('[data-x]').onclick = m.close;
+  m.el.querySelector('[data-demo]').onclick = () => { m.close(); who = 'northwind'; localStorage.setItem('standby.who', who); location.hash = '#/app/providers'; render(); };
+  m.el.onclick = (e) => { if (e.target === m.el) m.close(); };
+}
+function renderWallet() {
+  const b = $('wallet-btn');
+  if (!W.address) { b.className = 'btn sm wallet-btn'; b.innerHTML = `${icon('wallet', 'i')}<span>Connect wallet</span>`; return; }
+  if (wrongNet()) { b.className = 'btn sm wallet-btn warn'; b.innerHTML = `${icon('wallet', 'i')}<span>Switch to Testnet</span>`; return; }
+  b.className = 'btn sm wallet-btn on'; b.innerHTML = `${avatar(W.address[1], W.address, 22)}<span class="mono">${short(W.address, 4)}</span>`;
+  if (!$('wallet-menu').hidden) renderWalletMenu();
+}
+function renderWalletMenu() {
+  const st = W.status;
+  setHTML($('wallet-menu'), `<div class="who">${avatar(W.address[1], W.address, 38)}<div><b>Freighter · Testnet</b><small>${short(W.address, 6)}</small></div></div>
+    <div class="bal"><div><span>XLM</span><b>${st ? fmt(st.xlm, 1) : '…'}</b></div><div><span>TUSDC</span><b>${st ? fmt(st.tusdc) : '…'}</b></div><div><span>TBENJI</span><b>${st ? fmt(st.tbenji) : '…'}</b></div></div>
+    <a href="#/app/providers" data-menu-close>${icon('coins')}Provider console${st && !st.ready ? ' · finish setup' : ''}</a>
+    <button data-copy="${W.address}">${icon('copy')}Copy address</button>
+    <a href="${acUrl(W.address)}" target="_blank" rel="noopener">${icon('ext')}View on stellar.expert</a>
+    <button data-disconnect>${icon('x')}Disconnect</button>`);
+}
+$('wallet-btn').addEventListener('click', async (e) => {
+  e.stopPropagation();
+  if (!W.address) return connectWallet();
+  if (wrongNet()) { await checkNetwork(); if (wrongNet()) toast('Wrong network', 'Open Freighter and switch the network to Testnet.', true); return; }
+  const menu = $('wallet-menu'); menu.hidden = !menu.hidden; if (!menu.hidden) { renderWalletMenu(); refreshWallet(); }
+});
+document.addEventListener('click', (e) => {
+  const menu = $('wallet-menu');
+  if (e.target.closest('[data-disconnect]')) return disconnectWallet();
+  if (!menu.hidden && (!e.target.closest('.wallet-wrap') || e.target.closest('[data-menu-close]'))) menu.hidden = true;
+});
+async function walletSign(op, body, stage) {
+  stage(0); const b = await api('/api/wallet/build', { address: W.address, op, ...body });
+  stage(1); const sig = await FA().signTransaction(b.xdr, { networkPassphrase: b.networkPassphrase, address: W.address }).catch((e) => ({ error: e }));
+  if (sig.error || !sig.signedTxXdr) throw new Error(errMsg(sig.error) ? `Freighter: ${errMsg(sig.error)}` : 'The signature request was declined');
+  stage(2); return api('/api/wallet/submit', { xdr: sig.signedTxXdr });
+}
+
+function walletProvider() {
+  const st = W.status;
+  return { name: 'You', isWallet: true, address: W.address, wallet: st?.tusdc ?? 0, tbenji: st?.tbenji ?? 0, commitment: st?.commitment || null };
+}
+function me(s) {
+  if (who === 'wallet') return walletProvider();
+  const demo = (s.v2?.providers || []).filter((p) => p.demo);
+  return demo.find((p) => p.name === who) || demo[0];
+}
+const emptyC = () => ({ amount: 0, available: 0, pending: 0, unlock: 0, discountBps: null, filled: 0, seized: 0, fills: 0 });
+function renderProviders(s) {
+  if (!s.v2) return;
+  const v = s.v2, p = me(s); if (!p) return;
+  if (!p.isWallet) who = p.name;
+  const c = p.commitment || emptyC();
+  $('v2-link').href = ctUrl(v.id); $('v2-link').textContent = `VAULT V4 · ${short(v.id)} ↗`;
+  const st = W.status, wOn = who === 'wallet';
+  const walletCard = W.address
+    ? `<button class="id-card ${wOn ? 'on' : ''}" data-who="wallet">${avatar(W.address[1], W.address)}<div><b>Your wallet</b><small>${short(W.address)} · ${wrongNet() ? 'wrong network' : !st ? 'checking…' : st.ready ? 'issuer-approved' : 'setup needed'}</small></div><span class="check">${wOn ? icon('check') : ''}</span></button>`
+    : `<button class="id-card connect ${wOn ? 'on' : ''}" data-who="wallet"><span class="avatar-ph">${icon('wallet')}</span><div><b>Your wallet</b><small>Connect Freighter</small></div><span class="check">${wOn ? icon('check') : ''}</span></button>`;
+  setHTML($('identity'), walletCard + v.providers.filter((x) => x.demo).map((x) => `<button class="id-card ${x.name === who ? 'on' : ''}" data-who="${x.name}">${avatar(x.name, x.address)}
+    <div><b>${esc(cap(x.name))}</b><small>${short(x.address)} · demo provider</small></div><span class="check">${x.name === who ? icon('check') : ''}</span></button>`).join(''));
+  const setup = p.isWallet && !(W.address && !wrongNet() && st?.ready);
+  $('onboard').hidden = !setup; $('manage').hidden = setup;
+  if (setup) renderOnboard();
+  const left = c.pending > 0 ? Math.max(0, c.unlock - s.latestLedger) : 0;
+  setHTML($('p-stats'), [
+    ['Wallet', `${fmt(p.wallet)}<small>TUSDC</small>`, 'not committed', ''],
+    ['On standby', `${fmt(c.available)}<small>TUSDC</small>`, c.discountBps == null ? 'no commitment yet' : `quoting ${(c.discountBps / 100).toFixed(2)}% below NAV`, 'good'],
+    ['Under notice', `${fmt(c.pending)}<small>TUSDC</small>`, c.pending ? (left ? `unlocks in ${left} ledgers` : 'ready to withdraw') : 'nothing pending', c.pending ? 'warn' : ''],
+    ['Fills', fmt(c.fills), `${fmt(c.filled)} TUSDC deployed`, ''],
+    ['TBENJI held', fmt(p.tbenji), `${usd(p.tbenji * (s.nav || 0))} at NAV${p.name === 'meridian' ? ' · incl. v1 fills' : ''}`, ''],
+  ].map(([k, val, d, cls]) => `<div class="stat ${cls}"><div class="k">${k}</div><div class="v">${val}</div><div class="d">${d}</div></div>`).join(''));
+  $('c-wallet').textContent = fmt(p.wallet); $('n-avail').textContent = fmt(c.available);
+  updatePreviews();
+  const total = v.notice || 1;
+  if (c.pending > 0) {
+    const done = left === 0;
+    setHTML($('w-state'), `<div class="stat ${done ? 'good' : 'warn'}"><div class="k">${icon(done ? 'check' : 'timer')}${done ? 'Unlocked' : 'Notice period running'}</div><div class="v">${fmt(c.pending)}<small>TUSDC</small></div>
+      <div class="d">${done ? 'Notice is over. Withdraw sends this back to your wallet.' : `Unlocks at ledger ${fmt(c.unlock)}, about ${Math.max(1, Math.ceil(left * 5 / 60))} min from now.`}</div></div>`);
+    $('w-track').className = 'notice-track' + (done ? ' done' : '');
+    $('w-track').firstElementChild.style.width = `${Math.min(100, ((total - left) / total) * 100)}%`;
+    $('w-l').textContent = `notice ${total} ledgers`; $('w-r').textContent = done ? 'ready' : `${left} to go`;
+    $('w-go').disabled = !done || busy;
+  } else {
+    setHTML($('w-state'), `<div class="empty" style="padding:18px 0 0"><div class="ic">${icon('lock')}</div><h3>Nothing under notice</h3><p>Give notice first. The capital stops backing liquidations right away and unlocks after ${total} ledgers.</p></div>`);
+    $('w-track').className = 'notice-track'; $('w-track').firstElementChild.style.width = '0';
+    $('w-l').textContent = ''; $('w-r').textContent = ''; $('w-go').disabled = true;
+  }
+  const q = queue(s), nf = nextFiller(s), maxAmt = Math.max(1, ...q.map((x) => x.commitment.amount));
+  setHTML($('queue'), q.map((x, i) => `<div class="q-row ${x === nf ? 'next' : ''}"><div class="rank">${i + 1}</div>
+      <div><div style="display:flex;align-items:center;gap:10px">${avatar(x.name, x.address, 28)}<b style="font:600 14px var(--display)">${esc(cap(x.name))}</b>${x.address === p.address ? '<span class="pill dim">You</span>' : ''}${x === nf ? '<span class="pill good">Fills next</span>' : x.commitment.available === 0 ? '<span class="pill dim">Skipped</span>' : ''}</div>
+        <div class="bar"><i class="a" style="width:${(x.commitment.available / maxAmt) * 100}%"></i><i class="p" style="width:${(x.commitment.pending / maxAmt) * 100}%"></i></div></div>
+      <div style="text-align:right"><div class="num" style="font-size:16px;font-weight:600">${(x.commitment.discountBps / 100).toFixed(2)}%</div><div class="muted mono" style="font-size:11px">${fmt(x.commitment.available)} avail</div></div></div>`).join('') || '<div class="muted">No commitments yet.</div>');
+  const mine = !p.address ? [] : s.txlog.filter((t) => t.addr === p.address || (!p.isWallet && t.step.toLowerCase().startsWith(p.name)) || (c.fills > 0 && /v[234]\.execute/.test(t.step))).reverse();
+  setHTML($('p-log'), mine.map((t) => `<tr><td class="mono muted">${t.at.slice(11, 19)}</td><td>${esc(t.step)}</td><td class="r">${hashLink(t.hash)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">No activity yet.</td></tr>');
+}
+function updatePreviews() {
+  if (!S?.v2) return;
+  const p = me(S), c = p.commitment || emptyC();
+  const amt = Number($('c-amount').value) || 0, bps = Number($('c-bps').value);
+  $('c-bps').style.setProperty('--p', `${(bps / 1000) * 100}%`); $('c-bps-l').textContent = `${(bps / 100).toFixed(2)}%`;
+  const rank = 1 + providers(S).filter((x) => x.address !== p.address && x.commitment.available > 0 && x.commitment.discountBps < bps).length;
+  const over = amt > p.wallet;
+  setHTML($('c-preview'), `<div class="row"><span>Standby after</span><b>${fmt(c.available + amt)} TUSDC</b></div>
+    <div class="row"><span>Your quote (whole commitment)</span><b>${(bps / 100).toFixed(2)}% below NAV</b></div>
+    <div class="row"><span>Queue position</span><b class="${rank === 1 ? 'c-signal' : ''}">#${rank}${rank === 1 ? ' · fills next' : ''}</b></div>
+    <div class="row"><span>Wallet after</span><b class="${over ? 'c-red' : ''}">${over ? 'insufficient balance' : fmt(p.wallet - amt) + ' TUSDC'}</b></div>`);
+  $('c-go').disabled = busy || amt <= 0 || over;
+  const n = Number($('n-amount').value) || 0, overN = n > c.available;
+  setHTML($('n-preview'), `<div class="row"><span>Standby after</span><b class="${overN ? 'c-red' : ''}">${overN ? 'more than available' : fmt(c.available - n) + ' TUSDC'}</b></div>
+    <div class="row"><span>Stops backing liquidations</span><b>immediately</b></div>
+    <div class="row"><span>Unlocks at</span><b>ledger ≈ ${fmt(S.latestLedger + (S.v2.notice || 0))} · ~${Math.ceil((S.v2.notice || 0) * 5 / 60)} min</b></div>`);
+  $('n-go').disabled = busy || n <= 0 || overN;
+}
+function renderOnboard() {
+  const st = W.status, s = st?.steps || {};
+  const steps = [
+    { done: !!W.address && !wrongNet(), t: 'Connect Freighter', d: wrongNet() ? 'Freighter is on another network. Switch it to Testnet.' : 'Standby never sees your keys. You approve each transaction in the wallet.', by: 'You',
+      btn: W.address ? (wrongNet() ? ['Check again', 'net'] : null) : ['Connect wallet', 'connect'] },
+    { done: !!s.funded, t: 'Create your testnet account', d: 'Friendbot sends free test XLM to pay network fees.', by: 'Friendbot', btn: ['Fund with Friendbot', 'fund'] },
+    { done: !!s.trustlines, t: 'Add TUSDC and TBENJI trustlines', d: 'TUSDC is the capital you provide. TBENJI is the collateral you receive when you fill.', by: 'You, in Freighter', btn: ['Add trustlines', 'trust'] },
+    { done: !!s.approved && !!s.capital, t: 'Get approved by the issuer', d: "In production this is the fund's KYC. Here a demo issuer approves you at once and sends 25,000 test TUSDC.", by: 'Demo issuer', btn: ['Request approval', 'approve'] },
+  ];
+  const cur = steps.findIndex((x) => !x.done);
+  const loading = W.address && !wrongNet() && !st;
+  setHTML($('onboard'), `<div class="panel-head"><div><h2>Become a provider</h2><p class="sub">Four steps, about a minute. Your capital joins the fill queue as soon as you commit.</p></div>
+      <div class="end"><span class="pill ${cur < 0 ? 'good' : 'dim'}">${Math.max(0, cur < 0 ? 4 : cur)}/4 done</span></div></div>
+    ${loading ? '<div class="muted mt">Checking your account on testnet…</div>' : ''}
+    <div class="ob-list">${steps.map((x, i) => `<div class="ob-step ${x.done ? 'done' : i === cur ? 'cur' : 'later'}">
+      <span class="n">${x.done ? icon('check') : i + 1}</span>
+      <div><b>${x.t}</b><small>${x.d}</small><span class="who-signs">Signed by · ${x.by}</span></div>
+      ${!x.done && x.btn ? `<button class="btn sm ${i === cur ? '' : 'ghost'}" data-ob="${x.btn[1]}" ${i === cur && !busy && !loading ? '' : 'disabled'}>${x.btn[0]}${i === cur ? ' <span class="arrow">→</span>' : ''}</button>` : x.done ? '<span class="pill good">Done</span>' : ''}</div>`).join('')}</div>`);
+}
+
+// One modal flow for every signed action: review → stages → result.
+function runFlow({ title, intro, rows, ok, stages, exec, after }) {
+  const m = modal(`<h3>${esc(title)}</h3><p>${intro}</p>
+    <div class="summary facts">${rows.map(([k, v]) => `<div class="row"><span>${k}</span><span>${v}</span></div>`).join('')}</div>
+    <div class="btns"><button class="btn ghost" data-x>Cancel</button><button class="btn" data-ok>${ok}</button></div>`);
+  m.el.querySelector('[data-x]').onclick = m.close;
+  m.el.onclick = (e) => { if (e.target === m.el && !busy) m.close(); };
+  m.el.querySelector('[data-ok]').onclick = async () => {
+    busy = true; render();
+    m.el.querySelector('.modal').innerHTML = `<h3>${esc(title)}</h3><div class="stages">${stages.map((t, i) => `<div class="stage" id="sg${i}"><span class="s-ic"></span>${t}</div>`).join('')}</div><div id="sg-out"></div>`;
+    let at = 0;
+    const stage = (i) => { for (let k = 0; k < stages.length; k++) { const el = $('sg' + k); if (k < i) { el.className = 'stage ok'; el.querySelector('.s-ic').innerHTML = icon('check'); } else if (k === i) el.className = 'stage run'; } at = i; };
+    stage(0);
+    try {
+      const j = await exec(stage);
+      stage(stages.length);
+      $('sg-out').innerHTML = `${j.hash ? `<div class="summary facts"><div class="row"><span>Transaction</span><span>${hashLink(j.hash, 8)}</span></div></div>` : ''}<div class="btns"><button class="btn" data-done>Done</button></div>`;
+      toast('Confirmed on testnet', `${esc(j.label || title)}${j.hash ? ' · ' + hashLink(j.hash) : ''}`);
+      after?.(j);
+    } catch (e) {
+      const el = $('sg' + Math.min(at, stages.length - 1)); el.className = 'stage err'; el.querySelector('.s-ic').innerHTML = icon('x');
+      $('sg-out').innerHTML = `<p class="c-red">${esc(e.message)}</p><div class="btns"><button class="btn ghost" data-done>Close</button></div>`;
+      toast('Not completed', esc(e.message), true);
+    }
+    busy = false; m.el.querySelector('[data-done]').onclick = m.close;
+    await Promise.all([poll(), refreshWallet()]);
+  };
+}
+function runAction(action, body, rows, title) {
+  const p = me(S);
+  if (p.isWallet) {
+    if (!W.address) return connectWallet();
+    return runFlow({ title, rows, ok: 'Continue to Freighter',
+      intro: `You'll review and sign this in Freighter as <span class="mono">${short(p.address)}</span>. Standby only relays the signed transaction.`,
+      stages: ['Building and simulating on testnet', 'Waiting for your signature in Freighter', 'Submitting and waiting for a ledger'],
+      exec: (stage) => walletSign(action, body, stage) });
+  }
+  return runFlow({ title, rows, ok: 'Sign &amp; submit',
+    intro: `Signed with ${esc(cap(p.name))}'s testnet demo key and sent to vault v4.`,
+    stages: ['Simulating, signing and submitting to testnet', 'Confirmed in a ledger'],
+    exec: async () => api(`/api/provider/${p.name}/${action}`, body) });
+}
+async function onboardAction(kind) {
+  if (kind === 'connect') return connectWallet();
+  if (kind === 'net') { await checkNetwork(); render(); if (wrongNet()) toast('Still on another network', 'Open Freighter, choose Testnet, then try again.', true); return; }
+  if (kind === 'trust') return runAction('trustlines', {}, [['Action', 'change_trust × 2'], ['Assets', 'TUSDC, TBENJI (restricted)'], ['Reserve', '1 XLM held by the network']], 'Add trustlines');
+  if (kind === 'fund') return runFlow({ title: 'Fund with Friendbot', ok: 'Fund account',
+    intro: 'Friendbot is the testnet faucet. It creates your account with free test XLM. Nothing to sign.',
+    rows: [['Account', `<span class="mono">${short(W.address)}</span>`], ['Receives', '10,000 test XLM']],
+    stages: ['Asking Friendbot', 'Account created'], exec: async () => { const j = await api('/api/wallet/fund', { address: W.address }); return { ...j, label: 'Testnet account funded' }; } });
+  if (kind === 'approve') return runFlow({ title: 'Request issuer approval', ok: 'Request approval',
+    intro: "TBENJI can only be held by accounts the issuer approves. A real fund would run KYC here; this demo issuer approves you straight away.",
+    rows: [['Authorizes', 'your TBENJI trustline'], ['Sends', '25,000 test TUSDC'], ['Signed by', 'demo issuer (testnet key)']],
+    stages: ['Issuer reviews and signs', 'Confirmed in a ledger'], exec: () => api('/api/wallet/approve', { address: W.address }),
+    after: () => toast("You're approved", 'Commit capital to join the fill queue.') });
+}
+function bindProviders() {
+  $('identity').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-who]'); if (!b) return; who = b.dataset.who; localStorage.setItem('standby.who', who);
+    renderProviders(S); if (who === 'wallet') { if (!W.address) connectWallet(); else refreshWallet(); }
+  });
+  $('onboard').addEventListener('click', (e) => { const b = e.target.closest('[data-ob]'); if (b && !b.disabled) onboardAction(b.dataset.ob); });
+  $('act-tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-t]'); if (!b) return; actTab = b.dataset.t;
+    $$('#act-tabs button').forEach((x) => x.classList.toggle('on', x === b)); $$('[data-pane]').forEach((x) => (x.hidden = x.dataset.pane !== actTab));
+  });
+  $$('.quick').forEach((q) => q.addEventListener('click', (e) => { if (e.target.tagName !== 'BUTTON') return; $(q.dataset.q).value = e.target.textContent.replace(/,/g, ''); updatePreviews(); }));
+  $$('[data-max]').forEach((b) => b.addEventListener('click', () => { const p = me(S), c = p.commitment || emptyC(); if (b.dataset.max === 'c') $('c-amount').value = Math.floor(p.wallet); else $('n-amount').value = Math.floor(c.available); updatePreviews(); }));
+  ['c-amount', 'c-bps', 'n-amount'].forEach((id) => $(id).addEventListener('input', updatePreviews));
+  $('c-go').onclick = () => { const amt = Number($('c-amount').value), bps = Number($('c-bps').value); runAction('commit', { amount: amt, discount_bps: bps }, [['Action', 'commit'], ['Amount', `${fmt(amt)} TUSDC`], ['Discount to NAV', `${(bps / 100).toFixed(2)}%`], ['Moves from', `${me(S).isWallet ? 'your Freighter wallet' : 'provider wallet'} → vault v4`]], 'Commit standby capital'); };
+  $('n-go').onclick = () => { const amt = Number($('n-amount').value); runAction('request_withdraw', { amount: amt }, [['Action', 'request_withdraw'], ['Amount', `${fmt(amt)} TUSDC`], ['Notice', `${S.v2.notice} ledgers`], ['Backing liquidations', 'stops immediately']], 'Give withdrawal notice'); };
+  $('w-go').onclick = () => { const c = me(S).commitment || emptyC(); runAction('withdraw', {}, [['Action', 'withdraw'], ['Amount', `${fmt(c.pending)} TUSDC`], ['To', 'your wallet']], 'Withdraw capital'); };
+}
+
+function renderPositions(s) {
+  const list = s.borrowers.filter((b) => b.who !== 'vulture');
+  const active = list.filter((b) => b.debt > 0);
+  setHTML($('pos-kpis'), [
+    ['Borrowers', fmt(list.length), `${active.length} with open debt`, ''],
+    ['TBENJI collateral', fmt(list.reduce((t, b) => t + b.collateral, 0)), usd(list.reduce((t, b) => t + b.collateral, 0) * (s.nav || 0)) + ' at NAV', ''],
+    ['Debt at risk', `${fmt(s.coverage.outstanding)}<small>TUSDC</small>`, 'borrowed against TBENJI', ''],
+    ['Pool', s.pool.status === 0 ? 'Active' : `Status ${s.pool.status}`, `c-factor ${s.pool.cFactor} · unmodified Blend v2`, 'good'],
+  ].map(([k, v, d, c]) => `<div class="stat ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join(''));
+  setHTML($('pos-grid'), list.map((b) => {
+    const [tone, label] = status(b), h = b.health, pct = h == null ? 0 : Math.min(100, (h / 2) * 100);
+    const col = h == null ? 'var(--muted)' : h < 1 ? 'var(--red)' : h < 1.15 ? 'var(--amber)' : 'var(--signal)';
+    return `<div class="panel pos-card"><div class="top">${avatar(b.who, b.address)}<div><div class="name">${esc(b.who)}</div><a class="addr" href="${acUrl(b.address)}" target="_blank">${short(b.address)} ↗</a></div>
+        <span class="pill ${tone}" style="margin-left:auto">${label}</span></div>
+      <div class="gauge"><div class="fill" style="width:${pct}%;background:${col}"></div><div class="tick" style="left:50%"></div></div>
+      <div class="facts mt"><div class="row"><span>Health</span><span style="color:${col}">${h == null ? '—' : fmt(h, 3)}</span></div>
+        <div class="row"><span>TBENJI collateral</span><span>${fmt(b.collateral)} · ${usd(b.collateral * (s.nav || 0))}</span></div>
+        <div class="row"><span>TUSDC debt</span><span>${fmt(b.debt, 2)}</span></div></div>
+      ${b.auction ? `<a class="btn ghost sm block mt" href="#/app/auctions">Watch auction · +${b.auction.elapsed} <span class="arrow">→</span></a>` : ''}</div>`;
+  }).join(''));
+  const v = s.borrowers.find((b) => b.who === 'vulture');
+  setHTML($('vulture'), v ? `<div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">
+      <div style="width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--red-soft);color:var(--red)">${icon('lock', 'i')}</div>
+      <div style="flex:1;min-width:260px"><span class="pill bad">Unapproved liquidator</span><h2 style="margin:10px 0 4px;text-transform:none;letter-spacing:0;font-size:20px">${fmt(v.collateral)} TBENJI stuck inside the pool</h2>
+      <p class="muted" style="margin:0">This wallet filled Ivan's auction and repaid the debt, but isn't on the issuer's allow-list. Every withdrawal reverts with <span class="mono">Error(Contract, #11)</span>.</p></div>
+      <a class="btn ghost" href="#/app/proof">See the transactions</a></div>` : '');
+}
+
+function renderIssuer() {
+  if (!I || !S) { setHTML($('iss-kpis'), '<div class="stat"><div class="k">Loading</div><div class="v">…</div></div>'); return; }
+  $('iss-link').href = acUrl(I.issuer); $('iss-link').textContent = `ISSUER · ${short(I.issuer)} ↗`;
+  setHTML($('iss-kpis'), [
+    ['Supply held', fmt(I.holders.reduce((t, h) => t + h.balance, 0) + I.contracts.reduce((t, c) => t + (c.balance || 0), 0)), 'TBENJI across accounts and contracts', ''],
+    ['Approved holders', fmt(I.holdersAuthorized), 'trustlines the issuer authorized', 'good'],
+    ['Blocked holders', fmt(I.holdersUnauthorized), 'trustline exists, cannot receive', I.holdersUnauthorized ? 'warn' : ''],
+    ['Coverage for loans', S.coverage.ratio == null ? '∞' : `${fmt(S.coverage.ratio, 2)}×`, 'standby capital ÷ TBENJI-backed debt', 'good'],
+  ].map(([k, v, d, c]) => `<div class="stat ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join(''));
+  setHTML($('iss-holders'), I.holders.map((h) => `<tr><td><div style="display:flex;align-items:center;gap:10px">${avatar(h.name || h.address[1], h.address, 30)}<div><b style="font:600 13.5px var(--display)">${h.address === W.address ? 'Your wallet' : cap(h.name) || short(h.address, 4)}</b><div><a class="hash" href="${acUrl(h.address)}" target="_blank">${short(h.address)}</a></div></div></div></td>
+      <td class="muted">${S.v2?.providers?.some((x) => x.address === h.address) ? 'Provider' : roleOf(h.name)}</td><td class="r num">${fmt(h.balance, h.balance % 1 ? 2 : 0)}</td>
+      <td class="r"><span class="pill ${h.authorized ? 'good' : 'bad'}">${h.authorized ? 'Approved' : 'Blocked'}</span></td></tr>`).join(''));
+  const f = I.flags || {};
+  setHTML($('iss-flags'), [['AUTH_REQUIRED', f.auth_required, 'holders need approval'], ['AUTH_REVOCABLE', f.auth_revocable, 'approval can be withdrawn'], ['AUTH_CLAWBACK', f.auth_clawback_enabled, 'issuer can claw back'], ['AUTH_IMMUTABLE', f.auth_immutable, 'flags are locked']]
+    .map(([k, on, d]) => `<div class="row"><span><span class="mono" style="color:var(--ink)">${k}</span><br><small>${d}</small></span><span class="pill ${on ? 'good' : 'dim'}">${on ? 'On' : 'Off'}</span></div>`).join(''));
+  setHTML($('iss-contracts'), I.contracts.map((c) => `<div class="c-card"><span class="ic">${icon('cube')}</span><div><b>${c.label}</b><small>${short(c.id, 6)} · holds ${fmt(c.balance, 0)} TBENJI</small></div>
+      <div class="acts"><span class="pill ${c.authorized ? 'good' : 'dim'}">${c.authorized ? 'Authorized' : 'Not authorized'}</span></div></div>`).join(''));
+}
+
+const PHASES = [
+  [/NAV markdown TBENJI 0\.75 -> 0\.55/, 'Round 3 · Iona via vault v2'], [/deploy StandbyVault v2|v2 providers|meridian \(provider\)/, 'Vault v2 · provider commitments'],
+  [/NAV markdown TBENJI 0\.85 -> 0\.75/, 'Round 2 · Iris'], [/NAV markdown TBENJI 1\.00 -> 0\.85/, 'Round 1 · Ivy & Ivan'],
+];
+let showSetup = false;
+function renderProof(s) {
+  setHTML($('cases'), s.cases.map((c) => `<div class="panel case ${c.tone}"><div class="bar-top"></div><div class="body">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${c.offset ? `<span class="pill ${c.tone}">filled at +${c.offset}</span>` : `<span class="pill ${c.tone}">${c.tone === 'bad' ? 'failure mode' : 'evidence'}</span>`}${c.vault ? `<span class="pill dim">vault ${c.vault}</span>` : ''}${I?.fees?.[c.id] != null ? `<span class="pill dim">fee ${fmt(I.fees[c.id], 3)} XLM</span>` : ''}</div>
+      <h3>${esc(c.title)}</h3><p>${esc(c.story)}</p>
+      <div class="fgrid">${c.facts.map(([k, v]) => `<div class="f"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+      <div class="foot"><span class="muted mono" style="font-size:11px">FILL</span>${hashLink(c.hash)}${c.auctionHash ? `<span class="muted mono" style="font-size:11px">AUCTION</span>${hashLink(c.auctionHash)}` : ''}</div></div></div>`).join(''));
+  const groups = []; let cur = { name: 'Deploy & seed', items: [] };
+  for (const t of s.txlog) {
+    const dm = /^Demo · ([^:]+): Friendbot/.exec(t.step);
+    const ph = dm ? [null, `Live demo · ${dm[1]}`] : PHASES.find(([re]) => re.test(t.step));
+    if (ph && cur.name !== ph[1] && !groups.some((g) => g.name === ph[1])) { groups.push(cur); cur = { name: ph[1], items: [] }; }
+    cur.items.push(t);
+  }
+  groups.push(cur);
+  const tone = (t) => (t.status === 'FAILED' ? 'bad' : /Error|revert|fails/.test(t.note + t.step) ? 'warn' : /execute/.test(t.step) && t.hash ? 'good' : '');
+  setHTML($('trail'), groups.reverse().map((g) => {
+    const setup = g.name === 'Deploy & seed', items = g.items.slice().reverse(), shown = setup && !showSetup ? [] : items;
+    return `<div class="t-phase">${esc(g.name)} · ${items.length}</div>${shown.map((t) => `<div class="t-item ${tone(t)}"><div class="when">${t.at.slice(11, 19)} UTC</div><div class="what">${esc(t.step)}</div>
+        <div class="meta">${t.hash ? hashLink(t.hash) : ''}${t.status === 'FAILED' ? '<span class="pill bad">failed on-chain</span>' : ''}${t.note && !/^C[A-Z0-9]{55}$/.test(t.note) ? `<span class="muted mono" style="font-size:11px">${esc(t.note.slice(0, 120))}</span>` : ''}</div></div>`).join('')}
+      ${setup ? `<button class="btn ghost sm" data-setup style="margin:0 0 10px -2px">${showSetup ? 'Hide' : 'Show'} ${items.length} setup transactions</button>` : ''}`;
+  }).join(''));
+  setHTML($('contracts'), [['Blend pool', s.ids.pool, 'Unmodified Blend v2'], ['Standby vault v4', s.ids.vault2, 'Split fills, each at its quote'], ['Standby vault v3', s.ids.vaultV3, 'Fills priced at the quote'], ['Standby vault v2', s.ids.vaultV2, 'Commitments + routing'], ['Standby vault v1', s.ids.vault, 'Spike vault'],
+    ['TBENJI', s.ids.tbenji, 'Restricted SAC'], ['TUSDC', s.ids.tusdc, 'Debt asset'], ['Oracle', s.ids.oracle, 'Mock SEP-40'], ['Backstop', s.ids.backstop, 'Blend backstop'], ['Pool factory', s.ids.factory, 'Blend factory']]
+    .filter(([, id]) => id).map(([n, id, d]) => `<div class="c-card"><span class="ic">${icon('cube')}</span><div><b>${n}</b><small>${short(id, 6)} · ${d}</small></div>
+      <div class="acts"><button class="icon-btn" data-copy="${id}" title="Copy">${icon('copy')}</button><a class="icon-btn" href="${ctUrl(id)}" target="_blank" title="Open">${icon('ext')}</a></div></div>`).join(''));
+  const pts = navHistory(s);
+  if (pts.length > 1) {
+    const W = 400, H = 160, P = 30, n = pts.length, x = (i) => P + (i / (n - 1)) * (W - P * 2), y = (v) => H - 26 - ((v - 0.4) / 0.7) * (H - 46);
+    let d = `M${x(0)} ${y(pts[0].v)}`; pts.forEach((p, i) => { if (i) d += ` H${x(i)} V${y(p.v)}`; });
+    setHTML($('nav-chart'), `<g class="axis">${[0.5, 0.75, 1].map((v) => `<line x1="${P}" x2="${W - P}" y1="${y(v)}" y2="${y(v)}"/><text x="${P - 6}" y="${y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`).join('')}</g>
+      <path d="${d}" class="navline draw"/>${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" class="navdot"/><text x="${x(i)}" y="${y(p.v) - 10}" text-anchor="middle" class="lbl">$${p.v.toFixed(2)}</text>`).join('')}`);
+  }
+}
+document.addEventListener('click', async (e) => {
+  const c = e.target.closest('[data-copy]');
+  if (c) { await navigator.clipboard?.writeText(c.dataset.copy).catch(() => {}); toast('Copied', `<span class="mono">${short(c.dataset.copy, 8)}</span>`); }
+  if (e.target.closest('[data-setup]')) { showSetup = !showSetup; renderProof(S); }
+});
+
+/* =========================== ROUTER =========================== */
+const APP = { auctions: renderAuctions, providers: renderProviders, positions: renderPositions, issuer: renderIssuer, proof: renderProof };
+const SITE = { home: renderHome, docs: renderDocs };
+const LEGACY = { auctions: 'app/auctions', console: 'app/providers', positions: 'app/positions', proof: 'app/proof' };
+function render() { if (!S) return; (APP[page] || SITE[page])?.(S); }
+function go() {
+  let h = location.hash.replace(/^#\/?/, '');
+  if (LEGACY[h]) { location.replace('#/' + LEGACY[h]); return; }
+  if (h === 'app') { location.replace('#/app/auctions'); return; }
+  const [a, b] = h.split('/');
+  const prev = page;
+  page = a === 'app' ? (APP[b] ? b : 'auctions') : a === 'docs' ? 'docs' : 'home';
+  const isApp = !!APP[page];
+  document.body.className = isApp ? 'app' : 'site';
+  $$('.view').forEach((v) => v.classList.toggle('on', v.id === `v-${page}`));
+  $$('#nav a, #tabbar a, .site-nav a[data-r]').forEach((x) => x.classList.toggle('on', x.dataset.r === page));
+  if (prev !== page) window.scrollTo({ top: 0, behavior: 'instant' });
+  $('site-top').classList.toggle('clear', window.scrollY < 20 && page === 'home');
+  if (page === 'home') $$('#v-home .reveal').forEach((el) => { const r = el.getBoundingClientRect(); if (r.top < innerHeight) el.classList.add('in'); });
+  render();
+}
+// In-page anchors that work with hash routing: <a href="#/" data-anchor="how">
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-anchor]'); if (!a) return;
+  e.preventDefault();
+  const target = a.getAttribute('href') || '#/';
+  const scroll = () => document.getElementById(a.dataset.anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (location.hash !== target && !(target === '#/' && location.hash === '')) { location.hash = target; setTimeout(scroll, 60); } else scroll();
+});
+
+async function poll() {
+  try {
+    const r = await fetch('/api/state', { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
+    S = await r.json(); renderTop(S); render();
+    if (W.address && (page === 'providers' || !W.status)) refreshWallet();
+  } catch { $$('.live-dot').forEach((d) => d.classList.add('off')); $$('.live-txt').forEach((t) => (t.textContent = 'RECONNECTING')); }
+}
+async function pollIssuer() {
+  try { const r = await fetch('/api/issuer', { cache: 'no-store' }); if (r.ok) { I = await r.json(); render(); } } catch { /* next time */ }
+}
+window.addEventListener('hashchange', go);
+bindProviders();
+renderWallet();
+if (W.address) detectWallet().then((ok) => { if (ok) { checkNetwork(); watchWallet(); } });
+go(); poll(); pollIssuer();
+setInterval(() => { if (!busy) poll(); }, POLL_MS);
+setInterval(pollIssuer, 30000);
+requestAnimationFrame(heroFrame);
+requestAnimationFrame(storyFrame);

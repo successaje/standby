@@ -1,0 +1,142 @@
+[
+ {
+  "id": "iona",
+  "title": "Iona · vault v2 routes to the cheapest provider",
+  "tone": "good",
+  "offset": 196,
+  "vault": "v2",
+  "hash": "e5f575b600360177d6e5296fa4efbf483859ca8a6af2ae6d4c87112591950496",
+  "auctionHash": "52ad42d4b32f4c63689b387552c0c41da6759ad5bad6e387f44be923bc47ae35",
+  "facts": [
+   [
+    "Filled by",
+    "Northwind · 1.50%"
+   ],
+   [
+    "Debt repaid",
+    "4,000.00 TUSDC"
+   ],
+   [
+    "TBENJI to Northwind",
+    "7,644"
+   ],
+   [
+    "Bad debt",
+    "0"
+   ]
+  ],
+  "story": "A keeper with no provider keys called execute. The vault skipped Meridian (3.00%), filled from Northwind (1.50%), and sent the restricted collateral straight to Northwind in one transaction."
+ },
+ {
+  "id": "iris",
+  "title": "Iris · filled on time",
+  "tone": "good",
+  "offset": 197,
+  "vault": "v1",
+  "hash": "e8d0c3697af79169ef2e7ab73ce8338a6f96266c8837521ff018de3e5fd7cba6",
+  "auctionHash": "e2f5d369125a3468c2407f50de1f6594886db25dcb9cb22db4909e9b2fe0840e",
+  "facts": [
+   [
+    "Debt repaid",
+    "7,000.00 TUSDC"
+   ],
+   [
+    "Bid at fill",
+    "100%"
+   ],
+   [
+    "TBENJI to provider",
+    "9,850"
+   ],
+   [
+    "Bad debt",
+    "0"
+   ]
+  ],
+  "story": "The keeper waited until the lot covered the debt, then filled, repaid and withdrew in one transaction. Lenders were made whole."
+ },
+ {
+  "id": "ivy",
+  "title": "Ivy · filled 30 ledgers late",
+  "tone": "warn",
+  "offset": 225,
+  "vault": "v1",
+  "hash": "da2365048164f6edc7dd363cc7cd7382c20429849e96f460cf90ca422aed7f0e",
+  "auctionHash": "27a0acaee1d0d5aeb90ffde369dae85011fe54bce4cad89fba14d1ed0298f919",
+  "facts": [
+   [
+    "Debt repaid",
+    "7,000.01 TUSDC"
+   ],
+   [
+    "Bid at fill",
+    "87.5%"
+   ],
+   [
+    "TBENJI to provider",
+    "10,000"
+   ],
+   [
+    "Bad debt",
+    "1,000 TUSDC"
+   ]
+  ],
+  "story": "By +225 the Dutch auction had already decayed the bid. The pool accepted 87.5% of the debt and wrote 1,000 TUSDC off to the backstop."
+ },
+ {
+  "id": "ivan",
+  "title": "Ivan · generic liquidator gets stuck",
+  "tone": "bad",
+  "offset": null,
+  "vault": null,
+  "hash": "afb5dab38b207afcf3f8d0752db76387a029e5d1c8d381350bf79048d3de9bc3",
+  "auctionHash": "6acca2db35d3fac1a5d75bfad9ed4a16d06e67bb7ddd588ffe544433b2653dfd",
+  "facts": [
+   [
+    "Atomic fill + withdraw",
+    "reverts · #11"
+   ],
+   [
+    "Fill + repay only",
+    "succeeds"
+   ],
+   [
+    "Seized TBENJI",
+    "9,950 stuck"
+   ],
+   [
+    "Withdraw",
+    "BalanceDeauthorized"
+   ]
+  ],
+  "story": "An unapproved address can repay the debt but can never take the restricted collateral out. No rational liquidator shows up, so nobody covers the debt."
+ },
+ {
+  "id": "footprint",
+  "title": "Keeper lesson · stale footprint",
+  "tone": "bad",
+  "offset": null,
+  "vault": "v1",
+  "hash": "012169ec947268f2ab6f3d1dd2e3ad83f32adb75445a3e714636ac4d586f3070",
+  "auctionHash": null,
+  "facts": [
+   [
+    "Simulated while",
+    "TooEarly"
+   ],
+   [
+    "Result",
+    "FAILED on-chain"
+   ],
+   [
+    "Cause",
+    "footprint missed pool storage"
+   ],
+   [
+    "Fix",
+    "simulate after wait() == 0"
+   ]
+  ],
+  "story": "The first vault attempt was simulated before the fill window, so its storage footprint ended early. The keeper now only simulates once the vault says it is time."
+ }
+]
