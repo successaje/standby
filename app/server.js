@@ -14,17 +14,17 @@ const server = new rpc.Server(RPC);
 // wasm paths in wasms.json are relative to this folder
 const WASMS = Object.fromEntries(Object.entries(require('./wasms.json')).map(([k, p]) => [k, require('path').resolve(__dirname, p)]));
 // The app runs on the newest vault. 'vault2' is the app-wide name for it; the older v2 stays listed as history.
-const C = () => { const c = JSON.parse(fs.readFileSync(path.join(__dirname, 'contracts.json'))); c.vaultV2 = c.vault2; c.vaultV3 = c.vault3; c.vault2 = c.vault4 || c.vault3 || c.vault2; return c; };
+const C = () => { const c = JSON.parse(fs.readFileSync(path.join(__dirname, 'contracts.json'))); c.vaultV2 = c.vault2; c.vaultV3 = c.vault3; c.vaultV4 = c.vault4; c.vault2 = c.vault5 || c.vault4 || c.vault3 || c.vault2; return c; };
 const KEYS = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'state.json'))).keys;
 const PROVIDERS = { meridian: 'provider', northwind: 'northwind' }; // UI name -> state.json key name
 const appendLog = (step, hash, note = '', addr) => {
   const log = TXLOG(); log.push({ step, hash, note, at: new Date().toISOString(), ...(addr ? { addr } : {}) });
   fs.writeFileSync(path.join(__dirname, 'txlog.json'), JSON.stringify(log, null, 1));
 };
-const ERRORS = { 1: 'TooEarly', 2: 'NoCapacity', 3: 'BadAmount', 4: 'BadDiscount', 5: 'NoticeNotOver', 6: 'NothingPending', 7: 'NotProvider', 8: 'NoPrice', 9: 'NothingOwed' };
+const ERRORS = { 10: 'MarketPaused', 1: 'TooEarly', 2: 'NoCapacity', 3: 'BadAmount', 4: 'BadDiscount', 5: 'NoticeNotOver', 6: 'NothingPending', 7: 'NotProvider', 8: 'NoPrice', 9: 'NothingOwed' };
 const TXLOG = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'txlog.json')));
 const spec = Object.fromEntries(Object.entries(WASMS).map(([k, p]) => [k, contract.Spec.fromWasm(fs.readFileSync(p))]));
-spec.vault2 = spec.vault4 || spec.vault3 || spec.vault2;
+spec.vault2 = spec.vault5 || spec.vault4 || spec.vault3 || spec.vault2;
 const read = async (specName, contractId, method, args) => {
   const c = new contract.Client(spec[specName], { contractId, rpcUrl: RPC, networkPassphrase: PASS, publicKey: C().accounts.admin });
   const tx = await c[method](args);
@@ -84,33 +84,37 @@ async function state() {
 
   let v2 = null;
   if (ids.vault2) {
-    const [cov, list, notice] = await Promise.all([
+    const [cov, list, notice, mkt] = await Promise.all([
       read('vault2', ids.vault2, 'coverage', {}),
       read('vault2', ids.vault2, 'providers', {}),
       read('vault2', ids.vault2, 'notice', {}),
+      read('vault2', ids.vault2, 'market', { pool: ids.pool, collateral: ids.tbenji }),
     ]);
     const named = Object.entries(PROVIDERS).map(([name, key]) => [acct[key], name]).filter(([a]) => a);
     const byAddr = new Map(named);
     for (const a of list || []) if (!byAddr.has(a)) byAddr.set(a, null);
     const providers = (await Promise.all([...byAddr].map(async ([address, name]) => {
-      const [c, wallet, benji] = await Promise.all([
+      const [c, auth, wallet, benji] = await Promise.all([
         read('vault2', ids.vault2, 'get_commitment', { provider: address }),
+        sacAuthorized(ids.tbenji, address),
         read('comet', ids.tusdc, 'balance', { id: address }),
         read('comet', ids.tbenji, 'balance', { id: address }),
       ]);
       return {
-        name: name || `${address.slice(0, 4)}…${address.slice(-4)}`, demo: !!name, address, wallet: num(wallet ?? 0n), tbenji: num(benji ?? 0n),
+        name: name || `${address.slice(0, 4)}…${address.slice(-4)}`, demo: !!name, address, frozen: auth === false, wallet: num(wallet ?? 0n), tbenji: num(benji ?? 0n),
         commitment: c ? { amount: num(c.amount), discountBps: c.discount_bps, pending: num(c.pending), unlock: c.unlock,
           available: num(c.amount - c.pending), filled: num(c.filled), seized: num(c.seized), fills: c.fills } : null,
       };
     }))).filter(Boolean);
-    v2 = { id: ids.vault2, notice, coverage: cov ? { committed: num(cov.committed), available: num(cov.available), underNotice: num(cov.under_notice), providers: cov.providers } : null, providers, listed: list?.length ?? 0 };
+    const PAUSE = ['', 'The issuer froze the Standby vault on TBENJI', 'The issuer froze the Blend pool on TBENJI'];
+    v2 = { id: ids.vault2, notice,
+      market: mkt ? { paused: mkt.paused, reason: PAUSE[mkt.paused] || '', eligible: mkt.eligible, frozen: mkt.frozen, capacity: num(mkt.capacity) } : null, coverage: cov ? { committed: num(cov.committed), available: num(cov.available), underNotice: num(cov.under_notice), providers: cov.providers } : null, providers, listed: list?.length ?? 0 };
   }
 
   return {
     network: 'testnet', v2, latestLedger: latest, fetchedAt: new Date().toISOString(),
     demo: { current: publicRun(runs.slice().reverse().find((r) => r.status !== 'failed' || Date.now() - Date.parse(r.startedAt) < 10 * 60_000)), runs: runs.slice(-6).map(publicRun) },
-    ids: { pool: ids.pool, vault: ids.vault, vault2: ids.vault2, vaultV2: ids.vaultV2, vaultV3: ids.vaultV3, oracle: ids.oracle, tbenji: ids.tbenji, tusdc: ids.tusdc, backstop: ids.backstop, factory: ids.factory, comet: ids.comet },
+    ids: { pool: ids.pool, vault: ids.vault, vault2: ids.vault2, vaultV2: ids.vaultV2, vaultV3: ids.vaultV3, vaultV4: ids.vaultV4, oracle: ids.oracle, tbenji: ids.tbenji, tusdc: ids.tusdc, backstop: ids.backstop, factory: ids.factory, comet: ids.comet },
     cases: fs.existsSync(path.join(__dirname, 'cases.json')) ? JSON.parse(fs.readFileSync(path.join(__dirname, 'cases.json'))) : [],
     pool: { status: cfg.status, cFactor: cf, lFactor: lf, maxPositions: cfg.max_positions },
     nav, navTimestamp: navP ? Number(navP.timestamp) : null, usd: usdP ? num(usdP.price) : null,
@@ -174,8 +178,9 @@ async function sacAuthorized(sac, id) {
     const tx = new S.TransactionBuilder(src, { fee: '100', networkPassphrase: PASS })
       .addOperation(new S.Contract(sac).call('authorized', S.nativeToScVal(id, { type: 'address' }))).setTimeout(30).build();
     const sim = await server.simulateTransaction(tx);
+    if (!sim.result) console.error('sacAuthorized: no result', id.slice(0, 6), String(sim.error || '').slice(0, 160));
     return sim.result ? S.scValToNative(sim.result.retval) : null;
-  } catch { return null; }
+  } catch (e) { console.error('sacAuthorized threw', id.slice(0, 6), e.message); return null; }
 }
 const feeCache = {};
 async function fee(hash) {
@@ -200,7 +205,7 @@ async function issuer() {
     return { address: r.account_id, name: name[r.account_id] || null, balance: Number(b.balance || 0), authorized: !!b.is_authorized };
   }).sort((x, y) => Number(y.authorized) - Number(x.authorized) || y.balance - x.balance);
   const contracts = [];
-  for (const [label, id] of [['Blend pool', ids.pool], ['Standby vault v4', ids.vault2], ['Standby vault v3', ids.vaultV3], ['Standby vault v2', ids.vaultV2], ['Standby vault v1', ids.vault]]) {
+  for (const [label, id] of [['Blend pool', ids.pool], ['Standby vault v5', ids.vault2], ['Standby vault v4', ids.vaultV4], ['Standby vault v3', ids.vaultV3], ['Standby vault v2', ids.vaultV2], ['Standby vault v1', ids.vault]]) {
     if (!id) continue;
     const [auth, bal] = await Promise.all([sacAuthorized(ids.tbenji, id), read('comet', ids.tbenji, 'balance', { id })]);
     contracts.push({ label, id, authorized: auth, balance: bal == null ? null : num(bal) });
@@ -375,7 +380,7 @@ const demoDb = () => (fs.existsSync(DEMO_FILE) ? JSON.parse(fs.readFileSync(DEMO
 const demoSave = (db) => fs.writeFileSync(DEMO_FILE, JSON.stringify(db, null, 1));
 const DEMO_STEPS = ['Make sure standby capital covers it', 'Create a test borrower', 'Trustlines and issuer approval', 'Reset NAV to $1.00', 'Borrow 7,800 TUSDC against 10,000 TBENJI', 'Mark NAV down to $0.85', 'Open the Blend liquidation auction', 'Standby fills at +195'];
 const publicRun = (r) => r && { id: r.id, name: r.name, address: r.address, status: r.status, step: r.step, steps: r.steps, startedAt: r.startedAt,
-  auctionBlock: r.auctionBlock, percent: r.percent, fillHash: r.fillHash, filler: r.filler, fillLedger: r.fillLedger, split: r.split, error: r.error };
+  auctionBlock: r.auctionBlock, percent: r.percent, fillHash: r.fillHash, filler: r.filler, fillLedger: r.fillLedger, split: r.split, paused: r.paused || 0, error: r.error };
 function demoUpdate(id, patch) {
   const db = demoDb(), r = db.runs.find((x) => x.id === id); Object.assign(r, patch); demoSave(db); invalidate(); return r;
 }
@@ -430,7 +435,7 @@ async function demoSetup(id, kp) {
   // Top-up: the worst-case bid is the whole 7,800 TUSDC debt, and the vault wants 10% headroom (~8,600).
   // Fills split down the queue, so keep a small cheap tier (Northwind) and a deeper one (Meridian): every run
   // then shows a split fill, each share at its own quote.
-  const TIERS = [['northwind', 'Northwind', 3_000, 150], ['provider', 'Meridian', 7_000, 300]];
+  const TIERS = [['northwind', 'Northwind', 3_000, 150], ['provider', 'Meridian', 9_000, 300]];
   const tops = [];
   let hTop = null;
   for (const [key, label, target, defBps] of TIERS) {
@@ -447,7 +452,7 @@ async function demoSetup(id, kp) {
       `${label.toLowerCase()} commits ${add.toLocaleString()} TUSDC at ${(bps / 100).toFixed(2)}% (demo top-up)`, a)).hash;
     tops.push(label);
   }
-  { const db = demoDb(), r = db.runs.find((x) => x.id === id); r.steps[0].label = tops.length ? `Top up ${tops.join(' and ')} (3,000 at 1.50% · 7,000 at 3.00%)` : 'Standby capital is enough (3,000 at 1.50% · 7,000 at 3.00%)'; demoSave(db); }
+  { const db = demoDb(), r = db.runs.find((x) => x.id === id); r.steps[0].label = tops.length ? `Top up ${tops.join(' and ')} (3,000 at 1.50% · 9,000 at 3.00%)` : 'Standby capital is enough (3,000 at 1.50% · 9,000 at 3.00%)'; demoSave(db); }
   demoStep(id, 0, hTop);
   const f = await fetch(`https://friendbot.stellar.org?addr=${me}`); if (!f.ok) throw new Error('Friendbot is unavailable, try again shortly');
   const fj = await f.json().catch(() => ({})); appendLog(`${tag}: Friendbot creates the borrower account`, fj.hash || '', '', me); demoStep(id, 1, fj.hash);
@@ -482,6 +487,26 @@ async function demoSetup(id, kp) {
   demoUpdate(id, { status: 'auction', auctionBlock: a.result?.block ?? a.ledger, percent: pct });
 }
 // Keeper: fills any open demo auction through vault v2 as soon as the vault allows it.
+// Issuer freeze controls for the demo. Only the demo's own accounts can be targeted: the two demo providers
+// and the current Standby vault. The test issuer signs a SAC set_authorized, the same call a real issuer
+// would make to freeze a holder of an AUTH_REVOCABLE asset.
+const FREEZE_TARGETS = { northwind: 'Northwind', meridian: 'Meridian', vault: 'the Standby vault' };
+async function demoFreeze({ target, frozen } = {}) {
+  if (!FREEZE_TARGETS[target] || typeof frozen !== 'boolean') throw new Error('target must be northwind, meridian or vault; frozen must be true or false');
+  const ids = C(), keys = KEYS();
+  const id = target === 'vault' ? ids.vault2 : ids.accounts[PROVIDERS[target]];
+  const fund = S.Keypair.fromSecret(keys.fundIssuer);
+  const label = frozen ? `Issuer freezes ${FREEZE_TARGETS[target]} on TBENJI` : `Issuer lifts the freeze on ${FREEZE_TARGETS[target]} (TBENJI)`;
+  const op = S.Operation.invokeContractFunction({ contract: ids.tbenji, function: 'set_authorized', args: [S.nativeToScVal(id, { type: 'address' }), S.nativeToScVal(!frozen)] });
+  let tx = new S.TransactionBuilder(await server.getAccount(ids.accounts.fundIssuer), { fee: '100000', networkPassphrase: PASS }).addOperation(op).setTimeout(120).build();
+  tx = await server.prepareTransaction(tx); tx.sign(fund);
+  const sent = await server.sendTransaction(tx); if (sent.status === 'ERROR') throw new Error(`${label}: rejected`);
+  await waitOk(sent.hash); appendLog(`${label} (demo)`, sent.hash, '', id);
+  const out = { hash: sent.hash };
+  invalidate();
+  return { target, frozen, hash: out.hash };
+}
+
 let keeping = false;
 async function keeperTick() {
   if (keeping) return; keeping = true;
@@ -491,6 +516,10 @@ async function keeperTick() {
       const w = await read('vault2', ids.vault2, 'wait', { pool: ids.pool, user: r.address });
       if (w == null) continue;
       if (w > 0) continue;
+      // Respect a market pause instead of sending a transaction that would fail.
+      const m = await read('vault2', ids.vault2, 'market', { pool: ids.pool, collateral: ids.tbenji });
+      if (m && m.paused) { if (!r.paused) demoUpdate(r.id, { paused: m.paused }); continue; }
+      if (r.paused) demoUpdate(r.id, { paused: 0 });
       try {
         // Snapshot provider commitments and the borrower's TBENJI so the result card can show the split.
         const plist = (await read('vault2', ids.vault2, 'providers', {})) || [];
@@ -552,6 +581,11 @@ http.createServer(async (req, res) => {
       } catch (e) {
         res.writeHead(400, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ error: String(e.message || e) }));
       }
+    }
+    if (req.method === 'POST' && req.url === '/api/demo/freeze') {
+      let raw = ''; for await (const chunk of req) raw += chunk;
+      try { const out = await demoFreeze(raw ? JSON.parse(raw) : {}); res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(out)); }
+      catch (e) { res.writeHead(400, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ error: String(e.message || e) })); }
     }
     if (req.method === 'POST' && req.url === '/api/demo/start') {
       try { const out = await demoStart(); res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(out)); }

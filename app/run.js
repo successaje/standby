@@ -458,4 +458,27 @@ const reserveCfg = (c, l) => ({
     pub.accounts = Object.fromEntries(Object.keys(st.keys).map((k) => [k, pk(k)]));
     fs.writeFileSync(__dirname + '/contracts.json', JSON.stringify(pub, null, 1));
   });
+  // --- vault v5: freeze-aware (skips frozen providers, pauses frozen markets) ----------------------------
+  await step('v5 deploy', async () => {
+    const bytes = fs.readFileSync(WASMS.vault5);
+    st.ids.hash_vault5 = crypto.createHash('sha256').update(bytes).digest('hex');
+    await send('upload standby_vault_v5.wasm', 'admin', [Operation.uploadContractWasm({ wasm: bytes })], { soroban: true });
+    st.ids.vault5 = await deploy('deploy StandbyVault v5 (TUSDC, notice 60 ledgers)', 'vault5', 'admin', { debt_asset: st.ids.tusdc, notice_ledgers: 60 }, crypto.randomBytes(32));
+  });
+  await step('authorize vault5 on TBENJI', () => send('issuer set_authorized(vault v5) on TBENJI SAC', 'fundIssuer', [
+    sac(st.ids.tbenji, 'set_authorized', [addr(st.ids.vault5), nativeToScVal(true)]),
+  ], { soroban: true }));
+  await step('v5 fund providers', () => send('fund providers for v5: 10,000 TUSDC each', 'mintIssuer', [
+    Operation.payment({ destination: pk('provider'), asset: TUSDC, amount: '10000' }),
+    Operation.payment({ destination: pk('northwind'), asset: TUSDC, amount: '10000' }),
+  ]));
+  await step('v5 commits', async () => {
+    await call('meridian commits 9,000 TUSDC at 3.00% (v5)', client('vault5', st.ids.vault5, 'provider'), 'commit', { provider: pk('provider'), amount: 9_000n * U7, discount_bps: 300 });
+    await call('northwind commits 3,000 TUSDC at 1.50% (v5)', client('vault5', st.ids.vault5, 'northwind'), 'commit', { provider: pk('northwind'), amount: 3_000n * U7, discount_bps: 150 });
+  });
+  await step('v5 publish ids', async () => {
+    const pub = Object.fromEntries(Object.entries(st.ids).filter(([k]) => !k.startsWith('hash_')));
+    pub.accounts = Object.fromEntries(Object.keys(st.keys).map((k) => [k, pk(k)]));
+    fs.writeFileSync(__dirname + '/contracts.json', JSON.stringify(pub, null, 1));
+  });
 })().catch((e) => { console.error('FAILED:', e.message || e); process.exit(1); });

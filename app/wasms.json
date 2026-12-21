@@ -6,5 +6,6 @@
  "oracle": "../wasm/mock_sep_40_oracle.wasm",
  "vault2": "../wasm/standby_vault_v2.wasm",
  "vault3": "../wasm/standby_vault_v3.wasm",
- "vault4": "../wasm/standby_vault_v4.wasm"
+ "vault4": "../wasm/standby_vault_v4.wasm",
+ "vault5": "../wasm/standby_vault_v5.wasm"
 }
