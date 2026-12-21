@@ -526,7 +526,7 @@ async function keeperTick() {
         const before = Object.fromEntries(await Promise.all(plist.map(async (a) => [a, await read('vault2', ids.vault2, 'get_commitment', { provider: a })])));
         const bBefore = num((await read('comet', ids.tbenji, 'balance', { id: r.address })) ?? 0n);
         const out = await invoke('vault2', ids.vault2, admin, 'execute', { pool: ids.pool, user: r.address, collateral: ids.tbenji },
-          `StandbyVault v4.execute on ${r.name.toLowerCase()} (demo): fill split down the queue, each provider at its own quote, the rest back to the borrower`, r.address);
+          `StandbyVault v5.execute on ${r.name.toLowerCase()} (demo): fill split down the queue, each provider at its own quote, the rest back to the borrower`, r.address);
         let fillers = out.result?.unwrap ? out.result.unwrap() : out.result;
         if (!Array.isArray(fillers)) fillers = [fillers];
         const nameOf = (a) => Object.entries(PROVIDERS).find(([, k]) => C().accounts[k] === a)?.[0] || `${a.slice(0, 4)}…${a.slice(-4)}`;

@@ -158,3 +158,25 @@ Keeper note: partial liquidations are the normal case for mild markdowns, so the
   - Demo tiers: Northwind 3,000 at 1.50% and Meridian 7,000 at 3.00%, topped back up before each run, so every demo run splits.
   - The app's `vault2` name now points at v4; `vaultV3` and `vaultV2` are kept as history.
 - First live split fill, Milo: +198, tx 28fa8ab5…7387. Northwind paid 2,714.40 for 3,242.04 TBENJI (1.50%), Meridian paid 4,071.60 for 4,938.27 (3.00%), 296.40 TBENJI back to Milo. Both shares exact to their quotes at NAV 0.85.
+
+## Vault v5: issuer freezes
+
+- Bug found in v4 (confirmed by test): if the issuer froze any provider in the queue, `cl.transfer(vault → provider)` failed and the whole `execute` reverted. One frozen liquidator blocked every liquidation.
+- v5 reads `authorized(id)` from the collateral SAC before filling:
+  - frozen providers are skipped;
+  - a frozen vault or pool gives `MarketPaused` (#10) before anything moves;
+  - a failed read counts as not authorized, so a fill never routes collateral to someone who can't receive it.
+- `market(pool, collateral)` reports paused (0 open, 1 vault frozen, 2 pool frozen), eligible and frozen providers, and eligible capacity.
+- Tests: 17/17 pass, adding frozen provider routes around, frozen vault pauses then resumes, frozen pool pauses, and all providers frozen gives NoCapacity.
+- Testnet: v5 at CB3SY4ZR…TQMW. Demo tiers are Northwind 3,000 at 1.50% and Meridian 9,000 at 3.00%, so Meridian alone can cover a run when Northwind is frozen.
+- `POST /api/demo/freeze {target: northwind|meridian|vault, frozen}`: the test issuer signs SAC `set_authorized`. Nothing else can be targeted.
+- Nova: Northwind frozen before the fill. Filled at +199 by Meridian alone (a782506f…0088).
+- Orin:
+  - vault frozen at +180 (ea75d8a0…), lifted at +200 (48698c49…);
+  - the keeper read `market()` and held at +197..+200, sending no transaction;
+  - filled at +204, split Northwind 2,660 for 3,177 TBENJI at 1.50% and Meridian 3,990 for 4,840 at 3.00%, with 546 TBENJI back to Orin (922cf467…8d59);
+  - repaid 6,650 against 6,786 for an on-time fill. After +200 Blend's bid decays, so a pause that runs past +200 costs lenders. Who bears freeze losses needs a written rule (the review's point).
+- Two bugs while wiring the server, both mine:
+  1. I inserted new reads into `Promise.all` without matching the destructuring order, twice: market, then authorization.
+  2. The first freeze-demo script sampled the slow /api/state and missed the +190..+195 window. The second reads the ledger from RPC and demo.json directly.
+- The repo needs `rust-toolchain.toml` (1.81): newer Rust fails on soroban-sdk 22's ethnum for wasm.

@@ -539,7 +539,7 @@ function renderProviders(s) {
       <div><div style="display:flex;align-items:center;gap:10px">${avatar(x.name, x.address, 28)}<b style="font:600 14px var(--display)">${esc(cap(x.name))}</b>${x.address === p.address ? '<span class="pill dim">You</span>' : ''}${x.frozen ? '<span class="pill bad">Frozen by issuer</span>' : x === nf ? '<span class="pill good">Fills next</span>' : x.commitment.available === 0 ? '<span class="pill dim">Skipped</span>' : ''}</div>
         <div class="bar"><i class="a" style="width:${(x.commitment.available / maxAmt) * 100}%"></i><i class="p" style="width:${(x.commitment.pending / maxAmt) * 100}%"></i></div></div>
       <div style="text-align:right"><div class="num" style="font-size:16px;font-weight:600">${(x.commitment.discountBps / 100).toFixed(2)}%</div><div class="muted mono" style="font-size:11px">${fmt(x.commitment.available)} avail</div></div></div>`).join('') || '<div class="muted">No commitments yet.</div>');
-  const mine = !p.address ? [] : s.txlog.filter((t) => t.addr === p.address || (!p.isWallet && t.step.toLowerCase().startsWith(p.name)) || (c.fills > 0 && /v[234]\.execute/.test(t.step))).reverse();
+  const mine = !p.address ? [] : s.txlog.filter((t) => t.addr === p.address || (!p.isWallet && t.step.toLowerCase().startsWith(p.name)) || (c.fills > 0 && /v[2345]\.execute/.test(t.step))).reverse();
   setHTML($('p-log'), mine.map((t) => `<tr><td class="mono muted">${t.at.slice(11, 19)}</td><td>${esc(t.step)}</td><td class="r">${hashLink(t.hash)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">No activity yet.</td></tr>');
 }
 function updatePreviews() {

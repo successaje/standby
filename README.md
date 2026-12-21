@@ -20,6 +20,7 @@ Built for **Stellar Hacks: Full Orbit**. Everything below runs on **Stellar test
 | Lena, vault v3 | Northwind paid 6,786 TUSDC, received exactly its 1.50% quote in TBENJI; **372 TBENJI returned to the borrower** | [`fe422713…`](https://stellar.expert/explorer/testnet/tx/fe4227130b10359e2c24adb948f3fab5b8436101edee4d80221e75859d65e40b) |
 | Milo, vault v4 | **Split fill**: Northwind 40% at 1.50%, Meridian the rest at 3.00%, each share priced exactly at its own quote | [`28fa8ab5…`](https://stellar.expert/explorer/testnet/tx/28fa8ab5924b5a30a41322ca3470481784665fa5ac3914261d8dbb85c26a7387) |
 | Nova, vault v5 | Issuer **froze Northwind** (the cheapest provider) before the fill. Standby skipped it and Meridian filled alone at 3.00%; under v4 this liquidation would have reverted | [`a782506f…`](https://stellar.expert/explorer/testnet/tx/a782506f1c06432f3a9437318ee24d687872bb8812e3a1c50c33bc4b27c60088) |
+| Orin, vault v5 | Issuer **froze the Standby vault** at +180. The market paused and the keeper held from +195 with no failed transaction. The freeze was lifted at +200 and the fill went through at +204, split across both providers. The 9-ledger pause cost lenders about 136 TUSDC of bid decay | [`922cf467…`](https://stellar.expert/explorer/testnet/tx/922cf46769310ff818da69b593a2bbfa828885a7934cca6ab37e8882522c8d59) |
 
 The app's **Proof** page lists every transaction from the run, grouped by scenario.
 
