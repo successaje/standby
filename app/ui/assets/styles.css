@@ -603,3 +603,21 @@ body.app .site-only, body.site .app-only { display: none !important; }
 @keyframes standby { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .light.green { animation: none; } }
 @media (max-width: 720px) { .freeze-banner { grid-template-columns: 1fr; gap: 14px; } .freeze-banner .big-ic { display: none; } }
+
+/* ---------- exit depth curve ---------- */
+.chart.depth .depth-area { fill: var(--signal); opacity: .13; }
+.chart.depth .depth-line { fill: none; stroke: var(--signal); stroke-width: 2.5; stroke-linejoin: round; }
+.chart.depth .depth-dot { fill: var(--panel-solid); stroke: var(--signal); stroke-width: 2; }
+.chart.depth .depth-frozen { fill: none; stroke: var(--amber); stroke-width: 2; stroke-dasharray: 5 4; }
+.chart.depth .depth-debt { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 2 4; }
+.chart .lbl.amber { fill: var(--amber); } .chart .lbl.muted { fill: var(--muted); }
+.depth-head { display: grid; gap: 4px; }
+.depth-head .k { font: 600 10.5px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.depth-head b { font: 600 34px/1.05 var(--display); letter-spacing: -.01em; color: var(--ink); }
+.depth-head b small { font-size: 15px; color: var(--muted); font-weight: 500; }
+.depth-head > small { color: var(--muted); font-size: 13px; }
+.depth-head > small b { font: inherit; font-weight: 600; color: var(--ink); }
+.depth-head > small b.c-signal { color: var(--signal); } .depth-head > small b.c-amber { color: var(--amber); }
+.c-amber { color: var(--amber); }
+.depth-panel .chart { margin-top: 10px; }
+@media (max-width: 720px) { .depth-head b { font-size: 26px; } .chart.depth .lbl { font-size: 13px; } .chart.depth .axis text { font-size: 12.5px; } }

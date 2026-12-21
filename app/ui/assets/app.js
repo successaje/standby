@@ -86,6 +86,59 @@ function status(b) {
 const roleOf = (name) => (S?.borrowers?.some((b) => b.demo && b.who === name) ? 'Borrower' : 0) || ({ meridian: 'Provider', northwind: 'Provider', vulture: 'Liquidator', ivy: 'Borrower', ivan: 'Borrower', iris: 'Borrower', iona: 'Borrower' }[name] || 'Holder');
 
 /* ---------- charts -------------------------------------------------------------------------- */
+/* ---------- exit depth: TUSDC you can exit, against discount ---------------------------------- */
+// Eligible = available capital (not under notice) from providers the issuer hasn't frozen, in an open market.
+function depth(s) {
+  const m = s.v2?.market, paused = !!m?.paused;
+  const ps = providers(s).filter((p) => p.commitment.available > 0).sort((a, b) => a.commitment.discountBps - b.commitment.discountBps);
+  const ok = paused ? [] : ps.filter((p) => !p.frozen), frozen = paused ? ps : ps.filter((p) => p.frozen);
+  let cum = 0; const steps = ok.map((p) => ({ p, bps: p.commitment.discountBps, amt: p.commitment.available, from: cum, to: (cum += p.commitment.available) }));
+  const within = (bps) => steps.filter((x) => x.bps <= bps).reduce((t, x) => t + x.amt, 0);
+  return { steps, frozen, total: cum, paused, maxBps: steps.length ? steps[steps.length - 1].bps : 0, within, debt: s.coverage?.outstanding || 0 };
+}
+function depthHeadline(s) {
+  const d = depth(s);
+  if (d.paused) return `<div class="depth-head"><span class="k">Guaranteed exit · TBENJI</span><b class="c-red">Paused</b><small>${esc(s.v2.market.reason)}. No exit until the freeze is lifted.</small></div>`;
+  return `<div class="depth-head"><span class="k">Guaranteed exit · TBENJI</span><b class="num">${fmt(d.total)}<small> TUSDC</small></b>
+    <small>within <b class="num">${(d.maxBps / 100).toFixed(2)}%</b> of NAV · ${d.debt > 0 ? `<b class="num ${d.total >= d.debt ? 'c-signal' : 'c-amber'}">${fmt(d.total / d.debt, 2)}×</b> the TBENJI-backed debt · ` : ''}${d.steps.length} approved provider${d.steps.length === 1 ? '' : 's'}${d.within(200) && d.within(200) < d.total ? ` · ${fmt(d.within(200))} within 2.00%` : ''}${d.frozen.length ? ` · <span class="c-amber">${d.frozen.length} frozen, excluded</span>` : ''}</small></div>`;
+}
+function depthChart(s, o = {}) {
+  const d = depth(s), W = o.w || 760, H = o.h || 300, P = { l: 58, r: 18, t: 30, b: 36 };
+  const maxX = Math.max(400, Math.ceil((Math.max(d.maxBps, ...d.frozen.map((p) => p.commitment.discountBps)) + 100) / 100) * 100);
+  const ghost = d.frozen.reduce((t, p) => t + p.commitment.available, 0);
+  const top = Math.max(d.total + ghost, d.debt * 1.1, 1000) * 1.18;
+  const x = (bps) => P.l + (bps / maxX) * (W - P.l - P.r), y = (v) => H - P.b - (v / top) * (H - P.t - P.b);
+  // stepped path: flat at the running total, rising at each provider's quote
+  let path = `M${x(0)},${y(0)}`; for (const st of d.steps) path += ` H${x(st.bps)} V${y(st.to)}`; path += ` H${x(maxX)}`;
+  const area = d.steps.length ? `${path} V${y(0)} Z` : '';
+  const yt = [0, .25, .5, .75, 1].map((k) => k * top), xt = []; for (let b = 0; b <= maxX; b += 100) xt.push(b);
+  const labels = d.steps.map((st, i) => {
+    // tall steps get their label just inside the shaded area, short ones above the step
+    const lx = x(st.bps), tall = y(st.from) - y(st.to) > 34, ly = tall ? y(st.to) + 19 : y(st.to) - 10, right = lx > W - (W < 500 ? 120 : 170);
+    return `<circle class="depth-dot" cx="${lx}" cy="${y(st.to)}" r="4"/>
+      <text class="lbl" x="${lx + (right ? -8 : 8)}" y="${ly}" text-anchor="${right ? 'end' : 'start'}">${esc(cap(st.p.name).toUpperCase())} · ${W < 500 ? `${fmt(st.amt / 1000, 1)}k` : fmt(st.amt)} @ ${(st.bps / 100).toFixed(2)}%</text>`;
+  }).join('');
+  // frozen capital: a ghost step on top, so you can see what the freeze took away
+  let fz = '', base = d.total;
+  for (const p of d.frozen) { const bps = p.commitment.discountBps, to = base + p.commitment.available;
+    fz += `<path class="depth-frozen" d="M${x(bps)},${y(base)} V${y(to)} H${x(maxX)}"/><text class="lbl amber" x="${Math.min(x(bps) + 8, W - 180)}" y="${y(to) - 8}">${esc(cap(p.name).toUpperCase())} · ${d.paused ? 'PAUSED' : 'FROZEN'} · ${fmt(p.commitment.available)}</text>`; base = to; }
+  const debt = d.debt > 0 ? `<line class="depth-debt" x1="${P.l}" x2="${W - P.r}" y1="${y(d.debt)}" y2="${y(d.debt)}"/>
+      <text class="lbl muted" x="${P.l + 8}" y="${y(d.debt) - 7}">${W < 500 ? 'DEBT' : 'TBENJI-BACKED DEBT'} ${fmt(d.debt)}</text>` : '';
+  return `<svg class="chart depth" viewBox="0 0 ${W} ${H}" role="img" aria-label="Exit depth: ${fmt(d.total)} TUSDC within ${(d.maxBps / 100).toFixed(2)}% of NAV">
+    <g class="axis">${yt.map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${P.l - 10}" y="${y(v) + 4}" text-anchor="end">${v ? `${fmt(v / 1000, 1)}k` : '0'}</text>`).join('')}
+      ${xt.map((b) => `<text x="${x(b)}" y="${H - 12}" text-anchor="middle">${(b / 100).toFixed(0)}%</text>`).join('')}
+      ${W < 500 ? '' : `<text x="${W - P.r}" y="${H - 12}" text-anchor="end" dy="-14">DISCOUNT TO NAV →</text>`}</g>
+    ${area ? `<path class="depth-area" d="${area}"/>` : ''}${debt}${fz}
+    ${d.steps.length ? `<path class="depth-line" d="${path}"/>` : `<text class="lbl ${d.paused ? 'red' : 'muted'}" x="${W / 2}" y="${H / 2}" text-anchor="middle">${d.paused ? 'MARKET PAUSED · NO ELIGIBLE EXIT' : 'NO COMMITTED CAPITAL'}</text>`}
+    ${labels}</svg>`;
+}
+function depthPanel(s) {
+  return `<div class="panel depth-panel"><div class="panel-head"><div>${depthHeadline(s)}</div>
+      <div class="end"><span class="muted mono" style="font-size:11px">as of ledger ${fmt(s.latestLedger)} · <a class="hash" href="${ctUrl(s.v2.id)}" target="_blank" rel="noopener">vault ${short(s.v2.id)}</a></span></div></div>
+    ${depthChart(s, innerWidth < 720 ? { w: 400, h: 300 } : {})}
+    <div class="legend"><span><i style="background:var(--signal)"></i>Committed exit capacity, cumulative</span><span><i style="background:var(--muted)"></i>TBENJI-backed debt</span>${depth(s).frozen.length ? '<span><i style="background:var(--amber)"></i>Frozen by issuer, excluded</span>' : ''}</div></div>`;
+}
+
 function auctionChart(a, nav, o = {}) {
   const W = o.w || 760, H = o.h || 320, P = { l: 56, r: 16, t: 24, b: 34 };
   const top = Math.max(a.lotBase * nav, a.bidBase) * 1.15 || 1;
@@ -228,6 +281,7 @@ function renderHome(s) {
   ];
   const tk = items.join(''); if ($('ticker').dataset.k !== tk) { $('ticker').dataset.k = tk; $('ticker').innerHTML = tk + tk; }
   const ratio = s.coverage.ratio;
+  if (s.v2) setHTML($('home-depth'), depthPanel(s));
   setHTML($('live-stats'), [
     ['Standby capital', `${fmt(s.v2?.coverage?.available)}<small>TUSDC</small>`, `${s.v2?.coverage?.providers ?? 0} approved providers on call`, 'good'],
     ['Debt at risk', `${fmt(s.coverage.outstanding)}<small>TUSDC</small>`, 'backed by restricted collateral', ''],
@@ -535,6 +589,7 @@ function renderProviders(s) {
     $('w-l').textContent = ''; $('w-r').textContent = ''; $('w-go').disabled = true;
   }
   const q = queue(s), nf = nextFiller(s), maxAmt = Math.max(1, ...q.map((x) => x.commitment.amount));
+  setHTML($('prov-depth'), depthPanel(s));
   setHTML($('queue'), q.map((x, i) => `<div class="q-row ${x === nf ? 'next' : ''}"><div class="rank">${i + 1}</div>
       <div><div style="display:flex;align-items:center;gap:10px">${avatar(x.name, x.address, 28)}<b style="font:600 14px var(--display)">${esc(cap(x.name))}</b>${x.address === p.address ? '<span class="pill dim">You</span>' : ''}${x.frozen ? '<span class="pill bad">Frozen by issuer</span>' : x === nf ? '<span class="pill good">Fills next</span>' : x.commitment.available === 0 ? '<span class="pill dim">Skipped</span>' : ''}</div>
         <div class="bar"><i class="a" style="width:${(x.commitment.available / maxAmt) * 100}%"></i><i class="p" style="width:${(x.commitment.pending / maxAmt) * 100}%"></i></div></div>
@@ -655,6 +710,7 @@ function bindProviders() {
 }
 
 function renderPositions(s) {
+  if (s.v2) setHTML($('pos-depth'), depthPanel(s));
   const list = s.borrowers.filter((b) => b.who !== 'vulture');
   const active = list.filter((b) => b.debt > 0);
   setHTML($('pos-kpis'), [
