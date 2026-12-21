@@ -1,13 +1,14 @@
 #![no_std]
-//! Standby vault v2 — provider commitments.
+//! Standby vault v3 — provider commitments, priced at the provider's quote.
 //!
 //! Providers (issuer-approved buyers) commit debt-asset capital at a discount they choose. Withdrawals
 //! need a notice period, so committed capital is really standby. `execute` (keeper-callable, no auth)
 //! fills a Blend v2 user-liquidation auction from the cheapest provider with enough available capital,
-//! in one `submit_with_allowance`, sending the seized collateral straight to that provider.
+//! and prices the fill at that provider's quote: the provider pays the debt and receives collateral worth
+//! debt / (1 - discount) at the pool oracle's NAV. Any collateral beyond that goes back to the borrower, so
+//! the borrower's liquidation cost is capped at the winning quote instead of whatever the auction gives.
 //!
-//! Spike limits: one debt asset per vault; the discount orders the queue but is not yet enforced against
-//! an oracle price (the fill gate is the auction ledger offset).
+//! Spike limits: one debt asset per vault; one provider per fill; the oracle is the pool's own.
 use soroban_sdk::{
     contract, contractclient, contracterror, contractimpl, symbol_short, contracttype, panic_with_error, token, vec,
     Address, Env, Map, Vec,
@@ -29,9 +30,40 @@ pub struct AuctionData {
     pub block: u32,
 }
 
+#[contracttype]
+#[derive(Clone)]
+pub struct PoolConfig {
+    pub oracle: Address,
+    pub min_collateral: i128,
+    pub bstop_rate: u32,
+    pub status: u32,
+    pub max_positions: u32,
+}
+
+/// SEP-40 oracle types.
+#[contracttype]
+#[derive(Clone)]
+pub enum Asset {
+    Stellar(Address),
+    Other(soroban_sdk::Symbol),
+}
+
+#[contracttype]
+#[derive(Clone)]
+pub struct PriceData {
+    pub price: i128,
+    pub timestamp: u64,
+}
+
+#[contractclient(name = "OracleClient")]
+pub trait Oracle {
+    fn lastprice(e: Env, asset: Asset) -> Option<PriceData>;
+}
+
 #[contractclient(name = "PoolClient")]
 pub trait Pool {
     fn get_auction(e: Env, auction_type: u32, user: Address) -> AuctionData;
+    fn get_config(e: Env) -> PoolConfig;
     fn submit_with_allowance(e: Env, from: Address, spender: Address, to: Address, requests: Vec<Request>) -> soroban_sdk::Val;
 }
 
@@ -46,6 +78,8 @@ pub enum StandbyError {
     NoticeNotOver = 5,
     NothingPending = 6,
     NotProvider = 7,
+    NoPrice = 8,
+    NothingOwed = 9,
 }
 
 #[contracttype]
@@ -56,7 +90,7 @@ pub struct Commitment {
     pub pending: i128,      // amount under withdrawal notice (no longer counts as standby)
     pub unlock: u32,        // ledger at which `pending` can be withdrawn
     pub filled: i128,       // total debt asset spent on fills
-    pub seized: i128,       // total collateral received from fills
+    pub seized: i128,       // total collateral received from fills (priced at the quote)
     pub fills: u32,
 }
 
@@ -75,6 +109,7 @@ enum Key {
     Notice,
     Providers,
     Commit(Address),
+    Owed(Address, Address), // (borrower, collateral): refund that could not be delivered at fill time
 }
 
 /// Blend v2: the lot ramps 0 -> 100% over the first 200 ledgers, then the bid decays.
@@ -166,11 +201,33 @@ impl StandbyVault {
         MIN_FILL_OFFSET.saturating_sub(e.ledger().sequence().saturating_sub(a.block))
     }
 
-    /// Keeper-callable. Fills `user`'s auction from the cheapest provider with enough available capital.
+    /// Collateral the provider receives for `spent` debt at `discount_bps`, at the pool oracle's prices.
+    pub fn quote(e: Env, pool: Address, collateral: Address, spent: i128, discount_bps: u32) -> i128 {
+        price_out(&e, &pool, &asset(&e), &collateral, spent, discount_bps)
+    }
+
+    /// Refund collateral held for `user` because it could not be delivered at fill time.
+    pub fn owed(e: Env, user: Address, collateral: Address) -> i128 {
+        e.storage().persistent().get(&Key::Owed(user, collateral)).unwrap_or(0)
+    }
+
+    /// Anyone can push a held refund to the borrower once they can receive it again.
+    pub fn claim_refund(e: Env, user: Address, collateral: Address) -> i128 {
+        let k = Key::Owed(user.clone(), collateral.clone());
+        let amt: i128 = e.storage().persistent().get(&k).unwrap_or(0);
+        if amt == 0 { panic_with_error!(&e, StandbyError::NothingOwed); }
+        token::Client::new(&e, &collateral).transfer(&e.current_contract_address(), &user, &amt);
+        e.storage().persistent().remove(&k);
+        amt
+    }
+
+    /// Keeper-callable. Fills `user`'s auction from the cheapest provider with enough available capital,
+    /// at that provider's quote. Returns the provider.
     pub fn execute(e: Env, pool: Address, user: Address, collateral: Address) -> Address {
         if Self::wait(e.clone(), pool.clone(), user.clone()) > 0 { panic_with_error!(&e, StandbyError::TooEarly); }
         let debt_asset = asset(&e);
-        let auction = PoolClient::new(&e, &pool).get_auction(&0, &user);
+        let pc = PoolClient::new(&e, &pool);
+        let auction = pc.get_auction(&0, &user);
         // dTokens -> underlying is >= 1:1; 10% headroom covers accrued interest for the capacity check.
         let need = auction.bid.get(debt_asset.clone()).unwrap_or(0) * 11 / 10;
 
@@ -184,12 +241,14 @@ impl StandbyVault {
         }
         let (provider, mut c) = best.unwrap_or_else(|| panic_with_error!(&e, StandbyError::NoCapacity));
 
+        // 1. Fill, repay and withdraw the seized collateral to the vault. The issuer approves the vault
+        //    itself to hold the collateral, the same way it approves the pool.
         let me = e.current_contract_address();
         let debt = token::Client::new(&e, &debt_asset);
-        let coll = token::Client::new(&e, &collateral);
+        let cl = token::Client::new(&e, &collateral);
         let cap = c.amount - c.pending;
         let debt_before = debt.balance(&me);
-        let coll_before = coll.balance(&provider);
+        let coll_before = cl.balance(&me);
         debt.approve(&me, &pool, &cap, &(e.ledger().sequence() + 10));
         let reqs = vec![
             &e,
@@ -197,17 +256,45 @@ impl StandbyVault {
             Request { request_type: 5, address: debt_asset.clone(), amount: cap },
             Request { request_type: 3, address: collateral.clone(), amount: i128::MAX },
         ];
-        PoolClient::new(&e, &pool).submit_with_allowance(&me, &me, &provider, &reqs);
+        pc.submit_with_allowance(&me, &me, &me, &reqs);
         let spent = debt_before - debt.balance(&me);
-        let seized = coll.balance(&provider) - coll_before;
+        let lot = cl.balance(&me) - coll_before;
         debt.approve(&me, &pool, &0, &e.ledger().sequence());
+
+        // 2. The provider gets collateral worth `spent` at its quote (all of the lot, if it is worth less).
+        let seized = price_out(&e, &pool, &debt_asset, &collateral, spent, c.discount_bps).min(lot);
+        cl.transfer(&me, &provider, &seized);
+
+        // 3. The rest goes back to the borrower. If they cannot receive it right now (for example the issuer
+        //    froze their trustline), it is held for them and `claim_refund` delivers it later.
+        let refund = lot - seized;
+        if refund > 0 && cl.try_transfer(&me, &user, &refund).is_err() {
+            let k = Key::Owed(user.clone(), collateral.clone());
+            let prev: i128 = e.storage().persistent().get(&k).unwrap_or(0);
+            e.storage().persistent().set(&k, &(prev + refund));
+            e.storage().persistent().extend_ttl(&k, 100_000, 500_000);
+        }
 
         c.amount -= spent;
         c.filled += spent;
         c.seized += seized;
         c.fills += 1;
         store(&e, &provider, &c);
-        e.events().publish((symbol_short!("sb_fill"), user, provider.clone()), (spent, seized));
+        e.events().publish((symbol_short!("sb_fill"), user, provider.clone()), (spent, seized, refund));
         provider
     }
+}
+
+fn price_out(e: &Env, pool: &Address, debt_asset: &Address, collateral: &Address, spent: i128, bps: u32) -> i128 {
+    let oracle = OracleClient::new(e, &PoolClient::new(e, pool).get_config().oracle);
+    let pd = oracle.lastprice(&Asset::Stellar(debt_asset.clone())).unwrap_or_else(|| panic_with_error!(e, StandbyError::NoPrice)).price;
+    let pc = oracle.lastprice(&Asset::Stellar(collateral.clone())).unwrap_or_else(|| panic_with_error!(e, StandbyError::NoPrice)).price;
+    if pd <= 0 || pc <= 0 { panic_with_error!(e, StandbyError::NoPrice); }
+    let dd = token::Client::new(e, debt_asset).decimals();
+    let cd = token::Client::new(e, collateral).decimals();
+    // collateral_units = spent * pd / pc / (1 - bps), rescaled from debt decimals to collateral decimals
+    let mut num = spent * pd * 10_000;
+    let mut den = pc * (10_000 - bps as i128);
+    if cd >= dd { num *= 10i128.pow(cd - dd); } else { den *= 10i128.pow(dd - cd); }
+    num / den
 }
