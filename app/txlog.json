@@ -1051,5 +1051,19 @@
   "note": "",
   "at": "2026-12-21T20:49:38.100Z",
   "addr": "GDX74PLP2CQ6ZDVHSH6ZDQMIFBAKPOMI5O5OPFCXN4QRVZZ4UYQZ5URR"
+ },
+ {
+  "step": "Issuer freezes Northwind on TBENJI (demo)",
+  "hash": "4ac1a3f6d1c1c39cb662ccb1bd70eaa46e01d7bf24cb448da9d5111bfe30eaf7",
+  "note": "",
+  "at": "2026-12-21T22:27:43.289Z",
+  "addr": "GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC"
+ },
+ {
+  "step": "Issuer lifts the freeze on Northwind (TBENJI) (demo)",
+  "hash": "d7912cea6414e161e349bf2f56d84cbc0a856552449c7088b2f909f0062b8db3",
+  "note": "",
+  "at": "2026-12-21T22:28:38.355Z",
+  "addr": "GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC"
  }
 ]
