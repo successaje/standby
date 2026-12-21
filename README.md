@@ -22,7 +22,7 @@ Built for **Stellar Hacks: Full Orbit**. Everything below runs on **Stellar test
 
 The app's **Proof** page lists every transaction from the run, grouped by scenario.
 
-## How a fill works (vault v4)
+## How a fill works (vault v5)
 
 1. A Blend user-liquidation auction opens. The lot of restricted collateral grows 0.5% per ledger. After ledger 200 the debt bid starts to decay, which becomes bad debt for lenders.
 2. `wait(pool, user)` returns the ledgers left until +195, the first ledger where the lot covers the debt. Before that, `execute` fails with `TooEarly`.
@@ -31,16 +31,30 @@ The app's **Proof** page lists every transaction from the run, grouped by scenar
    - for each share: `FillUserLiquidationAuction(pct)`, `Repay`, `WithdrawCollateral` in one `submit_with_allowance`;
    - pays each provider collateral worth the debt it repaid at **its own quote**, priced by the pool's own oracle: `spent × price(debt) ÷ price(collateral) ÷ (1 − discount)`;
    - sends what's left back to the **borrower**. If the issuer has frozen the borrower, the refund is held and `claim_refund` delivers it later.
+   - reads authorization from the collateral's Stellar Asset Contract first (see below).
 4. Providers withdraw capital only after a notice period, so committed capital is really on standby.
 
 The issuer approves the vault contract to hold the collateral briefly, the same way it approves the Blend pool.
+
+## Issuer freezes
+
+Regulated assets are `AUTH_REVOCABLE`: the issuer can freeze any holder at any time. Standby treats that as a first-class event:
+
+| The issuer freezes | Standby |
+|---|---|
+| a provider | skips it; the fill routes to the next quote, and its capital stops counting as exit capacity |
+| the Standby vault | pauses the market: `execute` returns `MarketPaused`, nothing moves, fills resume when the freeze is lifted |
+| the Blend pool | pauses the market the same way |
+| the borrower | liquidates anyway and holds the borrower's refund until `claim_refund` can deliver it |
+
+`market(pool, collateral)` reports the state: paused or open, eligible and frozen providers, and eligible capacity. Before v5, freezing any single provider in the queue made the whole liquidation revert.
 
 ## Repo layout
 
 | Path | What |
 |---|---|
-| `contracts/standby-vault/` | The Soroban vault (Rust, soroban-sdk 22). Git history has v2 → v3 → v4. |
-| `blend-tests/` | 13 tests against the real Blend v2 contracts. `setup.sh` clones Blend at a pinned commit and wires them in. |
+| `contracts/standby-vault/` | The Soroban vault (Rust, soroban-sdk 22). Git history has v2 → v3 → v4 → v5. |
+| `blend-tests/` | 17 tests against the real Blend v2 contracts. `setup.sh` clones Blend at a pinned commit and wires them in. |
 | `app/` | Node server + vanilla JS UI reading testnet: landing page, auction desk, provider console with Freighter, issuer and proof views, one-click live demo. |
 | `wasm/` | Built wasm for the deployed contracts, so the app runs without Rust. |
 | `docs/` | Lab notes from the spike, including every gotcha found on testnet. |
@@ -73,7 +87,8 @@ cd contracts/standby-vault && cargo build --target wasm32-unknown-unknown --rele
 | Contract | Address |
 |---|---|
 | Blend v2 pool (unmodified) | `CBHFTHH3LBPYN7X7RESZ6OMVETEBZH36S3RSMDSIHVCQM6VT7PHMSMPP` |
-| Standby vault v4 (current) | `CD6LLXKIT53A3VOZJR6RUBBHQXV5ZOBZ2A7F7OVTZFEH2XR6I5QU22ID` |
+| Standby vault v5 (current) | `CB3SY4ZRLMS6FZPF5TBJPYTI6QSND5LSVZEI7IG2HC62SOQWFVTVTQMW` |
+| Standby vault v4 | `CD6LLXKIT53A3VOZJR6RUBBHQXV5ZOBZ2A7F7OVTZFEH2XR6I5QU22ID` |
 | Standby vault v3 | `CB33NVF26YH2CB4QJNFDMWBXPPSQ5I4472UPLG3X6GK2GPGQEVW3XQVK` |
 | Standby vault v2 | `CC2PIQCG466T2CTFKDE7I46UX4LB36Z6ES3T5DWT6T5RB4MNQH3NU5PU` |
 | TBENJI (restricted test asset, SAC) | `CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL` |
@@ -89,9 +104,10 @@ This is a hackathon build. Here is everything that isn't production-grade:
 - **Issuer approval is one `set_trust_line_flags` call by the test issuer.** A real fund would run KYC first.
 - **The keeper runs inside the demo server.** It holds no provider keys, since `execute` needs no auth, but it's one process on one machine.
 - **The demo providers' testnet keys live on the demo server** so the UI can act as them. Wallet-connected providers sign in Freighter, and the server only relays transactions it built.
-- **No audit, no fuzzing yet.** The vault has an admin-free design (no key can move vault funds), but it's spike code with 13 tests.
+- **No audit, no fuzzing yet.** The vault has an admin-free design (no key can move vault funds), but it's spike code with 17 tests.
 - **Shares are whole percents of what's left.** One debt asset per vault. Capacity uses 10% headroom over the bid for accrued interest.
 - **`app/run.js` is the step-cached record of the testnet deployment**, not a clean deployer. It also deployed the v1 spike vault, whose wasm isn't in this repo.
+- **Freeze controls in the demo** are signed by the test issuer's key on the demo server, limited to the two demo providers and the vault.
 - The ecosystem marks in the UI are generic glyphs, not official logos.
 
 ## Built with

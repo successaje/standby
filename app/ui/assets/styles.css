@@ -602,4 +602,4 @@ body.app .site-only, body.site .app-only { display: none !important; }
 .light.red { background: var(--red); box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 18%, transparent); }
 @keyframes standby { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .light.green { animation: none; } }
-@media (max-width: 720px) { .freeze-banner { grid-template-columns: auto 1fr; } .freeze-banner .end { grid-column: 1 / -1; } }
+@media (max-width: 720px) { .freeze-banner { grid-template-columns: 1fr; gap: 14px; } .freeze-banner .big-ic { display: none; } }
