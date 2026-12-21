@@ -1,0 +1,160 @@
+# Standby day-1 spike — results (16 Dec 2026)
+
+**Verdict: the core mechanic works on unmodified Blend v2.** 6/6 spike tests pass.
+
+Test file: `blend-contracts-v2/test-suites/tests/test_standby_spike.rs`. Blend source: blend-contracts-v2 @ 0bf9b74 (26 Oct 2026), soroban-sdk 22.0.7, test env protocol 22.
+
+Run it with:
+```
+cd spike/blend-contracts-v2
+# one-time: build WASMs (unoptimized is fine for tests)
+for p in pool-factory backstop pool; do cargo rustc --manifest-path=$p/Cargo.toml --crate-type=cdylib --target=wasm32-unknown-unknown --release; done
+mkdir -p target/wasm32-unknown-unknown/optimized && cp target/wasm32-unknown-unknown/release/{pool_factory,backstop,pool}.wasm target/wasm32-unknown-unknown/optimized/
+CARGO_PROFILE_TEST_DEBUG=0 cargo test -p test-suites --test test_standby_spike -- --nocapture --test-threads=1
+```
+
+## What each test proved
+
+| Test | Result |
+|---|---|
+| `spike_0` | A Blend pool **must itself be authorized** on an AUTH_REQUIRED asset. Supplying collateral fails until `set_authorized(pool)`. |
+| `spike_1` | An unauthorized liquidator's atomic `[Fill 6, Repay 5, WithdrawCollateral 3]` **reverts** with SAC error #11 (BalanceDeauthorized), leaving the auction intact. An authorized filler clears the same auction **in one submit** and ends with no pool position. Repay overpayment is clamped to the actual debt, and over-withdraw is clamped to the position. |
+| `spike_2` | An unauthorized liquidator that only fills `[6, 5]` **succeeds and is stuck**: it holds tBENJI collateral in the pool and can't withdraw it. Once the issuer authorizes it, the same withdraw works, so the gate is purely the issuer's allowlist. |
+| `spike_3` | An **unauthorized filler can route the seized collateral to an authorized `to`**, so shares can land directly with an approved provider. Only the recipient needs issuer approval. |
+| `spike_4` | A minimal `StandbyVault` contract fills with **real (non-mocked) auth**. It uses `approve(pool)` + `submit_with_allowance`, so the pool pulls funds via `transfer_from` with itself as spender. No `authorize_as_current_contract` is needed. |
+| `spike_5` | Fill-timing P&L sweep (below). |
+
+## Fill-timing economics (spike_5): the important finding
+
+10,000 tBENJI collateral, 8,000 STABLE debt. P&L is the received collateral valued at the marked NAV, versus the STABLE paid.
+
+| Markdown | Liq % | +50 | +100 | +150 | +200 | +250 | +300 |
+|---|---|---|---|---|---|---|---|
+| Deep (NAV 0.85) | 96 (forced full) | −74% | −47% | −21% | **+5.7%** | +41% | +110% |
+| Mild (NAV 0.93) | 32 (partial) | −74% | −47% | −20% | **+6.7%** | +42% | +112% |
+
+- Break-even is around ledger +190. **Before ledger 200 a filler loses money, and after 200 the discount explodes.**
+- For restricted collateral with few authorized bidders, an unbacked auction drifts toward ledger 300+, where the borrower loses roughly half the collateral value, or the auction stales out at 500 and becomes bad debt.
+- **Standby's real pitch, now with numbers:** a commitment to fill at the first ledger where P&L ≥ the committed discount (≈ ledger 195 at 2%) caps the borrower's loss at about 2% over NAV instead of 40–110%. That's a borrower-protection story, not just "a buyer exists."
+- With 5-second ledgers, 200 ledgers ≈ 17 minutes.
+- Deep markdowns force **full** liquidations (Blend can't bring health into 1.03–1.15 with a partial). Mild ones allow partial ones.
+
+## Design changes for the deep dive
+1. **Use `submit_with_allowance`, not `submit`**, from the vault. Approve the pool for the max repay with a short expiration.
+2. **The vault doesn't need issuer authorization.** Withdraw with `to` = the provider (an authorized address). Simpler compliance story: the issuer approves *providers*, not our contract. You can still authorize the vault if you want pooled custody.
+3. **`quote()` must compute the fill ledger:** the first `block_dif` where `lot × NAV × (1 − d) ≥ bid`. Use `get_auction` + the curve (0.5%/ledger lot ramp to 200, bid decay 200→400) and don't fill earlier.
+4. **Listing a new reserve on an active pool has a 1-week timelock** (`queue_set_reserve` → `set_reserve`, unless pool status = 6 "setup"). For the demo, deploy a fresh pool and add tBENJI during setup.
+5. **Pool contract needs `set_authorized`** on the RWA asset. Put it in the issuer setup checklist.
+
+## Testnet (stellar.expert, 16 Dec)
+- poolFactoryV2 CDV6RX4…NTF6, backstopV2 CBDVWXT…CLZA and oraclemock CAZOKR2…5PKI are live and source-verified at blend-contracts-v2 @ c19abee (older than 0bf9b74). Diff the pool source between the two commits before relying on testnet.
+- Still unknown: the backstop deposit needed to activate a fresh testnet pool.
+
+## Not yet verified
+- **Behavior on the Protocol 30 host.** Tests ran with protocol 22 and SDK 22. Blend's WASM should run unchanged on P30, but confirm on testnet.
+- A Standby vault built with SDK 30 calling the Blend pool WASM (cross-SDK contract calls are normal, but untested here).
+- The testnet backstop threshold and pool activation cost.
+- Real NAV feed behavior (RedStone BENJI on mainnet). Tests use a mock oracle.
+
+## Testnet results (2026-12-18, Protocol 30)
+
+Pool `CBHFTHH3LBPYN7X7RESZ6OMVETEBZH36S3RSMDSIHVCQM6VT7PHMSMPP` (unmodified Blend v2), TBENJI SAC with AUTH_REQUIRED.
+
+| What | Tx | Result |
+|---|---|---|
+| Vault v1 execute right after auction opens | (simulation) | `Error(Contract, #1)` TooEarly |
+| Unapproved liquidator: fill + repay + withdraw | (simulation) | `Error(Contract, #11)` BalanceDeauthorized: atomic exit impossible |
+| Unapproved liquidator: fill + repay only | afb5dab3… | succeeds, then 9,950 TBENJI **stuck** (withdraw → #11) |
+| First vault attempt | 012169ec… | **FAILED on-chain**: simulated while TooEarly, footprint missed pool storage. Keeper must simulate only after `wait() == 0` |
+| Vault v1 fills Ivy at +225 | da236504… | 10,000 TBENJI to provider; bid had decayed to 87.5%, **1,000 TUSDC bad debt** to backstop |
+| Vault v1 fills Iris at +197 (keeper) | e8d0c369… | repaid 7,000.0046 TUSDC in full, 9,850 TBENJI to provider, 150 TBENJI left with Iris, **no bad debt** |
+
+Ivy (+225) and Iris (+197) side by side are the case for Standby's timing: filling near +195 is the difference between no write-off and a 12.5% write-off.
+
+### Vault v2: provider commitments
+
+`CC2PIQCG466T2CTFKDE7I46UX4LB36Z6ES3T5DWT6T5RB4MNQH3NU5PU` (24 KB). `commit(amount, discount_bps)`, `request_withdraw` (60-ledger notice; capital under notice stops counting immediately), `withdraw`, `coverage()`, and keeper-callable `execute`, which routes to the cheapest provider with enough available capital and sends shares straight to it.
+
+- Local tests (against real Blend): cheapest provider fills and gets the shares; capital under notice is skipped even when cheaper; notice lock enforced; NoCapacity refuses. 3/3 pass.
+- Testnet: Meridian 15,000 @ 3.00%, Northwind 12,000 @ 1.50%. Northwind gave 2,000 notice via the console (de209…a9d9).
+- **Not yet done on testnet:** a v2 fill (needs a new markdown + auction, about 17 minutes). The discount orders the queue but is not enforced against an oracle price yet.
+
+### Vault v2 fill on testnet (Iona)
+
+| What | Tx | Result |
+|---|---|---|
+| NAV 0.75 → 0.55; Blend refuses a 100% liquidation (`InvalidLiqTooLarge`, #1213) | — | partial only: smallest valid is **80%** |
+| Auction opened | 52ad42d4… | lot 7,800 TBENJI, bid 4,000 TUSDC |
+| Keeper calls `execute` (no provider auth) at **+196** | e5f575b6… | routed to **Northwind (1.50%)**, skipping Meridian (3.00%); repaid 4,000.0046 TUSDC; **7,644 TBENJI pool → Northwind**; allowance reset to 0; `sb_fill` event; **no bad debt** |
+
+Also via the console: Northwind gave 2,000 notice (de2096cc…) and withdrew it after notice (01547632…).
+Keeper note: partial liquidations are the normal case for mild markdowns, so the keeper must search for a valid percent rather than assume 100%.
+
+## Wallet connect (Freighter)
+
+- Library: `@stellar/freighter-api` 6.0.2 (SDF). Its UMD build is served at `/vendor/freighter-api.js` and sets `window.freighterApi`. No bundler needed.
+- Flow: the server builds and simulates each transaction for the connected address (`POST /api/wallet/build`), Freighter signs it in the browser, and `POST /api/wallet/submit` relays it. The relay accepts only transactions it built in the last 15 minutes (matched by hash, source must equal the wallet), so activity log labels are always the server's own.
+- Onboarding (`/api/wallet/status/:address` reports each step):
+  1. connect Freighter on Testnet;
+  2. Friendbot funding (`/api/wallet/fund`);
+  3. TUSDC + TBENJI trustlines (wallet-signed);
+  4. demo issuer approval (`/api/wallet/approve`): `set_trust_line_flags` authorized + 25,000 test TUSDC, signed with the testnet-only issuer keys. Stands in for KYC.
+- State now lists every address in `vault2.providers()`, not just the two demo providers; `demo: true` marks the named ones.
+- Gotcha: in stellar-sdk 17, `tx.hash()` returns a `Uint8Array`, so `.toString('hex')` gives comma-separated decimals. Use `Buffer.from(tx.hash()).toString('hex')`.
+- Gotcha: a `/api/state` read already in flight when a write confirmed could put stale data back in the cache. Fixed with a generation counter.
+- Testnet run (throwaway test keys, signer standing in for Freighter):
+  - GBEH…FF6L, server-only script: funded, trustlines, approved, committed 1,000 TUSDC at 5.00%. Its key was not kept, so that commitment stays in the queue (last, at 5%).
+  - GBV4…6NRX, through the UI: funded, trustlines, approved, committed 3,000 at 4.00%, gave notice on all 3,000, then withdrew.
+
+## Live demo trigger
+
+- `POST /api/demo/start` (button on the auction desk) runs a real liquidation with a fresh testnet-only borrower. Its key is kept in `demo.json` and never served.
+  1. Friendbot creates the account; trustlines; issuer approval plus 10,000 TBENJI.
+  2. NAV reset to 1.00; the borrower supplies the TBENJI and borrows 7,800 TUSDC (health about 1.10).
+  3. NAV markdown to 0.85 (health about 0.93).
+  4. `new_auction` at the smallest valid percent (searched in steps of 5, then refined).
+- Keeper: every 10 s, for each open demo auction, read `vault2.wait`; at 0, call `execute` with the admin account as keeper (no provider keys).
+- One run at a time. A setup cut off by a restart is marked failed on boot.
+- First run, Juno:
+  - auction at ledger 6,318,190 for 87%;
+  - fill tx cb09d12f…8328 at +196, routed to Meridian (3.00%) because Northwind's 6,000 available was under the 6,786 × 1.1 capacity check;
+  - 6,786 TUSDC repaid; 8,391 TBENJI pool → Meridian; allowance reset to 0; `sb_fill` emitted.
+- NAV resets are logged as `NAV reset TBENJI a -> b`, so the NAV chart shows them.
+- Auto top-up (first step of each run): if Northwind (cheapest demo provider) has under 9,000 TUSDC available, it commits the difference at its current quote, signed with its demo key; the test issuer mints the shortfall to its wallet first if needed. Second run, Kai: top-up committed 3,000 (29c190…60e8), auction 87% at ledger 6,318,735.
+  Kai filled at +197 by Northwind (b70d5080…cd39).
+
+## Vault v3: fills priced at the winning quote
+
+- Problem in v2: the quote only ordered the queue. The provider kept the whole lot, so its real edge was whatever Blend's auction gave at +195 (about 4.6% for Juno), not its quote.
+- v3 `execute`:
+  1. Fill + repay + withdraw the lot to the vault in one `submit_with_allowance`. The issuer approves the vault contract on TBENJI, as it did the pool.
+  2. Provider share = spent × price(debt) ÷ price(collateral) ÷ (1 − bps), using the pool's own oracle, rescaled for token decimals and capped at the lot.
+  3. The rest goes to the borrower. If that transfer fails (for example a frozen trustline), it's recorded as `owed(user, collateral)`, and anyone can call `claim_refund` later.
+  4. Event `sb_fill`: (spent, provider_share, refund).
+- New: `quote`, `owed`, `claim_refund`; errors 8 NoPrice, 9 NothingOwed.
+- Tests: 11/11 pass. In the fill test, Northwind paid 8,000 and received exactly 9,555 TBENJI = 8,000 ÷ (0.85 × 0.985), and Ivy got 195 back. Also tested: a 10% quote above the lot's value takes the whole lot with no refund; a frozen borrower's refund is held, then claimed.
+- Testnet: v3 at CB33NVF2…XQVK.
+  - Meridian 15,000 at 3.00% and Northwind 9,000 at 1.50%, both freshly minted.
+  - v2 keeps its old commitments as history.
+  - The app's `vault2` name now points at v3; `vaultV2` is the old one.
+- First live v3 fill, Lena: +198, Northwind paid 6,786 TUSDC and received 8,105 TBENJI (= 6,786 / (0.85 × 0.985)); 372 TBENJI returned to Lena. Tx fe422713…e40b.
+
+## Vault v4: one fill split down the queue
+
+- Problem in v3: a single provider had to cover the whole auction (bid × 1.1), so a large auction failed with NoCapacity even when total capital was enough.
+- Blend v2 `fill` takes a percent (1–100) of the *remaining* auction; the remainder keeps the same start block. Each share is a separate `submit_with_allowance` inside one `execute` transaction.
+- How the plan is built:
+  1. Sort providers with available capital, cheapest first; ties keep commitment order.
+  2. Each provider takes pct = floor(available × 100 ÷ remaining need), or 100 if it covers what's left.
+  3. Remaining need −= ceil(remaining × pct ÷ 100), mirroring Blend's ceil on the bid.
+  4. If anything is left after the queue, NoCapacity, checked before any fill.
+- Each share is priced at that provider's own quote, capped at its slice of the lot. One refund to the borrower at the end, held via `owed` if frozen.
+- Events: `sb_fill` (spent, seized, pct) per provider; `sb_refund` once.
+- `execute` now returns `Vec<Address>`.
+- Tests: 13/13 pass.
+  - 3,000 at 1.50% plus 20,000 at 3.00%: the cheap provider fills 34% (2,720 for 3,249 TBENJI), the other fills the rest; each share matches `quote()`.
+  - Two 5,000 providers together cover an ~8,000 debt neither could cover alone.
+- Testnet: v4 at CD6LLXKI…22ID.
+  - Demo tiers: Northwind 3,000 at 1.50% and Meridian 7,000 at 3.00%, topped back up before each run, so every demo run splits.
+  - The app's `vault2` name now points at v4; `vaultV3` and `vaultV2` are kept as history.
+- First live split fill, Milo: +198, tx 28fa8ab5…7387. Northwind paid 2,714.40 for 3,242.04 TBENJI (1.50%), Meridian paid 4,071.60 for 4,938.27 (3.00%), 296.40 TBENJI back to Milo. Both shares exact to their quotes at NAV 0.85.
