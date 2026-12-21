@@ -1,5 +1,6 @@
 #![no_std]
-//! Standby vault v4 — provider commitments, priced at each provider's quote, split across providers.
+//! Standby vault v5 — provider commitments, priced at each provider's quote, split across providers,
+//! and aware of issuer freezes.
 //!
 //! Providers (issuer-approved buyers) commit debt-asset capital at a discount they choose. Withdrawals
 //! need a notice period, so committed capital is really standby. `execute` (keeper-callable, no auth)
@@ -9,7 +10,12 @@
 //! debt / (1 - discount) at the pool oracle's NAV. Any collateral beyond that goes back to the borrower, so
 //! the borrower's liquidation cost is capped at the winning quote instead of whatever the auction gives.
 //!
-//! Spike limits: one debt asset per vault; shares are whole percents of what is left; the oracle is the pool's own.
+//! Freezes: Stellar issuers can deauthorize any holder of an AUTH_REVOCABLE asset. Before filling, the vault
+//! reads authorization from the collateral's Stellar Asset Contract. A frozen provider is skipped (the fill
+//! routes to the next quote instead of reverting); if the vault or the pool is frozen, the market for that
+//! collateral is paused and `execute` refuses with `MarketPaused`. `market` reports the state.
+//!
+//! Spike limits: collateral must be a Stellar Asset Contract; one debt asset per vault; shares are whole percents of what is left; the oracle is the pool's own.
 use soroban_sdk::{
     contract, contractclient, contracterror, contractimpl, symbol_short, contracttype, panic_with_error, token, vec,
     Address, Env, Map, Vec,
@@ -61,6 +67,22 @@ pub trait Oracle {
     fn lastprice(e: Env, asset: Asset) -> Option<PriceData>;
 }
 
+/// The authorization read of a Stellar Asset Contract.
+#[contractclient(name = "SacClient")]
+pub trait Sac {
+    fn authorized(e: Env, id: Address) -> bool;
+}
+
+/// Market status for one collateral asset. `paused`: 0 open, 1 vault frozen, 2 pool frozen.
+#[contracttype]
+#[derive(Clone)]
+pub struct Market {
+    pub paused: u32,
+    pub eligible: u32,      // providers with available capital and an authorized trustline
+    pub frozen: u32,        // providers with available capital whose trustline the issuer froze
+    pub capacity: i128,     // available capital of eligible providers
+}
+
 #[contractclient(name = "PoolClient")]
 pub trait Pool {
     fn get_auction(e: Env, auction_type: u32, user: Address) -> AuctionData;
@@ -81,6 +103,7 @@ pub enum StandbyError {
     NotProvider = 7,
     NoPrice = 8,
     NothingOwed = 9,
+    MarketPaused = 10,
 }
 
 #[contracttype]
@@ -222,22 +245,43 @@ impl StandbyVault {
         amt
     }
 
+    /// Freeze-aware market status for `collateral` in `pool`.
+    pub fn market(e: Env, pool: Address, collateral: Address) -> Market {
+        let paused = if !authorized(&e, &collateral, &e.current_contract_address()) { 1 }
+            else if !authorized(&e, &collateral, &pool) { 2 } else { 0 };
+        let mut m = Market { paused, eligible: 0, frozen: 0, capacity: 0 };
+        for p in providers(&e).iter() {
+            if let Some(c) = load(&e, &p) {
+                let avail = c.amount - c.pending;
+                if avail <= 0 { continue; }
+                if authorized(&e, &collateral, &p) { m.eligible += 1; m.capacity += avail; } else { m.frozen += 1; }
+            }
+        }
+        m
+    }
+
     /// Keeper-callable. Fills `user`'s auction down the queue, cheapest quote first, each provider covering
     /// the share its available capital allows and paid at its own quote. Returns the providers that filled.
     pub fn execute(e: Env, pool: Address, user: Address, collateral: Address) -> Vec<Address> {
         if Self::wait(e.clone(), pool.clone(), user.clone()) > 0 { panic_with_error!(&e, StandbyError::TooEarly); }
+        // The issuer froze the vault or the pool for this collateral: pause instead of failing halfway.
+        let me0 = e.current_contract_address();
+        if !authorized(&e, &collateral, &me0) || !authorized(&e, &collateral, &pool) {
+            panic_with_error!(&e, StandbyError::MarketPaused);
+        }
         let debt_asset = asset(&e);
         let pc = PoolClient::new(&e, &pool);
         let auction = pc.get_auction(&0, &user);
         // dTokens -> underlying is >= 1:1; 10% headroom covers accrued interest for the capacity check.
         let need = auction.bid.get(debt_asset.clone()).unwrap_or(0) * 11 / 10;
 
-        // Plan: providers with available capital, cheapest first (stable on ties: earlier commitment wins).
+        // Plan: eligible providers (available capital, trustline not frozen), cheapest first (stable on ties: earlier commitment wins).
         let mut queue: Vec<Address> = vec![&e];
         let mut quotes: Vec<u32> = vec![&e];
         for p in providers(&e).iter() {
             if let Some(c) = load(&e, &p) {
                 if c.amount - c.pending <= 0 { continue; }
+                if !authorized(&e, &collateral, &p) { continue; } // frozen by the issuer: skip, don't revert
                 let mut i = 0;
                 while i < quotes.len() && quotes.get(i).unwrap() <= c.discount_bps { i += 1; }
                 queue.insert(i, p.clone());
@@ -308,6 +352,12 @@ impl StandbyVault {
         }
         filled
     }
+}
+
+/// Is `id` authorized to hold `token`, per its Stellar Asset Contract? If the read fails (no trustline, or a
+/// token that is not a SAC) the answer is no, so a fill never routes collateral to someone who can't receive it.
+fn authorized(e: &Env, token: &Address, id: &Address) -> bool {
+    matches!(SacClient::new(e, token).try_authorized(id), Ok(Ok(true)))
 }
 
 fn price_out(e: &Env, pool: &Address, debt_asset: &Address, collateral: &Address, spent: i128, bps: u32) -> i128 {
