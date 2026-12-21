@@ -802,5 +802,254 @@
   "note": "",
   "at": "2026-12-21T16:32:43.162Z",
   "addr": "GC4HKAZVWXVIWPEQMCIBO5YZ4NP6QWCU33NCTPWGV7QPTYIC46HHK3EN"
+ },
+ {
+  "step": "upload standby_vault_v5.wasm",
+  "hash": "09f4f6e3d6516da772eab2eb5303f13bc38cd41e6df8f025882b2c8312054999",
+  "note": "",
+  "at": "2026-12-21T20:02:33.739Z"
+ },
+ {
+  "step": "deploy StandbyVault v5 (TUSDC, notice 60 ledgers)",
+  "hash": "3c1bd676e62df35bbe0ddbcb3c5f023bac00ce725b2242151b18067325f8a153",
+  "note": "CB3SY4ZRLMS6FZPF5TBJPYTI6QSND5LSVZEI7IG2HC62SOQWFVTVTQMW",
+  "at": "2026-12-21T20:02:39.236Z"
+ },
+ {
+  "step": "issuer set_authorized(vault v5) on TBENJI SAC",
+  "hash": "4eeb59465ddff17f5214550a3880ee724dc7c1c546c0a40284b0d79699f59c92",
+  "note": "",
+  "at": "2026-12-21T20:02:42.785Z"
+ },
+ {
+  "step": "fund providers for v5: 10,000 TUSDC each",
+  "hash": "f4472971f7077ab733ff653a89a7a9a5779e56733a084ec8cb6427eba26c08d6",
+  "note": "",
+  "at": "2026-12-21T20:02:47.692Z"
+ },
+ {
+  "step": "meridian commits 9,000 TUSDC at 3.00% (v5)",
+  "hash": "a1fa14ea6b95a4f1fa8f6ff60da97355a2f3f34a479b4dbf674980e77c635142",
+  "note": "",
+  "at": "2026-12-21T20:02:55.231Z"
+ },
+ {
+  "step": "northwind commits 3,000 TUSDC at 1.50% (v5)",
+  "hash": "b35d4d4a706d94893fa09ff4313da2cd1215a19f924ba5565fece506e2dffa1a",
+  "note": "",
+  "at": "2026-12-21T20:03:02.985Z"
+ },
+ {
+  "step": "Issuer freezes Northwind on TBENJI (demo)",
+  "hash": "dcfaff15bff1460031d8922a60e37366a00e3d40f9b5d8d9b2ab8e5bee8407f8",
+  "note": "",
+  "at": "2026-12-21T20:04:07.990Z",
+  "addr": "GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC"
+ },
+ {
+  "step": "Issuer freezes the Standby vault on TBENJI (demo)",
+  "hash": "4a9d97d794cf01b824192b2e4304979f6fffceca181afca481769a9bd4afc620",
+  "note": "",
+  "at": "2026-12-21T20:04:18.994Z",
+  "addr": "CB3SY4ZRLMS6FZPF5TBJPYTI6QSND5LSVZEI7IG2HC62SOQWFVTVTQMW"
+ },
+ {
+  "step": "Issuer lifts the freeze on the Standby vault (TBENJI) (demo)",
+  "hash": "001223db6ebba90cc6dbc8b7e409ac1a66907924a1e0b62597d889ae8dc1cb67",
+  "note": "",
+  "at": "2026-12-21T20:04:33.874Z",
+  "addr": "CB3SY4ZRLMS6FZPF5TBJPYTI6QSND5LSVZEI7IG2HC62SOQWFVTVTQMW"
+ },
+ {
+  "step": "Issuer lifts the freeze on Northwind (TBENJI) (demo)",
+  "hash": "35f054626162cd6969889e6b38572450682870e6bd8b2aa47baf07192b8eed71",
+  "note": "",
+  "at": "2026-12-21T20:04:39.386Z",
+  "addr": "GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC"
+ },
+ {
+  "step": "Issuer freezes Northwind on TBENJI (demo)",
+  "hash": "e73f58eb6dd0ddaeaa01b2b8b260145f639ee4a61af618a2ae377c58edd50558",
+  "note": "",
+  "at": "2026-12-21T20:05:49.333Z",
+  "addr": "GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC"
+ },
+ {
+  "step": "Issuer freezes the Standby vault on TBENJI (demo)",
+  "hash": "99ae634efc37167548c6bb969e2ea9b1da38683f5194df673ab0aa77855f9fe8",
+  "note": "",
+  "at": "2026-12-21T20:06:14.472Z",
+  "addr": "CB3SY4ZRLMS6FZPF5TBJPYTI6QSND5LSVZEI7IG2HC62SOQWFVTVTQMW"
+ },
+ {
+  "step": "Issuer lifts the freeze on the Standby vault (TBENJI) (demo)",
+  "hash": "586bd7b44af06850522141d67beaa2a91032f37543736fca321112a6bb0862b0",
+  "note": "",
+  "at": "2026-12-21T20:06:33.166Z",
+  "addr": "CB3SY4ZRLMS6FZPF5TBJPYTI6QSND5LSVZEI7IG2HC62SOQWFVTVTQMW"
+ },
+ {
+  "step": "Issuer lifts the freeze on Northwind (TBENJI) (demo)",
+  "hash": "ec19e074ee9e9a1d0dc2d2056f15836a5ede7a00a0983ba7ee225d7c25a74c59",
+  "note": "",
+  "at": "2026-12-21T20:06:59.821Z",
+  "addr": "GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC"
+ },
+ {
+  "step": "Issuer freezes Northwind on TBENJI (demo)",
+  "hash": "006d8e266e966def9993cc8f0c73f2c1d52deff1c083d6c781c13ffb3a38e61a",
+  "note": "",
+  "at": "2026-12-21T20:07:48.547Z",
+  "addr": "GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC"
+ },
+ {
+  "step": "Issuer lifts the freeze on Northwind (TBENJI) (demo)",
+  "hash": "42d144c102635ded9c15b4ddb2a409cec92678d8e9dd9c5fdd9f560e09ddfd03",
+  "note": "",
+  "at": "2026-12-21T20:08:14.051Z",
+  "addr": "GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC"
+ },
+ {
+  "step": "Issuer freezes Northwind on TBENJI (demo)",
+  "hash": "eea43636ce8b287f9f731b8d09231d38b3e3008fe85261baecba236370804045",
+  "note": "",
+  "at": "2026-12-21T20:09:03.600Z",
+  "addr": "GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC"
+ },
+ {
+  "step": "Demo · Nova: Friendbot creates the borrower account",
+  "hash": "01ecdfba8d8ac91f747bff804e555475a60af2009125ba994590dea97ad4720e",
+  "note": "",
+  "at": "2026-12-21T20:10:43.345Z",
+  "addr": "GAYGN4ZQQFUB6A2YXUQJN3WHY4VFWK2M5PWZOCYW5U4FIVVMWUQA6B4A"
+ },
+ {
+  "step": "Demo · Nova: borrower trustlines",
+  "hash": "a8a9420314909ebbf4eab7b65885edc9b5061e4f0285531b8e2a9f948d224868",
+  "note": "",
+  "at": "2026-12-21T20:10:48.019Z",
+  "addr": "GAYGN4ZQQFUB6A2YXUQJN3WHY4VFWK2M5PWZOCYW5U4FIVVMWUQA6B4A"
+ },
+ {
+  "step": "Demo · Nova: issuer approves the borrower and sends 10,000 TBENJI",
+  "hash": "b8241e1eae4e7e883a30db6c1b12d805cf199eabfed13f8964da0a72f5d27c13",
+  "note": "",
+  "at": "2026-12-21T20:10:52.930Z",
+  "addr": "GAYGN4ZQQFUB6A2YXUQJN3WHY4VFWK2M5PWZOCYW5U4FIVVMWUQA6B4A"
+ },
+ {
+  "step": "NAV reset TBENJI 0.85 -> 1.00",
+  "hash": "f757664562168d1e65fb438b12ebdd7e5ab887d973d744538c213ea1a4e7d9bf",
+  "note": "",
+  "at": "2026-12-21T20:11:04.034Z"
+ },
+ {
+  "step": "Demo · Nova: 10,000 TBENJI collateral, borrows 7,800 TUSDC",
+  "hash": "dbbfe584fda6ef3116eeb128edb1e642d381e1bf4a1839b4d349903a9ebcb144",
+  "note": "",
+  "at": "2026-12-21T20:11:09.403Z",
+  "addr": "GAYGN4ZQQFUB6A2YXUQJN3WHY4VFWK2M5PWZOCYW5U4FIVVMWUQA6B4A"
+ },
+ {
+  "step": "NAV markdown TBENJI 1.00 -> 0.85",
+  "hash": "d5bf00e670bf4b9b30c9526521b704d1fc7a421aef30af2b10c5cb39bd441755",
+  "note": "",
+  "at": "2026-12-21T20:11:18.713Z"
+ },
+ {
+  "step": "Demo · Nova: new_auction liquidates 87% of the position",
+  "hash": "b949229dee581f713c264a2458e2ba9c9674f9dda13efa4ed1a8854415ea2286",
+  "note": "",
+  "at": "2026-12-21T20:11:59.218Z",
+  "addr": "GAYGN4ZQQFUB6A2YXUQJN3WHY4VFWK2M5PWZOCYW5U4FIVVMWUQA6B4A"
+ },
+ {
+  "step": "StandbyVault v4.execute on nova (demo): fill split down the queue, each provider at its own quote, the rest back to the borrower",
+  "hash": "a782506f1c06432f3a9437318ee24d687872bb8812e3a1c50c33bc4b27c60088",
+  "note": "",
+  "at": "2026-12-21T20:28:42.600Z",
+  "addr": "GAYGN4ZQQFUB6A2YXUQJN3WHY4VFWK2M5PWZOCYW5U4FIVVMWUQA6B4A"
+ },
+ {
+  "step": "Issuer lifts the freeze on Northwind (TBENJI) (demo)",
+  "hash": "b4b5ddba4f7d2cae4e93e4352d7dee138b7daf3fda6e250b6e43ecdf4be03b00",
+  "note": "",
+  "at": "2026-12-21T20:30:33.688Z",
+  "addr": "GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC"
+ },
+ {
+  "step": "meridian commits 6,787 TUSDC at 3.00% (demo top-up)",
+  "hash": "d1286e5b14b6d744714ed4ff336e68a4601fec4763338fc9d779a95b20b5986c",
+  "note": "",
+  "at": "2026-12-21T20:30:59.956Z",
+  "addr": "GCY7DEMXA4DXBTLB5S2VBTGD4MP5H5USMYHZGNBAKZ6HCK4MSWEA5CNS"
+ },
+ {
+  "step": "Demo · Orin: Friendbot creates the borrower account",
+  "hash": "4115b0f45736bb88799de6e42d3a101db02f9e0f96c1721da0e9857e294db438",
+  "note": "",
+  "at": "2026-12-21T20:31:08.126Z",
+  "addr": "GDX74PLP2CQ6ZDVHSH6ZDQMIFBAKPOMI5O5OPFCXN4QRVZZ4UYQZ5URR"
+ },
+ {
+  "step": "Demo · Orin: borrower trustlines",
+  "hash": "3094e584e0dca68b40325d5b95b292719bda8ad2448faaaa549235b49fbb5fd4",
+  "note": "",
+  "at": "2026-12-21T20:31:13.339Z",
+  "addr": "GDX74PLP2CQ6ZDVHSH6ZDQMIFBAKPOMI5O5OPFCXN4QRVZZ4UYQZ5URR"
+ },
+ {
+  "step": "Demo · Orin: issuer approves the borrower and sends 10,000 TBENJI",
+  "hash": "65b756c7a0788e665216aed4c05ca1141b39a3396f9f4cfd47d96f197c3a6f9a",
+  "note": "",
+  "at": "2026-12-21T20:31:18.437Z",
+  "addr": "GDX74PLP2CQ6ZDVHSH6ZDQMIFBAKPOMI5O5OPFCXN4QRVZZ4UYQZ5URR"
+ },
+ {
+  "step": "NAV reset TBENJI 0.85 -> 1.00",
+  "hash": "c35207251873509b9e89719ce638e032ae066f2fd4db8fe93c1943409f70523d",
+  "note": "",
+  "at": "2026-12-21T20:31:25.509Z"
+ },
+ {
+  "step": "Demo · Orin: 10,000 TBENJI collateral, borrows 7,800 TUSDC",
+  "hash": "d37e9c4281d1fed69598fcb7396a6afdd8b32d3cfcb48df980e86168b1991438",
+  "note": "",
+  "at": "2026-12-21T20:31:42.036Z",
+  "addr": "GDX74PLP2CQ6ZDVHSH6ZDQMIFBAKPOMI5O5OPFCXN4QRVZZ4UYQZ5URR"
+ },
+ {
+  "step": "NAV markdown TBENJI 1.00 -> 0.85",
+  "hash": "505c9f6c49ca66edf86f620f5f6f85c46898700e3301eb9392f5401547e95af6",
+  "note": "",
+  "at": "2026-12-21T20:31:49.030Z"
+ },
+ {
+  "step": "Demo · Orin: new_auction liquidates 87% of the position",
+  "hash": "658a9e089cd58ad5b574aa8b610dc12cd30193d804cc1037543b30bedcc6d879",
+  "note": "",
+  "at": "2026-12-21T20:32:33.672Z",
+  "addr": "GDX74PLP2CQ6ZDVHSH6ZDQMIFBAKPOMI5O5OPFCXN4QRVZZ4UYQZ5URR"
+ },
+ {
+  "step": "Issuer freezes the Standby vault on TBENJI (demo)",
+  "hash": "ea75d8a06762dd689cfb3ff0ede2582271f13b3166081d99834f1f78a3ce7665",
+  "note": "",
+  "at": "2026-12-21T20:47:47.681Z",
+  "addr": "CB3SY4ZRLMS6FZPF5TBJPYTI6QSND5LSVZEI7IG2HC62SOQWFVTVTQMW"
+ },
+ {
+  "step": "Issuer lifts the freeze on the Standby vault (TBENJI) (demo)",
+  "hash": "48698c49ccfa07be26b21d7766648929d262d425e96e5a7f2d944d3d37726f22",
+  "note": "",
+  "at": "2026-12-21T20:49:27.916Z",
+  "addr": "CB3SY4ZRLMS6FZPF5TBJPYTI6QSND5LSVZEI7IG2HC62SOQWFVTVTQMW"
+ },
+ {
+  "step": "StandbyVault v4.execute on orin (demo): fill split down the queue, each provider at its own quote, the rest back to the borrower",
+  "hash": "922cf46769310ff818da69b593a2bbfa828885a7934cca6ab37e8882522c8d59",
+  "note": "",
+  "at": "2026-12-21T20:49:38.100Z",
+  "addr": "GDX74PLP2CQ6ZDVHSH6ZDQMIFBAKPOMI5O5OPFCXN4QRVZZ4UYQZ5URR"
  }
 ]
