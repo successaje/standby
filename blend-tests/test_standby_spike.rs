@@ -567,3 +567,65 @@ fn v4_capacity_counts_in_aggregate() {
     assert_eq!(vault.execute(&ctx.pool, &ctx.ivy, &ctx.tbenji), svec![e, a, b]);
     assert!(ctx.pool().get_positions(&ctx.ivy).liabilities.is_empty());
 }
+
+// --- vault v5: issuer freezes --------------------------------------------------------------------
+
+#[test]
+fn v5_frozen_provider_is_skipped_and_the_fill_routes_to_the_next_quote() {
+    let (ctx, supplied) = setup(true);
+    assert!(supplied);
+    let (vault, meridian, northwind) = v2_setup(&ctx);
+    markdown_and_open_auction(&ctx);
+    advance_ledgers(&ctx, 196);
+    ctx.sac().set_authorized(&northwind, &false); // issuer freezes the cheapest provider
+    let m = vault.market(&ctx.pool, &ctx.tbenji);
+    assert_eq!((m.paused, m.eligible, m.frozen), (0, 1, 1));
+    assert_eq!(m.capacity, 20_000 * STABLE_UNIT, "only meridian's capital still counts");
+    assert_eq!(vault.execute(&ctx.pool, &ctx.ivy, &ctx.tbenji), svec![ctx.env(), meridian.clone()], "routes around the freeze");
+    assert_eq!(vault.get_commitment(&northwind).unwrap().fills, 0);
+    assert!(ctx.pool().get_positions(&ctx.ivy).liabilities.is_empty(), "liquidation still completes");
+}
+
+#[test]
+fn v5_frozen_vault_pauses_the_market_until_unfrozen() {
+    let (ctx, supplied) = setup(true);
+    assert!(supplied);
+    let (vault, _m, northwind) = v2_setup(&ctx);
+    markdown_and_open_auction(&ctx);
+    advance_ledgers(&ctx, 196);
+    ctx.sac().set_authorized(&vault.address, &false); // issuer freezes Standby itself
+    assert_eq!(vault.market(&ctx.pool, &ctx.tbenji).paused, 1);
+    let r = vault.try_execute(&ctx.pool, &ctx.ivy, &ctx.tbenji);
+    assert_eq!(r.err().unwrap().unwrap(), standby_vault::StandbyError::MarketPaused.into());
+    assert_eq!(vault.get_commitment(&northwind).unwrap().filled, 0, "no capital moved while paused");
+    ctx.sac().set_authorized(&vault.address, &true); // issuer lifts the freeze
+    assert_eq!(vault.market(&ctx.pool, &ctx.tbenji).paused, 0);
+    assert_eq!(vault.execute(&ctx.pool, &ctx.ivy, &ctx.tbenji), svec![ctx.env(), northwind.clone()]);
+}
+
+#[test]
+fn v5_frozen_pool_pauses_the_market() {
+    let (ctx, supplied) = setup(true);
+    assert!(supplied);
+    let (vault, _m, _n) = v2_setup(&ctx);
+    markdown_and_open_auction(&ctx);
+    advance_ledgers(&ctx, 196);
+    ctx.sac().set_authorized(&ctx.pool, &false);
+    assert_eq!(vault.market(&ctx.pool, &ctx.tbenji).paused, 2);
+    assert!(vault.try_execute(&ctx.pool, &ctx.ivy, &ctx.tbenji).is_err());
+}
+
+#[test]
+fn v5_all_providers_frozen_is_no_capacity() {
+    let (ctx, supplied) = setup(true);
+    assert!(supplied);
+    let (vault, meridian, northwind) = v2_setup(&ctx);
+    markdown_and_open_auction(&ctx);
+    advance_ledgers(&ctx, 196);
+    ctx.sac().set_authorized(&meridian, &false);
+    ctx.sac().set_authorized(&northwind, &false);
+    let m = vault.market(&ctx.pool, &ctx.tbenji);
+    assert_eq!((m.eligible, m.frozen, m.capacity), (0, 2, 0));
+    let r = vault.try_execute(&ctx.pool, &ctx.ivy, &ctx.tbenji);
+    assert_eq!(r.err().unwrap().unwrap(), standby_vault::StandbyError::NoCapacity.into());
+}
