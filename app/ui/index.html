@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,16 +7,16 @@
 <meta name="description" content="Standby keeps issuer-approved capital on call so tokenized funds on Stellar can be used as collateral: every liquidation has a buyer, at the right ledger.">
 <meta property="og:title" content="Standby · Liquidation coverage for tokenized funds">
 <meta property="og:description" content="Approved capital on call for restricted collateral on Stellar. Live on testnet against an unmodified Blend v2 pool.">
-<meta name="theme-color" content="#060a12">
+<meta name="theme-color" content="#f5f2ea">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script>
   // Set the theme before first paint: saved choice, else the OS preference.
-  (function () { var t = localStorage.getItem('standby.theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); document.documentElement.dataset.theme = t; })();
+  (function () { var t = localStorage.getItem('standby.theme') || 'light'; document.documentElement.dataset.theme = t; })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/styles.css?v=28">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/styles.css?v=31">
 </head>
 <body class="site">
 
@@ -56,7 +56,7 @@
 <!-- SITE HEADER -->
 <header class="topbar site-only" id="site-top">
   <div class="wrap">
-    <a class="brand" href="#/"><img src="/assets/logo.svg" alt=""><div><b>STANDBY</b><small>LIQUIDATION COVERAGE</small></div></a>
+    <a class="brand" href="#/"><span class="sb-mark" aria-hidden="true"><span class="light green"></span></span><div><b>Standby</b><small>Liquidation coverage</small></div></a>
     <nav class="nav site-nav">
       <a href="#/" data-anchor="product">Product</a>
       <a href="#/" data-anchor="how">How it works</a>
@@ -75,7 +75,7 @@
 <!-- APP HEADER -->
 <header class="topbar app-only">
   <div class="wrap">
-    <a class="brand" href="#/"><img src="/assets/logo.svg" alt=""><div><b>STANDBY</b></div><span class="tag">APP</span></a>
+    <a class="brand" href="#/"><span class="sb-mark" aria-hidden="true"><span class="light green"></span></span><div><b>Standby</b></div><span class="tag">APP</span></a>
     <nav class="nav" id="nav">
       <a href="#/app/auctions" data-r="auctions">Auctions</a>
       <a href="#/app/providers" data-r="providers">Providers</a>
@@ -98,18 +98,38 @@
   <div class="hero" id="product">
     <div class="hero-glow"></div>
     <div class="wrap">
-      <a class="badge reveal" href="#/app/proof"><span>Live on Stellar testnet against an unmodified Blend v2 pool</span><b>SEE PROOF →</b></a>
-      <h1 class="reveal d1">A guaranteed exit for<br class="hide-sm"> <span class="grad">tokenized fund collateral.</span></h1>
-      <p class="lead reveal d2">Lenders only accept collateral they can sell when a loan fails. Fund tokens can only be held by wallets their issuer approves, so ordinary liquidators can't buy them. Standby is committed, issuer-approved exit capacity on Stellar. It buys the collateral at a quoted discount, in one transaction, at the right ledger, and it keeps working when the issuer freezes someone.</p>
-      <div class="cta reveal d3">
-        <a class="btn lg" href="#/app/auctions">Launch app <span class="arrow">→</span></a>
-        <a class="btn ghost lg" href="#/" data-anchor="how">See how it works</a>
+      <div class="hero2">
+        <div class="hero-copy">
+          <div class="kicker reveal">Liquidation coverage for tokenized funds on Stellar</div>
+          <h1 class="reveal d1">A guaranteed exit for tokenized fund&nbsp;<em>collateral.</em></h1>
+          <p class="lead reveal d2">Lenders only accept collateral they can sell when a loan fails. Fund tokens can only be held by wallets their issuer approves, so ordinary liquidators can't buy them. Standby is committed, issuer-approved capital that buys the collateral at a quoted discount, in one transaction, at the right ledger.</p>
+          <div class="cta reveal d3">
+            <a class="btn lg" href="#/app/auctions">Open the desk <span class="arrow">→</span></a>
+            <a class="link" href="#/" data-anchor="how">See how it works</a>
+          </div>
+          <a class="proof-line reveal d3" href="#/app/proof">Live on Stellar testnet against an unmodified Blend v2 pool <b>See the proof →</b></a>
+        </div>
+        <a class="cert reveal d2" id="hero-cert" href="#/" data-anchor="guarantee" aria-live="polite">
+          <div class="cert-head"><span class="l"><span class="light green" id="hc-light"></span>Exit guarantee · TBENJI → TUSDC</span><span>No. <span class="num" id="hc-no">…</span></span></div>
+          <div class="cert-body">
+            <div class="cert-label" id="hc-label">Guaranteed exit, available now</div>
+            <div class="cert-big" id="hc-big">…</div>
+            <div class="cert-within" id="hc-within">Reading the vault on testnet…</div>
+            <div class="cert-terms">
+              <div><div class="k">Debt covered</div><div class="v" id="hc-cover">…</div></div>
+              <div><div class="k">Providers</div><div class="v" id="hc-prov">…</div></div>
+              <div><div class="k">Best quote</div><div class="v" id="hc-best">…</div></div>
+            </div>
+            <div id="hc-chart"></div>
+          </div>
+          <div class="cert-foot"><span>Read from vault <span class="num" id="hc-vault">…</span></span><span>Fills at ledger +195 of each auction</span></div>
+        </a>
       </div>
-      <a class="exit-strip reveal d3" id="hero-exit" href="#/" data-anchor="guarantee"><span class="light"></span><span class="k">Guaranteed exit now</span><b>Reading testnet…</b></a>
-      <div class="meta reveal d3">
-        <span><svg class="i"><use href="#i-shield"/></svg>No changes to Blend</span>
-        <span><svg class="i"><use href="#i-lock"/></svg>Issuer allow-list respected</span>
-        <span><svg class="i"><use href="#i-ban"/></svg>Routes around issuer freezes</span>
+
+      <div class="clauses reveal">
+        <div class="clause"><div class="n">§ 1</div><h3>Only approved holders</h3><p>Every provider is on the issuer's allow-list. Collateral never lands in a wallet that can't hold it.</p></div>
+        <div class="clause"><div class="n">§ 2</div><h3>Priced at the provider's quote</h3><p>The winning provider gets collateral worth the debt at its stated discount. The rest goes back to the borrower.</p></div>
+        <div class="clause"><div class="n">§ 3</div><h3>Freezes are routed around</h3><p>A frozen provider is skipped. A frozen vault or pool pauses the market until the issuer lifts it. Nothing fails halfway.</p></div>
       </div>
 
       <div class="window reveal">
@@ -545,7 +565,7 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
 <footer>
   <div class="wrap site-only">
     <div class="foot">
-      <div><a class="brand" href="#/"><img src="/assets/logo.svg" alt=""><div><b>STANDBY</b></div></a><p>Liquidation coverage for tokenized funds on Stellar. A prototype on testnet.</p></div>
+      <div><a class="brand" href="#/"><span class="sb-mark" aria-hidden="true"><span class="light green"></span></span><div><b>Standby</b></div></a><p>Liquidation coverage for tokenized funds on Stellar. A prototype on testnet.</p></div>
       <div><h4>Product</h4><a href="#/app/auctions">Auction desk</a><a href="#/app/providers">Provider console</a><a href="#/app/issuer">Issuer view</a><a href="#/app/positions">Positions</a></div>
       <div><h4>Developers</h4><a href="#/docs">Documentation</a><a href="#/docs" data-anchor="d-api">Vault interface</a><a href="#/docs" data-anchor="d-keeper">Keeper rules</a><a href="#/app/proof">On-chain proof</a></div>
       <div><h4>Ecosystem</h4><a href="https://stellar.org" target="_blank" rel="noopener">Stellar ↗</a><a href="https://github.com/blend-capital/blend-contracts-v2" target="_blank" rel="noopener">Blend v2 ↗</a><a href="https://stellar.expert/explorer/testnet" target="_blank" rel="noopener">stellar.expert ↗</a></div>
@@ -566,6 +586,6 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
 </nav>
 <div class="toasts" id="toasts"></div>
 <script src="/vendor/freighter-api.js"></script>
-<script src="/assets/app.js?v=28"></script>
+<script src="/assets/app.js?v=31"></script>
 </body>
 </html>

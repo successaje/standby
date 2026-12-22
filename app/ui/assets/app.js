@@ -132,6 +132,20 @@ function depthChart(s, o = {}) {
     ${d.steps.length ? `<path class="depth-line" d="${path}"/>` : `<text class="lbl ${d.paused ? 'red' : 'muted'}" x="${W / 2}" y="${H / 2}" text-anchor="middle">${d.paused ? 'MARKET PAUSED · NO ELIGIBLE EXIT' : 'NO COMMITTED CAPITAL'}</text>`}
     ${labels}</svg>`;
 }
+// hero certificate: the guarantee as a live document, numbered by ledger
+function renderCert(s) {
+  const d = depth(s), tone = d.paused ? 'red' : d.frozen.length ? 'amber' : 'green';
+  $('hc-light').className = `light ${tone}`; $('hc-no').textContent = fmt(s.latestLedger); $('hc-vault').textContent = short(s.v2.id);
+  $('hero-cert').classList.toggle('paused', d.paused);
+  $('hc-label').textContent = d.paused ? 'Guarantee suspended' : 'Guaranteed exit, available now';
+  $('hc-big').innerHTML = d.paused ? 'Paused' : `${fmt(d.total)}<small>TUSDC</small>`;
+  $('hc-within').innerHTML = d.paused ? `${esc(s.v2.market.reason)}. No exit until the issuer lifts the freeze.` : `within <b>${(d.maxBps / 100).toFixed(2)}%</b> of NAV, filled in one transaction`;
+  const r = d.debt ? d.total / d.debt : 0;
+  $('hc-cover').textContent = d.debt ? `${fmt(r, 2)}×` : '—'; $('hc-cover').className = `v ${r >= 1 ? 'good' : 'warn'}`;
+  $('hc-prov').textContent = `${d.steps.length}${d.frozen.length ? ` · ${d.frozen.length} frozen` : ''}`; $('hc-prov').className = `v ${d.frozen.length ? 'warn' : ''}`;
+  $('hc-best').textContent = d.steps.length ? `${(d.steps[0].bps / 100).toFixed(2)}%` : '—';
+  setHTML($('hc-chart'), depthChart(s, innerWidth < 720 ? { w: 400, h: 260 } : { w: 560, h: 230 }));
+}
 function depthPanel(s) {
   return `<div class="panel depth-panel"><div class="panel-head"><div>${depthHeadline(s)}</div>
       <div class="end"><span class="muted mono" style="font-size:11px">as of ledger ${fmt(s.latestLedger)} · <a class="hash" href="${ctUrl(s.v2.id)}" target="_blank" rel="noopener">vault ${short(s.v2.id)}</a></span></div></div>
@@ -282,11 +296,7 @@ function renderHome(s) {
   const tk = items.join(''); if ($('ticker').dataset.k !== tk) { $('ticker').dataset.k = tk; $('ticker').innerHTML = tk + tk; }
   const ratio = s.coverage.ratio;
   if (s.v2) setHTML($('home-depth'), depthPanel(s));
-  if (s.v2) { const d = depth(s), e = $('hero-exit');
-    e.classList.toggle('bad', d.paused); e.classList.toggle('warn', !d.paused && d.frozen.length > 0);
-    e.querySelector('.light').className = `light ${d.paused ? 'red' : d.frozen.length ? 'amber' : 'green'}`;
-    e.querySelector('b').innerHTML = d.paused ? 'Paused by issuer freeze'
-      : `${fmt(d.total)} TUSDC <span>within ${(d.maxBps / 100).toFixed(2)}% of NAV · ${d.debt ? `${fmt(d.total / d.debt, 2)}× the debt · ` : ''}${d.steps.length} provider${d.steps.length === 1 ? '' : 's'}${d.frozen.length ? ` · ${d.frozen.length} frozen` : ''}</span>`; }
+  if (s.v2) renderCert(s);
   setHTML($('live-stats'), [
     ['Standby capital', `${fmt(s.v2?.coverage?.available)}<small>TUSDC</small>`, `${s.v2?.coverage?.providers ?? 0} approved providers on call`, 'good'],
     ['Debt at risk', `${fmt(s.coverage.outstanding)}<small>TUSDC</small>`, 'backed by restricted collateral', ''],
