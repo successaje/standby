@@ -1,0 +1,15 @@
+# Render Blueprint: a public, read-only copy of the Standby app.
+# It needs no secrets. The server refuses every signing request when it is reachable from outside.
+services:
+  - type: web
+    name: standby
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev --prefix app
+    startCommand: node app/server.js
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: READ_ONLY
+        value: "1"

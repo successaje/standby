@@ -88,13 +88,15 @@ Regulated assets are `AUTH_REVOCABLE`: the issuer can freeze any holder at any t
 
 ## Run it
 
-**The app** (Node 18+), reading the live testnet deployment:
+**The app** (Node 22.12+), reading the live testnet deployment:
 
 ```bash
 cd app && npm install && node server.js   # → http://localhost:4173
 ```
 
-Every view works as is, reading the live deployment. Anything signed by the deployment's own test accounts needs `app/state.json`, which holds their testnet-only keys and isn't in the repo. That covers acting as a demo provider, the live demo, and the issuer-approval step when you connect your own Freighter wallet. In a fresh clone those actions fail and the app is effectively read-only.
+Every view works as is, reading the live deployment. Anything signed by the deployment's own test accounts needs `app/state.json`, which holds their testnet-only keys and isn't in the repo. That covers acting as a demo provider, the live demo, and the issuer-approval step when you connect your own Freighter wallet. A fresh clone has no keys, so it runs read-only: the controls are hidden and the server refuses every write.
+
+**Host it (Render).** `render.yaml` deploys a public, read-only copy with no secrets: in Render choose New > Blueprint, connect this repo and deploy. The server also forces read-only mode whenever other machines can reach it, even if keys are present.
 
 **The contract tests** (Rust 1.81 with the `wasm32-unknown-unknown` target):
 
