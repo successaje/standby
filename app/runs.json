@@ -1,0 +1,401 @@
+{
+ "runs": [
+  {
+   "id": "mxt9aiic",
+   "name": "Juno",
+   "address": "GAMRSI55YIGALEIVA4ZD7IMQWX3FURIMDOIG6FB2PZQTMVW5Y4WSAJOE",
+   "status": "filled",
+   "step": 7,
+   "steps": [
+    {
+     "label": "Create a test borrower",
+     "status": "done",
+     "hash": "3d3c9e057f27c344bfca3416e225c60397884d4db86087f22ae9e9632f5c8e7e"
+    },
+    {
+     "label": "Trustlines and issuer approval",
+     "status": "done",
+     "hash": "29e0d3223358aa0e7211e01a3c7f275b0ea646c338a7aefaf4800fb2800da197"
+    },
+    {
+     "label": "Reset NAV to $1.00",
+     "status": "done",
+     "hash": "05b061117b61090e49f620334c35c222d1292b18ae1db568f9c73c4be918c5be"
+    },
+    {
+     "label": "Borrow 7,800 TUSDC against 10,000 TBENJI",
+     "status": "done",
+     "hash": "519057367c6e3e11ba3c1a096963253310b5d80634c394a42476d14e375d5ec7"
+    },
+    {
+     "label": "Mark NAV down to $0.85",
+     "status": "done",
+     "hash": "a82c2cabf93f2498675950edb98ff074bc2d937a12fd22e60f11e0e81cd6bea1"
+    },
+    {
+     "label": "Open the Blend liquidation auction",
+     "status": "done",
+     "hash": "6c4dcb7bbd079b17d05dc9d2f5d957e548c3da46123f6a91db8f7295b19d6dc6"
+    },
+    {
+     "label": "Standby fills at +195",
+     "status": "done",
+     "hash": "cb09d12fb76bec7d712704b6a771706793fffe26d5f0960b261202af1f8e8328"
+    }
+   ],
+   "startedAt": "2026-12-18T17:22:33.396Z",
+   "auctionBlock": 6318190,
+   "percent": 87,
+   "fillHash": "cb09d12fb76bec7d712704b6a771706793fffe26d5f0960b261202af1f8e8328",
+   "filler": "meridian",
+   "fillLedger": 6318386,
+   "error": null,
+   "paused": 0
+  },
+  {
+   "id": "mxtawn1o",
+   "name": "Kai",
+   "address": "GD5BKTOWZO7734XBMH26BQ2KDISGYFUMUULJJ72N5AA3FEHFPU3GV722",
+   "status": "filled",
+   "step": 8,
+   "steps": [
+    {
+     "label": "Top up Northwind to 9,000 TUSDC available",
+     "status": "done",
+     "hash": "29c19019b6645b2daa25b6b697891faa766c6f51b2bb444e071a566339f660e8"
+    },
+    {
+     "label": "Create a test borrower",
+     "status": "done",
+     "hash": "f91ca0e09c505c7ca6ec3989643287982bb5f126ceb4b77c6b7fa8ffeb5b7a59"
+    },
+    {
+     "label": "Trustlines and issuer approval",
+     "status": "done",
+     "hash": "6516d63e432b47d52b68f79fab784727a68958bb4ff1273e796704e7bc188237"
+    },
+    {
+     "label": "Reset NAV to $1.00",
+     "status": "done",
+     "hash": "bab978ca1dd2ea1f7207a9a69b74fb52eebe4b35e08388639f04bdb17253816b"
+    },
+    {
+     "label": "Borrow 7,800 TUSDC against 10,000 TBENJI",
+     "status": "done",
+     "hash": "b12551470ea0d939078ff7e0f79cccc1cff15f64efecd247376e0f1bd477ae1f"
+    },
+    {
+     "label": "Mark NAV down to $0.85",
+     "status": "done",
+     "hash": "c918736013f4f5518f15e55e8e8d684bf8d3bb26524c41c52c3d546d72935cac"
+    },
+    {
+     "label": "Open the Blend liquidation auction",
+     "status": "done",
+     "hash": "8cd754a6a0d025cea78bc4557fd8be76c6ea0cff5a456350069bf25616e32175"
+    },
+    {
+     "label": "Standby fills at +195",
+     "status": "done",
+     "hash": "b70d5080c3c2c095f07b81583529c0b84f9846051ecf75656ba0f63586b0cd39"
+    }
+   ],
+   "startedAt": "2026-12-18T18:07:45.324Z",
+   "auctionBlock": 6318735,
+   "percent": 87,
+   "fillHash": "b70d5080c3c2c095f07b81583529c0b84f9846051ecf75656ba0f63586b0cd39",
+   "filler": "northwind",
+   "fillLedger": 6318932,
+   "error": null,
+   "paused": 0
+  },
+  {
+   "id": "mxx9pi06",
+   "name": "Lena",
+   "address": "GA32GDGBLAHSNA4NGACCMF7KI2ECWJVDL4VUIMH3MM5LPG3BX5VWP6S7",
+   "status": "filled",
+   "step": 8,
+   "steps": [
+    {
+     "label": "Standby capital is enough (9,000 TUSDC at Northwind)",
+     "status": "done",
+     "hash": null
+    },
+    {
+     "label": "Create a test borrower",
+     "status": "done",
+     "hash": "d4368317eb3cc7dfbda38e45325955ae286e63e008e96a6f44033ea68b58bf59"
+    },
+    {
+     "label": "Trustlines and issuer approval",
+     "status": "done",
+     "hash": "981134657d88daf8f40ff58d5fcc558f050dc88274cd95fc86ae5d0d48bc8c5c"
+    },
+    {
+     "label": "Reset NAV to $1.00",
+     "status": "done",
+     "hash": "0c38b19b5dec77eb89acc5c1f98088723e1e9bc43df98078bfd765bbfdf18add"
+    },
+    {
+     "label": "Borrow 7,800 TUSDC against 10,000 TBENJI",
+     "status": "done",
+     "hash": "47af513f4c708be01cd1c3956a14506ae0e451183742fa9d0a3c9d484430fb0a"
+    },
+    {
+     "label": "Mark NAV down to $0.85",
+     "status": "done",
+     "hash": "eddc600a723d4bb60e304f00163e61fb1c6377d438882002ea022b56b9cd75aa"
+    },
+    {
+     "label": "Open the Blend liquidation auction",
+     "status": "done",
+     "hash": "be457e89b8bda09bb6f2738ee1df3db3c5cef94b69d6829d4fd1e7a570ac8c8a"
+    },
+    {
+     "label": "Standby fills at +195",
+     "status": "done",
+     "hash": "fe4227130b10359e2c24adb948f3fab5b8436101edee4d80221e75859d65e40b"
+    }
+   ],
+   "startedAt": "2026-12-21T12:45:17.286Z",
+   "auctionBlock": 6366703,
+   "percent": 87,
+   "fillHash": "fe4227130b10359e2c24adb948f3fab5b8436101edee4d80221e75859d65e40b",
+   "filler": "northwind",
+   "fillLedger": 6366901,
+   "split": {
+    "paid": 6786.0036265,
+    "got": 8105.1103332,
+    "bps": 150,
+    "refund": 371.6023068
+   },
+   "error": null,
+   "paused": 0
+  },
+  {
+   "id": "mxxh7l8b",
+   "name": "Milo",
+   "address": "GC4HKAZVWXVIWPEQMCIBO5YZ4NP6QWCU33NCTPWGV7QPTYIC46HHK3EN",
+   "status": "filled",
+   "step": 8,
+   "steps": [
+    {
+     "label": "Standby capital is enough (3,000 at 1.50% · 7,000 at 3.00%)",
+     "status": "done",
+     "hash": null
+    },
+    {
+     "label": "Create a test borrower",
+     "status": "done",
+     "hash": "cdd77f332ed7526bbefa11f172c9872e57ab38c370d2bc86959b16538fc5e0be"
+    },
+    {
+     "label": "Trustlines and issuer approval",
+     "status": "done",
+     "hash": "a6068e62e30ee2c0e564039330aad9455ad81173aa3561b78a6d18dfc90c4df1"
+    },
+    {
+     "label": "Reset NAV to $1.00",
+     "status": "done",
+     "hash": "47e30501e1eafcdfabf65897bdcc5444cef03c926888f8354634a9c15a3c30e4"
+    },
+    {
+     "label": "Borrow 7,800 TUSDC against 10,000 TBENJI",
+     "status": "done",
+     "hash": "59e603cc9668f19d8bb7250d1e9a15ca6f2347f880d8f8393912ea5dfe27396d"
+    },
+    {
+     "label": "Mark NAV down to $0.85",
+     "status": "done",
+     "hash": "6904eb9b3104a42951a0725c8d03414349da155ccb4d0fc3a9541f268c075b4a"
+    },
+    {
+     "label": "Open the Blend liquidation auction",
+     "status": "done",
+     "hash": "a6082a92897c066215181421558d236bd005f81032e81d976586ce7e2e47ffde"
+    },
+    {
+     "label": "Standby fills at +195",
+     "status": "done",
+     "hash": "28fa8ab5924b5a30a41322ca3470481784665fa5ac3914261d8dbb85c26a7387"
+    }
+   ],
+   "startedAt": "2026-12-21T16:15:18.587Z",
+   "auctionBlock": 6369223,
+   "percent": 87,
+   "fillHash": "28fa8ab5924b5a30a41322ca3470481784665fa5ac3914261d8dbb85c26a7387",
+   "filler": "northwind + meridian",
+   "fillLedger": 6369421,
+   "split": {
+    "shares": [
+     {
+      "name": "northwind",
+      "paid": 2714.4014885,
+      "got": 3242.0441785,
+      "bps": 150
+     },
+     {
+      "name": "meridian",
+      "paid": 4071.6022326,
+      "got": 4938.2683233,
+      "bps": 300
+     }
+    ],
+    "paid": 6786.0037211,
+    "got": 8180.312501799999,
+    "bps": 150,
+    "refund": 296.4001382
+   },
+   "error": null,
+   "paused": 0
+  },
+  {
+   "id": "mxxplzzf",
+   "name": "Nova",
+   "address": "GAYGN4ZQQFUB6A2YXUQJN3WHY4VFWK2M5PWZOCYW5U4FIVVMWUQA6B4A",
+   "status": "filled",
+   "step": 8,
+   "steps": [
+    {
+     "label": "Standby capital is enough (3,000 at 1.50% · 9,000 at 3.00%)",
+     "status": "done",
+     "hash": null
+    },
+    {
+     "label": "Create a test borrower",
+     "status": "done",
+     "hash": "01ecdfba8d8ac91f747bff804e555475a60af2009125ba994590dea97ad4720e"
+    },
+    {
+     "label": "Trustlines and issuer approval",
+     "status": "done",
+     "hash": "b8241e1eae4e7e883a30db6c1b12d805cf199eabfed13f8964da0a72f5d27c13"
+    },
+    {
+     "label": "Reset NAV to $1.00",
+     "status": "done",
+     "hash": "f757664562168d1e65fb438b12ebdd7e5ab887d973d744538c213ea1a4e7d9bf"
+    },
+    {
+     "label": "Borrow 7,800 TUSDC against 10,000 TBENJI",
+     "status": "done",
+     "hash": "dbbfe584fda6ef3116eeb128edb1e642d381e1bf4a1839b4d349903a9ebcb144"
+    },
+    {
+     "label": "Mark NAV down to $0.85",
+     "status": "done",
+     "hash": "d5bf00e670bf4b9b30c9526521b704d1fc7a421aef30af2b10c5cb39bd441755"
+    },
+    {
+     "label": "Open the Blend liquidation auction",
+     "status": "done",
+     "hash": "b949229dee581f713c264a2458e2ba9c9674f9dda13efa4ed1a8854415ea2286"
+    },
+    {
+     "label": "Standby fills at +195",
+     "status": "done",
+     "hash": "a782506f1c06432f3a9437318ee24d687872bb8812e3a1c50c33bc4b27c60088"
+    }
+   ],
+   "startedAt": "2026-12-21T20:10:27.819Z",
+   "auctionBlock": 6372053,
+   "percent": 87,
+   "fillHash": "a782506f1c06432f3a9437318ee24d687872bb8812e3a1c50c33bc4b27c60088",
+   "filler": "meridian",
+   "fillLedger": 6372252,
+   "split": {
+    "shares": [
+     {
+      "name": "meridian",
+      "paid": 6786.0039088,
+      "got": 8230.4474333,
+      "bps": 300
+     }
+    ],
+    "paid": 6786.0039088,
+    "got": 8230.4474333,
+    "bps": 300,
+    "refund": 289.0768867
+   },
+   "error": null,
+   "paused": 0
+  },
+  {
+   "id": "mxxqc3jy",
+   "name": "Orin",
+   "address": "GDX74PLP2CQ6ZDVHSH6ZDQMIFBAKPOMI5O5OPFCXN4QRVZZ4UYQZ5URR",
+   "status": "filled",
+   "step": 8,
+   "steps": [
+    {
+     "label": "Top up Meridian (3,000 at 1.50% · 9,000 at 3.00%)",
+     "status": "done",
+     "hash": "d1286e5b14b6d744714ed4ff336e68a4601fec4763338fc9d779a95b20b5986c"
+    },
+    {
+     "label": "Create a test borrower",
+     "status": "done",
+     "hash": "4115b0f45736bb88799de6e42d3a101db02f9e0f96c1721da0e9857e294db438"
+    },
+    {
+     "label": "Trustlines and issuer approval",
+     "status": "done",
+     "hash": "65b756c7a0788e665216aed4c05ca1141b39a3396f9f4cfd47d96f197c3a6f9a"
+    },
+    {
+     "label": "Reset NAV to $1.00",
+     "status": "done",
+     "hash": "c35207251873509b9e89719ce638e032ae066f2fd4db8fe93c1943409f70523d"
+    },
+    {
+     "label": "Borrow 7,800 TUSDC against 10,000 TBENJI",
+     "status": "done",
+     "hash": "d37e9c4281d1fed69598fcb7396a6afdd8b32d3cfcb48df980e86168b1991438"
+    },
+    {
+     "label": "Mark NAV down to $0.85",
+     "status": "done",
+     "hash": "505c9f6c49ca66edf86f620f5f6f85c46898700e3301eb9392f5401547e95af6"
+    },
+    {
+     "label": "Open the Blend liquidation auction",
+     "status": "done",
+     "hash": "658a9e089cd58ad5b574aa8b610dc12cd30193d804cc1037543b30bedcc6d879"
+    },
+    {
+     "label": "Standby fills at +195",
+     "status": "done",
+     "hash": "922cf46769310ff818da69b593a2bbfa828885a7934cca6ab37e8882522c8d59"
+    }
+   ],
+   "startedAt": "2026-12-21T20:30:45.502Z",
+   "auctionBlock": 6372300,
+   "percent": 87,
+   "fillHash": "922cf46769310ff818da69b593a2bbfa828885a7934cca6ab37e8882522c8d59",
+   "filler": "northwind + meridian",
+   "fillLedger": 6372504,
+   "split": {
+    "shares": [
+     {
+      "name": "northwind",
+      "paid": 2660.1136554,
+      "got": 3177.2035298,
+      "bps": 150
+     },
+     {
+      "name": "meridian",
+      "paid": 3990.1704828,
+      "got": 4839.5033144,
+      "bps": 300
+     }
+    ],
+    "paid": 6650.284138200001,
+    "got": 8016.7068442,
+    "bps": 150,
+    "refund": 545.6291558
+   },
+   "error": null,
+   "paused": 0
+  }
+ ]
+}

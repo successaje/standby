@@ -831,3 +831,13 @@ footer { margin-top: 70px; }
 .prose td { vertical-align: top; color: var(--ink-2); line-height: 1.55; }
 .prose a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-3); text-underline-offset: 3px; }
 .brand-kit { padding-top: 56px; padding-bottom: 20px; }
+
+/* Read-only public copy: no signing controls */
+.ro-only { display: none; }
+[data-readonly] .callout.ro-only { display: flex; }
+[data-readonly] p.ro-only { display: block; }
+[data-readonly] .ro-hide, [data-readonly] [data-demo-start], [data-readonly] [data-freeze], [data-readonly] .wallet-wrap,
+[data-readonly] #manage, [data-readonly] #onboard { display: none !important; }
+[data-readonly] span.ro-only { display: inline; }
+.callout.ro-only { margin-bottom: 18px; }
+[data-readonly] #v-providers .g-main { grid-template-columns: minmax(0, 1fr); }

@@ -1,17 +1,21 @@
 {
-  "name": "testnet",
+  "name": "standby",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Standby UI and testnet tools",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "@stellar/freighter-api": "^6.0.2",
     "@stellar/stellar-sdk": "^17.4.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0 <25"
   }
 }

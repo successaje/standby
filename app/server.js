@@ -1,6 +1,7 @@
 // Standby UI prototype server. Serves ui/ and /api/state, which reads the live testnet deployment
 // (pool, vaults, oracle) over RPC. POST /api/provider/* signs provider actions with the TESTNET-ONLY demo
-// keys in state.json; it listens on 127.0.0.1 only and never returns key material.
+// keys in state.json and never returns key material. With keys it listens on this machine only. A public
+// host always runs read-only: every POST is refused and the keeper is off (see READ_ONLY).
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -8,6 +9,10 @@ const S = require('@stellar/stellar-sdk');
 const { contract, rpc, Networks } = S;
 
 const PORT = Number(process.env.PORT || 4173);
+const HOST = process.env.HOST || (process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
+// Read-only when asked, when there are no keys, and whenever other machines can reach the server.
+const READ_ONLY = process.env.READ_ONLY === '1' || !['127.0.0.1', 'localhost', '::1'].includes(HOST) || !fs.existsSync(path.join(__dirname, 'state.json'));
+const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
 const RPC = 'https://soroban-testnet.stellar.org';
 const PASS = Networks.TESTNET;
 const server = new rpc.Server(RPC);
@@ -128,9 +133,11 @@ async function state() {
 
 const txStatus = {};
 async function withStatus(log) {
+  // txlog.json carries statuses that are already final; the RPC only remembers recent transactions.
+  for (const t of log) if (t.hash && t.status) txStatus[t.hash] = t.status;
   const todo = log.filter((t) => t.hash && !txStatus[t.hash]);
   await Promise.all(todo.map(async (t) => {
-    try { txStatus[t.hash] = (await server.getTransaction(t.hash)).status; } catch { /* retry next time */ }
+    try { const st = (await server.getTransaction(t.hash)).status; if (st !== 'NOT_FOUND') txStatus[t.hash] = st; } catch { /* retry next time */ }
   }));
   return log.map((t) => (t.hash ? { ...t, status: txStatus[t.hash] || 'UNKNOWN' } : t));
 }
@@ -383,8 +390,12 @@ let cache = { at: 0, body: null }, cacheGen = 0;
 // vault2.execute once vault2.wait() reaches 0; execute needs no provider signature.
 const DEMO_FILE = path.join(__dirname, 'demo.json');
 const NAMES = ['Juno', 'Kai', 'Lena', 'Milo', 'Nova', 'Orin', 'Pia', 'Quinn', 'Rhea', 'Soren'];
-const demoDb = () => (fs.existsSync(DEMO_FILE) ? JSON.parse(fs.readFileSync(DEMO_FILE)) : { runs: [] });
-const demoSave = (db) => fs.writeFileSync(DEMO_FILE, JSON.stringify(db, null, 1));
+const RUNS_FILE = path.join(__dirname, 'runs.json'); // the same runs without their keys, for hosts that don't have demo.json
+const demoDb = () => { const f = [DEMO_FILE, RUNS_FILE].find((x) => fs.existsSync(x)); return f ? JSON.parse(fs.readFileSync(f)) : { runs: [] }; };
+const demoSave = (db) => {
+  fs.writeFileSync(DEMO_FILE, JSON.stringify(db, null, 1));
+  fs.writeFileSync(RUNS_FILE, JSON.stringify({ runs: db.runs.map(publicRun) }, null, 1));
+};
 const DEMO_STEPS = ['Make sure standby capital covers it', 'Create a test borrower', 'Trustlines and issuer approval', 'Reset NAV to $1.00', 'Borrow 7,800 TUSDC against 10,000 TBENJI', 'Mark NAV down to $0.85', 'Open the Blend liquidation auction', 'Standby fills at +195'];
 const publicRun = (r) => r && { id: r.id, name: r.name, address: r.address, status: r.status, step: r.step, steps: r.steps, startedAt: r.startedAt,
   auctionBlock: r.auctionBlock, percent: r.percent, fillHash: r.fillHash, filler: r.filler, fillLedger: r.fillLedger, split: r.split, paused: r.paused || 0, error: r.error };
@@ -554,13 +565,45 @@ async function keeperTick() {
     }
   } catch { /* next tick */ } finally { keeping = false; }
 }
-setInterval(keeperTick, 10_000);
+if (!READ_ONLY) setInterval(keeperTick, 10_000);
 // A setup that was cut off by a restart can't be resumed: mark it failed so a new run can start.
-{ const db = demoDb(); let changed = false; for (const r of db.runs) if (r.status === 'setup') { r.status = 'failed'; r.error = 'interrupted by a server restart'; changed = true; } if (changed) demoSave(db); }
+if (!READ_ONLY) { const db = demoDb(); let changed = false; for (const r of db.runs) if (r.status === 'setup') { r.status = 'failed'; r.error = 'interrupted by a server restart'; changed = true; } if (changed) demoSave(db); }
 
 const invalidate = () => { cache.at = 0; cacheGen++; };
+// One testnet read at a time, however many visitors ask. A public host also serves the last copy while it refreshes.
+let reading = null;
+function refreshState() {
+  if (reading?.gen === cacheGen) return reading.p;
+  const gen = cacheGen;
+  const p = state().then((s) => {
+    const body = JSON.stringify(s, (k, v) => (typeof v === 'bigint' ? v.toString() : v));
+    if (gen === cacheGen) cache = { at: Date.now(), body }; // a write landed meanwhile: serve it, but don't keep it
+    return body;
+  }).finally(() => { if (reading?.p === p) reading = null; });
+  reading = { gen, p };
+  return p;
+}
+async function stateBody() {
+  const age = Date.now() - cache.at;
+  if (cache.body && age < (READ_ONLY ? 10_000 : 4000)) return cache.body;
+  if (READ_ONLY && cache.body && age < 120_000) { refreshState().catch((e) => console.error('refresh failed:', e.message)); return cache.body; }
+  return refreshState();
+}
+let issuerReading = null;
+const issuerBody = () => (issuerReading ||= issuer().finally(() => { issuerReading = null; }));
+const indexHtml = () => {
+  let h = fs.readFileSync(path.join(__dirname, 'ui/index.html'), 'utf8');
+  if (READ_ONLY) h = h.replace('<html ', '<html data-readonly ');
+  if (PUBLIC_URL) h = h.replaceAll('content="/assets/brand/', `content="${PUBLIC_URL}/assets/brand/`);
+  return h;
+};
 http.createServer(async (req, res) => {
   try {
+    if (req.url === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
+    if (READ_ONLY && req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(403, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'This public copy is read-only. Run Standby locally to sign actions.' }));
+    }
     const m = req.method === 'POST' && /^\/api\/provider\/(\w+)\/(\w+)$/.exec(req.url);
     if (m) {
       let raw = ''; for await (const chunk of req) raw += chunk;
@@ -603,20 +646,18 @@ http.createServer(async (req, res) => {
       return fs.createReadStream(path.join(__dirname, 'node_modules/@stellar/freighter-api/build/index.min.js')).pipe(res);
     }
     if (req.url.startsWith('/api/issuer')) {
-      const body = await issuer();
+      const body = await issuerBody();
       res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(body));
     }
     if (req.url.startsWith('/api/state')) {
-      if (Date.now() - cache.at > 4000) {
-        const gen = cacheGen, body = JSON.stringify(await state(), (k, v) => (typeof v === 'bigint' ? v.toString() : v));
-        cache = { at: gen === cacheGen ? Date.now() : 0, body }; // a write landed meanwhile: serve it, but don't keep it
-      }
+      const body = await stateBody();
       res.writeHead(200, { 'content-type': 'application/json' });
-      return res.end(cache.body);
+      return res.end(body);
     }
     const u = req.url.split('?')[0];
+    if (u === '/' || u === '/index.html') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(indexHtml()); }
     const f = path.join(__dirname, 'ui', u === '/' ? 'index.html' : path.normalize(u).replace(/^(\.\.[/\\])+/, ''));
-    if (!f.startsWith(path.join(__dirname, 'ui')) || !fs.existsSync(f)) { res.writeHead(404); return res.end('not found'); }
+    if (!f.startsWith(path.join(__dirname, 'ui')) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end('not found'); }
     const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
     res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'text/plain', 'cache-control': 'no-cache' });
     fs.createReadStream(f).pipe(res);
@@ -624,4 +665,4 @@ http.createServer(async (req, res) => {
     res.writeHead(500, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: String(e.message || e) }));
   }
-}).listen(PORT, '127.0.0.1', () => console.log(`Standby UI on http://localhost:${PORT}`));
+}).listen(PORT, HOST, () => console.log(`Standby UI on http://localhost:${PORT}${READ_ONLY ? ' (read-only)' : ''}`));

@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/styles.css?v=37">
+<link rel="stylesheet" href="/assets/styles.css?v=39">
 </head>
 <body class="site">
 
@@ -558,6 +558,7 @@ borrower  ← lot − provider's share                               <span class
         <li><b>Check the final status, not just the simulation.</b> An expected contract error can come back as a result value instead of a thrown error.</li>
       </ol>
       <h2 id="d-wallet">Connect a wallet</h2>
+      <p class="ro-only"><b>The public copy is read-only.</b> Wallet connection and the live demo below work when you run Standby locally.</p>
       <p>The provider console works with <a class="link" href="https://www.freighter.app/" target="_blank" rel="noopener">Freighter</a> on Testnet. Your keys stay in the wallet. For every action the server builds and simulates the transaction for your address, Freighter shows it to you to sign, and the server relays the signed transaction. It only relays transactions it built, so nothing else can be pushed through it.</p>
       <div class="tbl"><table><thead><tr><th>Step</th><th>Signed by</th><th>What happens</th></tr></thead><tbody>
         <tr><td>Fund account</td><td>Friendbot</td><td>Creates the account with free test XLM for fees</td></tr>
@@ -599,10 +600,11 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
 <section class="view" id="v-providers">
   <div class="wrap">
     <div class="page-head">
-      <div><span class="eyebrow">Provider console</span><h1>Your standby capital</h1>
-      <p>Connect Freighter to commit your own testnet capital, or act as one of the demo providers. Every action is a real Soroban transaction on vault v5.</p></div>
+      <div><span class="eyebrow">Provider console</span><h1><span class="ro-hide">Your standby capital</span><span class="ro-only">Provider capital</span></h1>
+      <p><span class="ro-hide">Connect Freighter to commit your own testnet capital, or act as one of the demo providers. </span>Every action is a real Soroban transaction on vault v5.</p></div>
       <div class="actions"><a class="chip mono" id="v2-link" target="_blank">VAULT V5 ↗</a></div>
     </div>
+    <div class="callout mb ro-only"><svg><use href="#i-shield"/></svg><div><b>You're viewing the public copy, which is read-only.</b><span>Balances, quotes and the fill queue below are live from testnet. Committing and withdrawing need a signer, so those controls run only in a local copy.</span></div></div>
     <div class="identity" id="identity"></div>
     <div class="grid g5 mt" id="p-stats"></div>
     <div class="grid g-main mt">
@@ -677,11 +679,11 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
         <table><thead><tr><th>Account</th><th>Role</th><th class="r">Balance</th><th class="r">Status</th></tr></thead><tbody id="iss-holders"></tbody></table></div>
       <div>
         <div class="panel"><h2>Asset controls</h2><p class="sub">Flags on the issuer account, enforced by the network.</p><div class="facts" id="iss-flags"></div></div>
-        <div class="panel mt"><h2>Freeze controls <span class="pill dim" style="vertical-align:middle">demo</span></h2><p class="sub">Freeze or unfreeze holders as the issuer. Standby reads authorization before every fill.</p><div id="iss-freeze"></div></div>
+        <div class="panel mt"><h2>Freeze controls <span class="pill dim" style="vertical-align:middle">demo</span></h2><p class="sub"><span class="ro-hide">Freeze or unfreeze holders as the issuer. </span>Standby reads authorization before every fill.</p><div id="iss-freeze"></div></div>
         <div class="panel mt"><h2>Contracts</h2><p class="sub">Authorization checked live through the asset contract.</p><div class="grid" style="gap:10px" id="iss-contracts"></div></div>
       </div>
     </div>
-    <div class="callout mt"><svg><use href="#i-shield"/></svg><div><b>The Standby vault never needs your approval.</b><span>It holds providers' TUSDC, never TBENJI. In each fill the pool sends the collateral straight to an approved provider, so your allow-list is the only gate. Approving a new provider is one <span class="mono">set_trust_line_flags</span> operation, as it is for any holder.</span></div></div>
+    <div class="callout mt"><svg><use href="#i-shield"/></svg><div><b>You approve the vault once, like the pool.</b><span>In each fill the collateral passes through the vault to approved providers inside one transaction. Between fills it holds no TBENJI, apart from refunds owed to frozen borrowers. Freeze the vault and liquidations pause. Approving a new provider is one <span class="mono">set_trust_line_flags</span> operation, as it is for any holder.</span></div></div>
   </div>
 </section>
 
@@ -725,6 +727,6 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
 </nav>
 <div class="toasts" id="toasts"></div>
 <script src="/vendor/freighter-api.js"></script>
-<script src="/assets/app.js?v=37"></script>
+<script src="/assets/app.js?v=39"></script>
 </body>
 </html>

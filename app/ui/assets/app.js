@@ -20,9 +20,11 @@ const icon = (name, cls = '') => `<svg class="${cls}"><use href="#i-${name}"/></
 const hashLink = (h, n = 6) => (h ? `<a class="hash" href="${txUrl(h)}" target="_blank" rel="noopener">${h.slice(0, n)}…${h.slice(-4)}${icon('ext')}</a>` : '<span class="muted">—</span>');
 function setHTML(el, html) { if (el && el._h !== html) { el._h = html; el.innerHTML = html; } }
 
+const RO = document.documentElement.hasAttribute('data-readonly'); // public copy: no signing controls
 let S = null, I = null;               // latest /api/state and /api/issuer
 let page = 'home';
 let who = localStorage.getItem('standby.who') || 'northwind';
+if (RO && who === 'wallet') who = 'northwind';
 let actTab = 'commit', busy = false;
 
 /* ---------- theme ------------------------------------------------------------------------- */
@@ -423,7 +425,7 @@ function renderAuctions(s) {
       <p>Every borrower is healthy or already liquidated. ${fmt(s.v2?.coverage?.available)} TUSDC is on standby for the next one.</p>
       ${last ? `<p class="mono" style="margin-top:16px;font-size:12px">Last fill · ${esc(last.step.split(':')[0])} · ${hashLink(last.hash)}</p>` : ''}
       <div style="display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap"><a class="btn ghost" href="#/app/proof">Review past fills</a>${d?.status === 'filled' || d?.status === 'failed' ? '' : `<button class="btn" data-demo-start>Start a live liquidation <span class="arrow">→</span></button>`}</div>
-      <p class="muted" style="margin-top:14px;font-size:12.5px">Opens a real Blend auction on testnet. Standby fills it about 16 minutes later.</p></div></div>`));
+      <p class="muted" style="margin-top:14px;font-size:12.5px">${RO ? 'This public copy is read-only. New auctions are started from a local copy.' : 'Opens a real Blend auction on testnet. Standby fills it about 16 minutes later.'}</p></div></div>`));
     chartKey = ''; return;
   }
   const b = list[0], a = b.auction, nav = s.nav, left = Math.max(0, FILL_AT - a.elapsed);
@@ -583,7 +585,7 @@ function renderProviders(s) {
   const walletCard = W.address
     ? `<button class="id-card ${wOn ? 'on' : ''}" data-who="wallet">${avatar(W.address[1], W.address)}<div><b>Your wallet</b><small>${short(W.address)} · ${wrongNet() ? 'wrong network' : !st ? 'checking…' : st.ready ? 'issuer-approved' : 'setup needed'}</small></div><span class="check">${wOn ? icon('check') : ''}</span></button>`
     : `<button class="id-card connect ${wOn ? 'on' : ''}" data-who="wallet"><span class="avatar-ph">${icon('wallet')}</span><div><b>Your wallet</b><small>Connect Freighter</small></div><span class="check">${wOn ? icon('check') : ''}</span></button>`;
-  setHTML($('identity'), walletCard + v.providers.filter((x) => x.demo).map((x) => `<button class="id-card ${x.name === who ? 'on' : ''}" data-who="${x.name}">${avatar(x.name, x.address)}
+  setHTML($('identity'), (RO ? '' : walletCard) + v.providers.filter((x) => x.demo).map((x) => `<button class="id-card ${x.name === who ? 'on' : ''}" data-who="${x.name}">${avatar(x.name, x.address)}
     <div><b>${esc(cap(x.name))}</b><small>${short(x.address)} · demo provider</small></div><span class="check">${x.name === who ? icon('check') : ''}</span></button>`).join(''));
   const setup = p.isWallet && !(W.address && !wrongNet() && st?.ready);
   $('onboard').hidden = !setup; $('manage').hidden = setup;
