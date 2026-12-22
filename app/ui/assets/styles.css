@@ -774,3 +774,7 @@ body.app .tabbar { border-radius: 8px; }
   .clause { border-left: 0; border-top: 1px solid var(--line-2); padding: 22px 0; }
   .clause:first-child { border-top: 0; }
 }
+footer .brand { display: inline-flex; flex-direction: row; align-items: center; }
+.cta-band .bg { display: none; }
+.cta-band h2 { font-size: clamp(32px, 4vw, 52px); }
+@media (max-width: 960px) { .cert-head { font-size: 10px; letter-spacing: .05em; } .cert-head > span:last-child { white-space: nowrap; } }

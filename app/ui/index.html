@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/styles.css?v=31">
+<link rel="stylesheet" href="/assets/styles.css?v=34">
 </head>
 <body class="site">
 
@@ -258,7 +258,7 @@
         <h3>Make your fund token borrowable without giving up control.</h3>
         <ul>
           <li><svg><use href="#i-checkc"/></svg><span><b>Your allow-list stays the law.</b> Collateral only ever moves to wallets you've approved.</span></li>
-          <li><svg><use href="#i-checkc"/></svg><span><b>The vault never holds your asset.</b> It's not on your allow-list and holds zero tokens. Collateral moves pool → provider directly.</span></li>
+          <li><svg><use href="#i-checkc"/></svg><span><b>The vault only passes your asset through.</b> You approve it like the pool. Within one fill it hands each approved provider its share and the borrower the rest. Between fills it holds none, apart from refunds owed to frozen borrowers.</span></li>
           <li><svg><use href="#i-checkc"/></svg><span><b>Every holder is visible on-chain.</b> The issuer view lists every approved and unapproved account.</span></li>
         </ul>
         <a class="btn ghost" href="#/app/issuer">Open the issuer view <span class="arrow">→</span></a>
@@ -347,7 +347,6 @@
 
   <div class="wrap">
     <div class="cta-band reveal">
-      <svg class="bg" viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid slice"><circle cx="500" cy="420" r="160"/><circle cx="500" cy="420" r="260"/><circle cx="500" cy="420" r="360"/><circle cx="500" cy="420" r="460"/></svg>
       <h2>Put your capital on standby.</h2>
       <p>Watch a live auction, commit capital as a demo provider, or read exactly how the contracts work.</p>
       <div class="cta"><a class="btn lg" href="#/app/providers">Open provider console <span class="arrow">→</span></a><a class="btn ghost lg" href="#/docs">Read the docs</a></div>
@@ -424,7 +423,7 @@ borrower  ← lot − provider's share                               <span class
         <tr><td>Fund account</td><td>Friendbot</td><td>Creates the account with free test XLM for fees</td></tr>
         <tr><td>Trustlines</td><td>You</td><td><code>change_trust</code> for TUSDC (capital) and TBENJI (collateral)</td></tr>
         <tr><td>Issuer approval</td><td>Demo issuer</td><td><code>set_trust_line_flags</code> authorizes your TBENJI line and sends 25,000 test TUSDC. A real fund runs KYC here.</td></tr>
-        <tr><td>Commit, notice, withdraw</td><td>You</td><td>Soroban calls on vault v4, same as the demo providers</td></tr>
+        <tr><td>Commit, notice, withdraw</td><td>You</td><td>Soroban calls on vault v5, same as the demo providers</td></tr>
       </tbody></table></div>
       <h2 id="d-demo">Live demo</h2>
       <p><b>Start a live liquidation</b> on the auction desk runs the whole story on testnet with a fresh test borrower:</p>
@@ -461,8 +460,8 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
   <div class="wrap">
     <div class="page-head">
       <div><span class="eyebrow">Provider console</span><h1>Your standby capital</h1>
-      <p>Connect Freighter to commit your own testnet capital, or act as one of the demo providers. Every action is a real Soroban transaction on vault v4.</p></div>
-      <div class="actions"><a class="chip mono" id="v2-link" target="_blank">VAULT V4 ↗</a></div>
+      <p>Connect Freighter to commit your own testnet capital, or act as one of the demo providers. Every action is a real Soroban transaction on vault v5.</p></div>
+      <div class="actions"><a class="chip mono" id="v2-link" target="_blank">VAULT V5 ↗</a></div>
     </div>
     <div class="identity" id="identity"></div>
     <div class="grid g5 mt" id="p-stats"></div>
@@ -586,6 +585,6 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
 </nav>
 <div class="toasts" id="toasts"></div>
 <script src="/vendor/freighter-api.js"></script>
-<script src="/assets/app.js?v=31"></script>
+<script src="/assets/app.js?v=34"></script>
 </body>
 </html>
