@@ -4,19 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Standby · Liquidation coverage for tokenized funds on Stellar</title>
-<meta name="description" content="Standby keeps issuer-approved capital on call so tokenized funds on Stellar can be used as collateral: every liquidation has a buyer, at the right ledger.">
-<meta property="og:title" content="Standby · Liquidation coverage for tokenized funds">
-<meta property="og:description" content="Approved capital on call for restricted collateral on Stellar. Live on testnet against an unmodified Blend v2 pool.">
+<meta name="description" content="A guaranteed exit for tokenized fund collateral on Stellar. Issuer-approved capital buys restricted fund tokens out of Blend liquidations at a quoted discount, in one transaction.">
+<meta property="og:title" content="Standby · A guaranteed exit for tokenized fund collateral">
+<meta property="og:description" content="Issuer-approved capital that buys restricted fund tokens out of Blend liquidations on Stellar. Live on testnet against an unmodified Blend v2 pool.">
+<meta property="og:type" content="website">
+<!-- Social crawlers need an absolute URL: replace the path with the full address once the site is hosted. -->
+<meta property="og:image" content="/assets/brand/standby-og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Standby · A guaranteed exit for tokenized fund collateral">
+<meta name="twitter:image" content="/assets/brand/standby-og.png">
 <meta name="theme-color" content="#f5f2ea">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/standby-app-icon.png">
 <script>
-  // Set the theme before first paint: saved choice, else the OS preference.
+  // Set the theme before first paint: the saved choice, else light (paper).
   (function () { var t = localStorage.getItem('standby.theme') || 'light'; document.documentElement.dataset.theme = t; })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/styles.css?v=34">
+<link rel="stylesheet" href="/assets/styles.css?v=37">
 </head>
 <body class="site">
 
@@ -58,11 +66,12 @@
   <div class="wrap">
     <a class="brand" href="#/"><span class="sb-mark" aria-hidden="true"><span class="light green"></span></span><div><b>Standby</b><small>Liquidation coverage</small></div></a>
     <nav class="nav site-nav">
-      <a href="#/" data-anchor="product">Product</a>
+      <a href="#/" data-anchor="guarantee">The guarantee</a>
       <a href="#/" data-anchor="how">How it works</a>
       <a href="#/" data-anchor="who">Who it's for</a>
       <a href="#/" data-anchor="stellar">Why Stellar</a>
       <a href="#/docs" data-r="docs">Docs</a>
+      <a href="#/brand" data-r="brand">Brand</a>
     </nav>
     <div class="right">
       <span class="chip hide-sm"><span class="dot off live-dot"></span><span class="live-txt">TESTNET</span></span>
@@ -100,7 +109,7 @@
     <div class="wrap">
       <div class="hero2">
         <div class="hero-copy">
-          <div class="kicker reveal">Liquidation coverage for tokenized funds on Stellar</div>
+          <div class="kicker reveal">For lending pools, fund issuers and the capital behind them</div>
           <h1 class="reveal d1">A guaranteed exit for tokenized fund&nbsp;<em>collateral.</em></h1>
           <p class="lead reveal d2">Lenders only accept collateral they can sell when a loan fails. Fund tokens can only be held by wallets their issuer approves, so ordinary liquidators can't buy them. Standby is committed, issuer-approved capital that buys the collateral at a quoted discount, in one transaction, at the right ledger.</p>
           <div class="cta reveal d3">
@@ -133,12 +142,12 @@
       </div>
 
       <div class="window reveal">
-        <div class="bar"><i></i><i></i><i></i><span class="url"><svg class="i" style="width:12px;height:12px"><use href="#i-lock"/></svg>standby.app/auctions</span><span class="pill good" id="hw-pill"><span class="dot"></span>Live</span></div>
+        <div class="bar"><span class="url"><svg class="i" style="width:12px;height:12px"><use href="#i-lock"/></svg>standby.app/auctions</span><span class="pill good" id="hw-pill"><span class="dot"></span>Live</span></div>
         <div class="body">
           <div>
-            <div class="panel-head"><div><h2 id="hw-title" style="font:600 14px var(--display);letter-spacing:.1em;text-transform:uppercase;margin:0">Liquidation replay</h2><div class="muted mono" style="font-size:11px;margin-top:4px" id="hw-sub">Iona · filled by vault v2 on testnet</div></div></div>
+            <div class="panel-head"><div><h2 id="hw-title" class="hw-title">Liquidation replay</h2><div class="muted mono" style="font-size:11px;margin-top:4px" id="hw-sub">Iona · filled by vault v2 on testnet</div></div></div>
             <svg class="chart mt" id="hw-chart" viewBox="0 0 760 300"></svg>
-            <div class="legend"><span><i style="background:var(--sky)"></i>Collateral value</span><span><i style="background:var(--amber)"></i>Debt to repay</span><span><i style="background:var(--signal)"></i>Standby fill window</span></div>
+            <div class="legend"><span><i style="background:var(--ink)"></i>Collateral value</span><span><i style="background:var(--amber)"></i>Debt to repay</span><span><i style="background:var(--signal)"></i>Standby fill window</span></div>
           </div>
           <div>
             <div class="facts" id="hw-facts"></div>
@@ -166,6 +175,7 @@
     <div class="problem">
       <div class="reveal">
         <span class="eyebrow">The problem</span>
+        <p class="stakes">More than <b>$3&nbsp;billion</b> of tokenized real-world assets live on Stellar. Just over <b>$2&nbsp;million</b> sat in the lending pools that accept them. <a href="https://crypto.news/stellars-3b-rwa-market-faces-a-2m-defi-gap/" target="_blank" rel="noopener">RedStone research, Aug 2026 ↗</a></p>
         <h2>Good collateral with no way out.</h2>
         <p>A money-market fund token keeps its value and earns yield, so lenders want to accept it. But its issuer only lets approved wallets hold it. Stellar enforces that at the protocol level, with the <span class="mono">AUTH_REQUIRED</span> flag.</p>
         <p>So when a borrower's loan goes underwater, a normal liquidator can repay the debt but can never take the collateral out. Rational liquidators stay away, the auction decays, and lenders end up with bad debt. Without a known exit, pools can't safely list the asset at all.</p>
@@ -294,6 +304,26 @@
   </div>
 
   <!-- WHY STELLAR -->
+  <!-- UNLOCKS -->
+  <div class="section wrap" id="unlocks">
+    <div class="section-title reveal">
+      <span class="eyebrow">What it unlocks</span>
+      <h2>When the exit is guaranteed, a fund share starts working like money.</h2>
+      <p>Today a tokenized money-market fund is something you hold and wait on. You can't borrow against it at any real size, because no pool can promise to sell it in a crisis. Standby makes that promise visible and checkable on-chain.</p>
+    </div>
+    <div class="story-card reveal">
+      <div class="n mono">An example</div>
+      <p>A small importer keeps its cash reserve in a tokenized Treasury fund on Stellar, where it earns interest every day. On Friday a supplier wants paying in USDC. Today the importer has to redeem fund shares through the issuer and wait, or sell them at whatever the market gives. With a pool that lists the fund behind Standby coverage, it borrows the USDC against its shares in one transaction, pays the supplier, and keeps earning on the reserve.</p>
+    </div>
+    <div class="grid g4 mt2 unlocks">
+      <div class="panel reveal"><div class="n mono">Holders</div><h3>Liquidity without selling</h3><p>Treasuries, businesses and funds borrow stablecoins against yield-bearing shares instead of redeeming them.</p></div>
+      <div class="panel reveal d1"><div class="n mono">Issuers</div><h3>A new use, same controls</h3><p>Their fund becomes collateral while the allow-list and freezes keep working. One more reason to issue on Stellar.</p></div>
+      <div class="panel reveal d2"><div class="n mono">Lending pools</div><h3>A new collateral class</h3><p>Blend pools can list fund tokens with a live, visible exit, and earn interest on deeper stablecoin markets.</p></div>
+      <div class="panel reveal d3"><div class="n mono">Capital providers</div><h3>Paid to stand ready</h3><p>Approved desks earn a discount for being the buyer of last resort. A business that only works where asset controls are part of the protocol.</p></div>
+    </div>
+    <p class="unlocks-note reveal">Every fund token that becomes collateral pulls stablecoin demand, lending volume and fees onto Stellar, the chain that already hosts the funds. Prices and oracles are the other half of the problem; Standby solves the exit, so pools that already trust a price can finally list the asset.</p>
+  </div>
+
   <div class="section wrap" id="stellar">
     <div class="section-title reveal">
       <span class="eyebrow">Why Stellar</span>
@@ -301,7 +331,7 @@
       <p>Standby isn't a workaround bolted onto a chain. It uses features Stellar already has.</p>
     </div>
     <div class="grid g4">
-      <div class="panel fit reveal"><span class="ic"><svg><use href="#i-lock"/></svg></span><div class="big-n">L1</div><h3>Asset controls in the protocol</h3><p><span class="mono">AUTH_REQUIRED</span> and revocable trustlines are enforced by the network itself, for classic accounts and contracts alike.</p></div>
+      <div class="panel fit reveal"><span class="ic"><svg><use href="#i-lock"/></svg></span><div class="big-n">Native</div><h3>Asset controls in the protocol</h3><p><span class="mono">AUTH_REQUIRED</span> and revocable trustlines are enforced by the network itself, for classic accounts and contracts alike.</p></div>
       <div class="panel fit reveal d1"><span class="ic"><svg><use href="#i-timer"/></svg></span><div class="big-n">~5s</div><h3>Ledgers precise enough to aim at</h3><p>A fill window of about 16 minutes, targeted to a single ledger.</p></div>
       <div class="panel fit reveal d2"><span class="ic"><svg><use href="#i-coins"/></svg></span><div class="big-n" id="fit-fee">&lt;1 XLM</div><h3>Cheap enough to be routine</h3><p>The whole fill, repay and withdraw runs as one Soroban transaction. Fee measured on testnet.</p></div>
       <div class="panel fit reveal d3"><span class="ic"><svg><use href="#m-blend"/></svg></span><div class="big-n">0 forks</div><h3>Composable with Blend</h3><p>Standby calls Blend's public <span class="mono">submit_with_allowance</span>. No fork, no new pool, no permissions.</p></div>
@@ -355,10 +385,66 @@
 </section>
 
 <!-- ============================== DOCS ============================== -->
+<section class="view" id="v-brand">
+  <div class="wrap brand-kit">
+    <div class="page-head"><div><span class="eyebrow">Brand kit</span><h1>Standby, in one place</h1>
+      <p>The name, the mark, the colours, the type and the voice. Everything here is free to use when writing about or presenting Standby.</p></div></div>
+
+    <div class="grid g2 mt">
+      <div class="panel"><h2>Name and lines</h2>
+        <dl class="kv"><dt>Name</dt><dd>Standby</dd><dt>Category</dt><dd>Liquidation coverage for tokenized funds</dd></dl>
+        <p class="bk-line">A guaranteed exit for tokenized fund collateral on Stellar.</p>
+        <p class="ink2">Lenders only accept collateral they can sell when a loan fails. Standby is committed, issuer-approved capital that buys a restricted fund token out of a Blend liquidation at a quoted discount, in one transaction, and keeps working when the issuer freezes someone.</p>
+        <p class="muted" style="font-size:13px">Write it as <b>Standby</b>, one word, capital S. Not "StandBy", not "STANDBY" in running text.</p>
+      </div>
+      <div class="panel"><h2>The standby light</h2>
+        <p class="ink2">The mark is a ring holding a light, like the standby lamp on a machine that is ready but idle. The light is also the status dot across the product, so its colour always means the same thing:</p>
+        <div class="bk-lights">
+          <div><span class="light green"></span><b>Green, slow pulse</b><small>Covered. Capital is on standby.</small></div>
+          <div><span class="light amber"></span><b>Amber</b><small>A provider is frozen; fills route around it.</small></div>
+          <div><span class="light red"></span><b>Red</b><small>Market paused by an issuer freeze.</small></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel mt"><h2>Mark</h2><p class="sub">Keep clear space of half the ring's width on every side. Don't recolour, stretch or add effects.</p>
+      <div class="grid g3 mt">
+        <div class="bk-tile paper"><img src="/assets/brand/standby-mark.svg" alt="Standby mark on paper"><div class="dl"><a href="/assets/brand/standby-mark.svg" download>SVG</a><a href="/assets/brand/standby-mark.png" download>PNG</a></div></div>
+        <div class="bk-tile ink"><img src="/assets/brand/standby-mark-reversed.svg" alt="Standby mark reversed on ink"><div class="dl"><a href="/assets/brand/standby-mark-reversed.svg" download>SVG</a><a href="/assets/brand/standby-mark-reversed.png" download>PNG</a></div></div>
+        <div class="bk-tile paper"><img src="/assets/brand/standby-app-icon.svg" alt="Standby app icon" style="border-radius:22%"><div class="dl"><a href="/assets/brand/standby-app-icon.svg" download>SVG</a><a href="/assets/brand/standby-app-icon.png" download>PNG</a></div></div>
+      </div>
+    </div>
+
+    <div class="panel mt"><h2>Colour</h2><p class="sub">Paper and ink, with one signal colour. Green only means covered; amber and red only mean a freeze or a loss. No gradients, no glow.</p>
+      <div class="k mono muted mt">Light (default)</div><div class="swatches"><div class="swatch"><span style="background:#F5F2EA" ></span><b>Paper</b><code>#F5F2EA</code><small>page background</small></div><div class="swatch"><span style="background:#FBF9F4" ></span><b>Card</b><code>#FBF9F4</code><small>panels, certificate</small></div><div class="swatch"><span style="background:#16150F" class="dk"></span><b>Ink</b><code>#16150F</code><small>text, buttons, chart lines</small></div><div class="swatch"><span style="background:#45423A" class="dk"></span><b>Ink 2</b><code>#45423A</code><small>body copy</small></div><div class="swatch"><span style="background:#7C786C" ></span><b>Muted</b><code>#7C786C</code><small>labels, captions</small></div><div class="swatch"><span style="background:#D3CCB9" ></span><b>Rule</b><code>#D3CCB9</code><small>hairlines, borders</small></div><div class="swatch"><span style="background:#1E7A4C" class="dk"></span><b>Signal</b><code>#1E7A4C</code><small>covered, live, standby</small></div><div class="swatch"><span style="background:#B4741A" class="dk"></span><b>Amber</b><code>#B4741A</code><small>freeze, warning, bid line</small></div><div class="swatch"><span style="background:#B13A2C" class="dk"></span><b>Red</b><code>#B13A2C</code><small>loss, debt line, paused</small></div></div>
+      <div class="k mono muted mt">Dark</div><div class="swatches"><div class="swatch"><span style="background:#121110" class="dk"></span><b>Desk</b><code>#121110</code><small>dark background</small></div><div class="swatch"><span style="background:#1A1917" class="dk"></span><b>Card</b><code>#1A1917</code><small>dark panels</small></div><div class="swatch"><span style="background:#ECE7DA" ></span><b>Ink</b><code>#ECE7DA</code><small>dark text</small></div><div class="swatch"><span style="background:#5BBF8A" ></span><b>Signal</b><code>#5BBF8A</code><small>dark signal</small></div><div class="swatch"><span style="background:#D9A14A" ></span><b>Amber</b><code>#D9A14A</code><small>dark warning</small></div><div class="swatch"><span style="background:#E06A5A" ></span><b>Red</b><code>#E06A5A</code><small>dark loss</small></div></div>
+    </div>
+
+    <div class="panel mt"><h2>Type</h2><p class="sub">Three families, each with one job. All are free on Google Fonts.</p>
+      <div class="bk-type">
+        <div><div class="k mono muted">Newsreader · headings and big figures</div><div class="spec serif">A guaranteed exit. <em>5,351 TUSDC.</em></div></div>
+        <div><div class="k mono muted">Inter · interface and body copy</div><div class="spec sans">Open the desk. Commit capital at your quote.</div></div>
+        <div><div class="k mono muted">JetBrains Mono · data, addresses, ledgers</div><div class="spec mono">ledger 6,375,331 · 1.50% · CB3SY…TQMW</div></div>
+      </div>
+    </div>
+
+    <div class="grid g2 mt">
+      <div class="panel"><h2>Voice</h2><p class="ink2">Precise and calm, like a term sheet. Lead with the number, then what it means. Say what is proven on testnet and what is only tested.</p>
+        <div class="bk-dodont"><div><b class="c-signal">Write</b><p>Covers 1.03× the debt, within 3.00% of NAV.</p><p>Filled at ledger +196. Zero bad debt.</p></div><div><b class="c-red">Avoid</b><p>Revolutionary RWA liquidity layer.</p><p>Not a mockup! 🚀</p></div></div>
+      </div>
+      <div class="panel"><h2>Social preview</h2><p class="sub">Used when a link to Standby is shared. 1200 × 630.</p>
+        <a href="/assets/brand/standby-og.png" download><img class="bk-og" src="/assets/brand/standby-og.png" alt="Standby social preview"></a>
+        <p class="muted" style="font-size:12.5px;margin-top:12px">TBENJI is a test stand-in for a restricted tokenized fund on testnet. Don't present it as any issuer's real asset.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="view" id="v-docs">
   <div class="wrap docs">
     <nav>
       <div class="k">Overview</div><a href="#/docs" data-anchor="d-what">What Standby is</a><a href="#/docs" data-anchor="d-flow">The fill flow</a>
+      <div class="k">Why it exists</div><a href="#/docs" data-anchor="d-cases">Use cases</a><a href="#/docs" data-anchor="d-stellar">Why Stellar</a><a href="#/docs" data-anchor="d-impact">What it unlocks</a><a href="#/docs" data-anchor="d-road">Road to mainnet</a><a href="#/docs" data-anchor="d-risks">Risks and open questions</a>
       <div class="k">Reference</div><a href="#/docs" data-anchor="d-api">Vault interface</a><a href="#/docs" data-anchor="d-errors">Errors</a><a href="#/docs" data-anchor="d-freeze">Issuer freezes</a><a href="#/docs" data-anchor="d-keeper">Keeper rules</a>
       <div class="k">Providers</div><a href="#/docs" data-anchor="d-wallet">Connect a wallet</a><a href="#/docs" data-anchor="d-demo">Live demo</a>
       <div class="k">Run it</div><a href="#/docs" data-anchor="d-run">Run locally</a><a href="#/docs" data-anchor="d-ids">Testnet addresses</a>
@@ -367,6 +453,60 @@
       <span class="eyebrow">Documentation</span>
       <h1 id="d-what">Standby vault</h1>
       <p>Standby is a Soroban contract that fills Blend v2 liquidation auctions for collateral whose issuer restricts who can hold it. Approved providers commit capital at a discount, and anyone can trigger a fill once the auction reaches the right ledger. The winning provider's quote is the price of the fill: it receives collateral worth the repaid debt at that discount, and the rest goes back to the borrower.</p>
+
+      <h2 id="d-cases">Use cases</h2>
+      <p>Standby has one job: make sure a restricted fund token always has an approved buyer when a loan backed by it fails. Four kinds of user meet around that job.</p>
+      <table>
+        <thead><tr><th>Who</th><th>What they do</th><th>What they get</th></tr></thead>
+        <tbody>
+          <tr><td><b>Fund holders</b><br><span class="muted">treasuries, businesses, funds, DAOs</span></td><td>Deposit fund shares in a Blend pool that lists them and borrow stablecoins</td><td>Liquidity without redeeming or selling, while the shares keep earning</td></tr>
+          <tr><td><b>Lending pools</b><br><span class="muted">Blend pool creators and curators</span></td><td>List the fund token as collateral and point Standby at the pool</td><td>A new collateral class with a live, visible exit, so lenders aren't left with bad debt</td></tr>
+          <tr><td><b>Fund issuers</b></td><td>Approve the Standby vault and the provider desks on the token's allow-list</td><td>A new use for the fund without giving up who may hold it, or the ability to freeze</td></tr>
+          <tr><td><b>Capital providers</b><br><span class="muted">market makers, desks, the issuer itself</span></td><td>Commit stablecoins behind a quote such as "NAV minus 1.5%", with a notice period to withdraw</td><td>Fund shares at a discount whenever they fill, priced by the pool's own oracle</td></tr>
+          <tr><td><b>Keepers</b></td><td>Call <code>execute</code> once an auction reaches ledger +195</td><td>Nothing to trust or sign: the vault enforces timing, capacity and freezes itself</td></tr>
+        </tbody>
+      </table>
+      <h3>An example</h3>
+      <p>A small importer keeps its cash reserve in a tokenized Treasury fund on Stellar. A supplier wants paying in USDC on Friday. Without coverage, no pool will lend against the fund at any size, so the importer redeems through the issuer and waits, or sells. With a pool that lists the fund behind Standby, it borrows the USDC in one transaction and keeps earning on the reserve. If the fund's price falls and the loan goes underwater, an approved provider buys the shares out of the auction at its quote, the lenders are repaid, and the importer gets back whatever collateral is left over.</p>
+
+      <h2 id="d-stellar">Why Stellar</h2>
+      <ul>
+        <li><b>The funds are already here.</b> Stellar hosts tokenized money-market and Treasury funds; Franklin Templeton's BENJI was the first U.S.-registered money-market fund to use a public blockchain as its system of record (<a href="https://stellar.org/case-studies/franklin-templeton" target="_blank" rel="noopener">Stellar case study ↗</a>).</li>
+        <li><b>Asset controls are part of the protocol.</b> <code>AUTH_REQUIRED</code>, <code>AUTH_REVOCABLE</code> and clawback are enforced by the network itself, and the Stellar Asset Contract carries them into Soroban. Standby reads the same <code>authorized</code> flag the network enforces, so it can never route collateral to someone who can't hold it.</li>
+        <li><b>Ledgers you can aim at.</b> About five seconds per ledger makes a Blend auction a schedule, not a race: Standby fills at +195, about sixteen minutes in.</li>
+        <li><b>Cheap enough to be routine.</b> A whole fill, repay and withdraw is one Soroban transaction; the Iona fill on testnet cost 0.24 XLM in fees.</li>
+        <li><b>Composable lending.</b> Blend's public <code>submit_with_allowance</code> lets a contract fill, repay and withdraw in one call. Standby needs no fork, no new pool and no special permissions from Blend.</li>
+      </ul>
+
+      <h2 id="d-impact">What it unlocks for Stellar</h2>
+      <p>More than $3 billion of tokenized real-world assets lived on Stellar by July 2026, but just over $2 million sat in the Blend pools that accept them (<a href="https://crypto.news/stellars-3b-rwa-market-faces-a-2m-defi-gap/" target="_blank" rel="noopener">RedStone research, via crypto.news ↗</a>). The assets are on the chain; they just aren't working.</p>
+      <p>That report puts the gap down mainly to pricing: lending needs a trustworthy price for the asset around the clock. Pricing is necessary but not enough. Even with a perfect price, a pool cannot list a token that nobody is allowed to buy in a liquidation. Standby removes that second blocker, so any pool that already trusts a price can finally list the asset.</p>
+      <ul>
+        <li><b>For the network:</b> every fund token that becomes collateral pulls stablecoin borrowing, lending volume and fees onto Stellar, the chain where the funds already sit.</li>
+        <li><b>For issuers:</b> a reason to issue on Stellar rather than elsewhere: the fund can be used, not just held, with the allow-list intact.</li>
+        <li><b>For Blend and other lenders:</b> deeper stablecoin markets backed by short-dated government debt, among the safest collateral there is.</li>
+        <li><b>For the ecosystem:</b> a new on-chain business, being the approved buyer of last resort, and a pattern any permissioned asset can reuse, from tokenized bonds to equities.</li>
+      </ul>
+
+      <h2 id="d-road">Road to mainnet</h2>
+      <ol>
+        <li><b>A real issuer and real desks.</b> An issuer approves the vault and two or more provider desks on a live fund token.</li>
+        <li><b>A real price.</b> Replace the mock SEP-40 oracle with the issuer's published NAV or a production feed.</li>
+        <li><b>A written rule for freeze losses.</b> A pause that runs past +200 costs lenders bid decay (about 136 TUSDC in the Orin run). Who bears it has to be agreed before launch.</li>
+        <li><b>Spread the capacity.</b> One provider holds most of today's testnet capacity. Mainnet needs several, ideally including the issuer.</li>
+        <li><b>A keeper network.</b> Package the keeper as a small open-source bot so any operator can run it.</li>
+        <li><b>An audit.</b> The vault is tested against the real Blend contracts (17 tests) but has not been audited.</li>
+      </ol>
+
+      <h2 id="d-risks">Risks and open questions</h2>
+      <ul>
+        <li><b>Concentration.</b> The guarantee is only as deep as the committed capital. The depth curve shows it live; today 1.03× the debt, mostly from one provider.</li>
+        <li><b>Freezes during an auction.</b> Standby never fails halfway, but a long pause still lets the auction decay.</li>
+        <li><b>Price.</b> Standby prices fills with the pool's own oracle. A wrong price is a wrong fill, for Standby and for the pool alike.</li>
+        <li><b>Keeper liveness.</b> If nobody calls <code>execute</code> in the window, the auction runs like any other Blend auction.</li>
+        <li><b>Provider exits.</b> Capital under notice stops counting immediately, so a provider can't leave in the middle of a crisis without everyone seeing it.</li>
+      </ul>
+
       <h2 id="d-flow">The fill flow</h2>
       <p>One call to <code>execute</code> works down the queue, cheapest quote first. Each provider fills the whole percent of what is left that its available capital covers (Blend v2 fills a percent of the remaining auction). For each share it runs three Blend requests in one <code>submit_with_allowance</code>, then splits the lot:</p>
       <pre><code><span class="c">// vault is `from`, `spender` and `to`; the issuer approves the vault like the pool</span>
@@ -566,10 +706,10 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
     <div class="foot">
       <div><a class="brand" href="#/"><span class="sb-mark" aria-hidden="true"><span class="light green"></span></span><div><b>Standby</b></div></a><p>Liquidation coverage for tokenized funds on Stellar. A prototype on testnet.</p></div>
       <div><h4>Product</h4><a href="#/app/auctions">Auction desk</a><a href="#/app/providers">Provider console</a><a href="#/app/issuer">Issuer view</a><a href="#/app/positions">Positions</a></div>
-      <div><h4>Developers</h4><a href="#/docs">Documentation</a><a href="#/docs" data-anchor="d-api">Vault interface</a><a href="#/docs" data-anchor="d-keeper">Keeper rules</a><a href="#/app/proof">On-chain proof</a></div>
+      <div><h4>Developers</h4><a href="https://github.com/successaje/standby" target="_blank" rel="noopener">Source on GitHub ↗</a><a href="#/docs">Documentation</a><a href="#/docs" data-anchor="d-api">Vault interface</a><a href="#/docs" data-anchor="d-keeper">Keeper rules</a><a href="#/app/proof">On-chain proof</a><a href="#/brand">Brand kit</a></div>
       <div><h4>Ecosystem</h4><a href="https://stellar.org" target="_blank" rel="noopener">Stellar ↗</a><a href="https://github.com/blend-capital/blend-contracts-v2" target="_blank" rel="noopener">Blend v2 ↗</a><a href="https://stellar.expert/explorer/testnet" target="_blank" rel="noopener">stellar.expert ↗</a></div>
     </div>
-    <div class="foot-bottom"><span>TBENJI is a test stand-in for a restricted tokenized fund, not any issuer's real asset. NAV comes from a mock SEP-40 oracle.</span><span>Stellar testnet · Protocol 30</span></div>
+    <div class="foot-bottom"><span>TBENJI is a test stand-in for a restricted tokenized fund, not any issuer's real asset. NAV comes from a mock SEP-40 oracle.</span><span>Built for Stellar Hacks: Full Orbit · MIT licence · Stellar testnet</span></div>
   </div>
   <div class="wrap app-only">
     <div class="app-foot"><span>Standby prototype · Stellar testnet</span><span>Wallet actions are signed in Freighter. Demo providers are signed with testnet-only keys held by the local server.</span><span><a href="#/">← Back to site</a></span></div>
@@ -585,6 +725,6 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
 </nav>
 <div class="toasts" id="toasts"></div>
 <script src="/vendor/freighter-api.js"></script>
-<script src="/assets/app.js?v=34"></script>
+<script src="/assets/app.js?v=37"></script>
 </body>
 </html>

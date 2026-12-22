@@ -39,7 +39,7 @@ document.addEventListener('click', (e) => {
 function hue(str) { let h = 0; for (const c of str || '') h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; }
 function avatar(name, addr, size = 40) {
   const h = hue(addr || name);
-  return `<span class="avatar" style="width:${size}px;height:${size}px;border-radius:${size * 0.3}px;font-size:${size * 0.38}px;background:linear-gradient(135deg,hsl(${h} 70% 55%),hsl(${(h + 60) % 360} 75% 42%))">${esc((name || '?')[0].toUpperCase())}</span>`;
+  return `<span class="avatar" style="width:${size}px;height:${size}px;border-radius:50%;font-size:${size * 0.38}px;background:hsl(${h} 28% 40%)">${esc((name || '?')[0].toUpperCase())}</span>`;
 }
 
 /* ---------- derived data -------------------------------------------------------------------- */
@@ -106,12 +106,12 @@ function depthChart(s, o = {}) {
   const d = depth(s), W = o.w || 760, H = o.h || 300, P = { l: 58, r: 18, t: 30, b: 36 };
   const maxX = Math.max(400, Math.ceil((Math.max(d.maxBps, ...d.frozen.map((p) => p.commitment.discountBps)) + 100) / 100) * 100);
   const ghost = d.frozen.reduce((t, p) => t + p.commitment.available, 0);
-  const top = Math.max(d.total + ghost, d.debt * 1.1, 1000) * 1.18;
+  const { top, ticks: yt } = niceTicks(Math.max(d.total + ghost, d.debt * 1.1, 1000) * 1.12);
   const x = (bps) => P.l + (bps / maxX) * (W - P.l - P.r), y = (v) => H - P.b - (v / top) * (H - P.t - P.b);
   // stepped path: flat at the running total, rising at each provider's quote
   let path = `M${x(0)},${y(0)}`; for (const st of d.steps) path += ` H${x(st.bps)} V${y(st.to)}`; path += ` H${x(maxX)}`;
   const area = d.steps.length ? `${path} V${y(0)} Z` : '';
-  const yt = [0, .25, .5, .75, 1].map((k) => k * top), xt = []; for (let b = 0; b <= maxX; b += 100) xt.push(b);
+  const xt = []; for (let b = 0; b <= maxX; b += 100) xt.push(b);
   const labels = d.steps.map((st, i) => {
     // tall steps get their label just inside the shaded area, short ones above the step
     const lx = x(st.bps), tall = y(st.from) - y(st.to) > 34, ly = tall ? y(st.to) + 19 : y(st.to) - 10, right = lx > W - (W < 500 ? 120 : 170);
@@ -125,7 +125,7 @@ function depthChart(s, o = {}) {
   const debt = d.debt > 0 ? `<line class="depth-debt" x1="${P.l}" x2="${W - P.r}" y1="${y(d.debt)}" y2="${y(d.debt)}"/>
       <text class="lbl muted" x="${P.l + 8}" y="${y(d.debt) - 7}">${W < 500 ? 'DEBT' : 'TBENJI-BACKED DEBT'} ${fmt(d.debt)}</text>` : '';
   return `<svg class="chart depth" viewBox="0 0 ${W} ${H}" role="img" aria-label="Exit depth: ${fmt(d.total)} TUSDC within ${(d.maxBps / 100).toFixed(2)}% of NAV">
-    <g class="axis">${yt.map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${P.l - 10}" y="${y(v) + 4}" text-anchor="end">${v ? `${fmt(v / 1000, 1)}k` : '0'}</text>`).join('')}
+    <g class="axis">${yt.map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${P.l - 10}" y="${y(v) + 4}" text-anchor="end">${kLabel(v)}</text>`).join('')}
       ${xt.map((b) => `<text x="${x(b)}" y="${H - 12}" text-anchor="middle">${(b / 100).toFixed(0)}%</text>`).join('')}
       ${W < 500 ? '' : `<text x="${W - P.r}" y="${H - 12}" text-anchor="end" dy="-14">DISCOUNT TO NAV →</text>`}</g>
     ${area ? `<path class="depth-area" d="${area}"/>` : ''}${debt}${fz}
@@ -149,13 +149,23 @@ function renderCert(s) {
 function depthPanel(s) {
   return `<div class="panel depth-panel"><div class="panel-head"><div>${depthHeadline(s)}</div>
       <div class="end"><span class="muted mono" style="font-size:11px">as of ledger ${fmt(s.latestLedger)} · <a class="hash" href="${ctUrl(s.v2.id)}" target="_blank" rel="noopener">vault ${short(s.v2.id)}</a></span></div></div>
-    ${depthChart(s, innerWidth < 720 ? { w: 400, h: 300 } : {})}
+    ${depthChart(s, innerWidth < 720 ? { w: 400, h: 300 } : innerWidth >= 1100 ? { w: 1120, h: 320 } : {})}
     <div class="legend"><span><i style="background:var(--signal)"></i>Committed exit capacity, cumulative</span><span><i style="background:var(--muted)"></i>TBENJI-backed debt</span>${depth(s).frozen.length ? '<span><i style="background:var(--amber)"></i>Frozen by issuer, excluded</span>' : ''}</div></div>`;
 }
 
+// round axis ticks: 0, 2k, 4k, 6k rather than 0, 1.7k, 3.4k
+function niceTicks(max, n = 4) {
+  const raw = max / n, mag = 10 ** Math.floor(Math.log10(raw || 1));
+  const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((k) => k >= raw) || 10 * mag;
+  const top = Math.ceil(max / step) * step, out = [];
+  for (let v = 0; v <= top + step / 2; v += step) out.push(v);
+  return { top, ticks: out };
+}
+const kLabel = (v) => (v === 0 ? '0' : v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : fmt(v));
+
 function auctionChart(a, nav, o = {}) {
   const W = o.w || 760, H = o.h || 320, P = { l: 56, r: 16, t: 24, b: 34 };
-  const top = Math.max(a.lotBase * nav, a.bidBase) * 1.15 || 1;
+  const { top, ticks: yt } = niceTicks(Math.max(a.lotBase * nav, a.bidBase) * 1.08 || 1);
   const x = (t) => P.l + (t / 400) * (W - P.l - P.r);
   const y = (v) => H - P.b - (v / top) * (H - P.t - P.b);
   const N = o.n || 120, lot = [], bid = [], prof = [];
@@ -173,9 +183,8 @@ function auctionChart(a, nav, o = {}) {
     loss = `<polygon class="loss" points="${[`${x(200)},${y(a.bidBase)}`, ...pts.map(([t]) => `${x(t)},${y(a.bidBase)}`), ...pts.slice().reverse().map(([t, v]) => `${x(t)},${y(v)}`)].join(' ')}"/>
       <text class="lbl red" x="${x((200 + now) / 2)}" y="${y(a.bidBase) - 8}" text-anchor="middle">BAD DEBT ${fmt(a.bidBase - cn.bid)}</text>`;
   }
-  const yt = [0, .25, .5, .75, 1].map((k) => k * top);
   const filled = o.filled ? `<circle class="core" cx="${x(o.filled)}" cy="${y(curve(a, nav, o.filled).lot)}" r="7" style="fill:var(--signal)"/><text class="lbl sig" x="${x(o.filled) + 12}" y="${y(curve(a, nav, o.filled).lot) + 4}">FILLED</text>` : '';
-  return `<g class="axis">${yt.map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${P.l - 10}" y="${y(v) + 4}" text-anchor="end">$${fmt(v / 1000, 1)}k</text>`).join('')}
+  return `<g class="axis">${yt.map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${P.l - 10}" y="${y(v) + 4}" text-anchor="end">${v ? '$' : ''}${kLabel(v)}</text>`).join('')}
       ${[0, 100, 200, 300, 400].map((t) => `<text x="${x(t)}" y="${H - 10}" text-anchor="middle">+${t}</text>`).join('')}</g>
     <rect class="band" x="${x(FILL_AT - 5)}" y="${P.t}" width="${x(FILL_AT + 5) - x(FILL_AT - 5)}" height="${H - P.t - P.b}"/>
     <line class="band-line" x1="${x(FILL_AT)}" x2="${x(FILL_AT)}" y1="${P.t}" y2="${H - P.b}"/>
@@ -429,7 +438,7 @@ function renderAuctions(s) {
           <div class="muted mono" style="font-size:11.5px">opened ledger ${fmt(a.block)} · ${short(b.address)}</div></div></div>
           <div class="end"><span class="pill warn"><span class="dot amber"></span>Live · +${a.elapsed}</span></div></div>
         <svg class="chart mt" viewBox="0 0 760 320">${auctionChart(a, nav, { animate })}</svg>
-        <div class="legend"><span><i style="background:var(--sky)"></i>Collateral lot at NAV</span><span><i style="background:var(--amber)"></i>Debt to repay</span><span><i style="background:var(--signal)"></i>Filler profits</span></div>
+        <div class="legend"><span><i style="background:var(--ink)"></i>Collateral lot at NAV</span><span><i style="background:var(--amber)"></i>Debt to repay</span><span><i style="background:var(--signal)"></i>Filler profits</span></div>
       </div>
       <div class="panel"><h2>Standby status</h2>
         <div class="ring-wrap"><svg viewBox="0 0 210 210"><circle class="track" cx="105" cy="105" r="92"/><circle class="prog" cx="105" cy="105" r="92" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - prog)}"/></svg>
@@ -825,7 +834,7 @@ document.addEventListener('click', async (e) => {
 
 /* =========================== ROUTER =========================== */
 const APP = { auctions: renderAuctions, providers: renderProviders, positions: renderPositions, issuer: renderIssuer, proof: renderProof };
-const SITE = { home: renderHome, docs: renderDocs };
+const SITE = { home: renderHome, docs: renderDocs, brand: () => {} };
 const LEGACY = { auctions: 'app/auctions', console: 'app/providers', positions: 'app/positions', proof: 'app/proof' };
 function render() { if (!S) return; (APP[page] || SITE[page])?.(S); }
 function go() {
@@ -834,7 +843,7 @@ function go() {
   if (h === 'app') { location.replace('#/app/auctions'); return; }
   const [a, b] = h.split('/');
   const prev = page;
-  page = a === 'app' ? (APP[b] ? b : 'auctions') : a === 'docs' ? 'docs' : 'home';
+  page = a === 'app' ? (APP[b] ? b : 'auctions') : a === 'docs' || a === 'brand' ? a : 'home';
   const isApp = !!APP[page];
   document.body.className = isApp ? 'app' : 'site';
   $$('.view').forEach((v) => v.classList.toggle('on', v.id === `v-${page}`));

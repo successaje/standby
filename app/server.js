@@ -172,9 +172,16 @@ async function providerAction(name, action, body) {
 // --- issuer view: asset flags, every approved holder, contract authorization, fill fees ---------------
 const HORIZON = 'https://horizon-testnet.stellar.org';
 const hz = (p) => fetch(HORIZON + p).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+// Read-only simulations only need an existing source account, not a fresh sequence number,
+// so fetch it once every few minutes instead of on every check (the public RPC rate-limits).
+let readSrc = null, readSrcAt = 0;
+async function readSource() {
+  if (!readSrc || Date.now() - readSrcAt > 5 * 60_000) { readSrc = await server.getAccount(C().accounts.admin); readSrcAt = Date.now(); }
+  return new S.Account(readSrc.accountId(), readSrc.sequenceNumber());
+}
 async function sacAuthorized(sac, id) {
   try {
-    const src = await server.getAccount(C().accounts.admin);
+    const src = await readSource();
     const tx = new S.TransactionBuilder(src, { fee: '100', networkPassphrase: PASS })
       .addOperation(new S.Contract(sac).call('authorized', S.nativeToScVal(id, { type: 'address' }))).setTimeout(30).build();
     const sim = await server.simulateTransaction(tx);
