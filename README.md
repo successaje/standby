@@ -12,6 +12,28 @@ Built for **Stellar Hacks: Full Orbit**. Everything below runs on **Stellar test
 
 ---
 
+## Why it matters
+
+More than **$3 billion** of tokenized real-world assets lived on Stellar by July 2026, but just over **$2 million** sat in the Blend pools that accept them ([RedStone research, via crypto.news](https://crypto.news/stellars-3b-rwa-market-faces-a-2m-defi-gap/)). The funds are on the chain; they just aren't working.
+
+That report blames pricing first: lending needs a trustworthy price around the clock. Pricing is necessary but not enough. Even with a perfect price, a pool can't list a token nobody is allowed to buy in a liquidation. Standby removes that second blocker.
+
+**An example.** A small importer keeps its cash reserve in a tokenized Treasury fund on Stellar. A supplier wants paying in USDC on Friday. Today it redeems through the issuer and waits, or sells. With a pool that lists the fund behind Standby, it borrows the USDC against its shares in one transaction and keeps earning on the reserve.
+
+| Who | What they do | What they get |
+|---|---|---|
+| Fund holders | Borrow stablecoins against fund shares | Liquidity without selling, while the shares keep earning |
+| Lending pools | List the fund token, point Standby at the pool | A new collateral class with a live, visible exit |
+| Fund issuers | Approve the vault and provider desks | A new use for the fund, allow-list and freezes intact |
+| Capital providers | Commit stablecoins behind a quote ("NAV − 1.5%") | Fund shares at a discount whenever they fill |
+| Keepers | Call `execute` at ledger +195 | Nothing to trust: the vault enforces timing, capacity and freezes |
+
+**Why Stellar:** the funds are already here, asset controls (`AUTH_REQUIRED`, `AUTH_REVOCABLE`, clawback) are enforced by the protocol and carried into Soroban by the Stellar Asset Contract, ~5 s ledgers make an auction a schedule rather than a race, a full fill costs well under 1 XLM, and Blend's `submit_with_allowance` composes without a fork.
+
+**If it works:** every fund token that becomes collateral pulls stablecoin borrowing, lending volume and fees onto Stellar; issuers get a reason to issue here; Blend gets deeper markets backed by government debt; and "approved buyer of last resort" becomes a business any permissioned asset can reuse.
+
+The app's docs cover use cases, the road to mainnet and the open risks in full.
+
 ## What's proven on testnet
 
 | Case | What happened | Transaction |
@@ -61,7 +83,8 @@ Regulated assets are `AUTH_REVOCABLE`: the issuer can freeze any holder at any t
 | `blend-tests/` | 17 tests against the real Blend v2 contracts. `setup.sh` clones Blend at a pinned commit and wires them in. |
 | `app/` | Node server + vanilla JS UI reading testnet: landing page, auction desk, provider console with Freighter, issuer and proof views, one-click live demo. |
 | `wasm/` | Built wasm for the deployed contracts, so the app runs without Rust. |
-| `docs/` | Lab notes from the spike, including every gotcha found on testnet. |
+| `docs/` | Lab notes, the brand guide and the submission checklist. |
+| `app/ui/assets/brand/` | Logo, app icon and social preview (SVG and PNG). The brand kit page is at `#/brand` in the app. |
 
 ## Run it
 
@@ -113,6 +136,10 @@ This is a hackathon build. Here is everything that isn't production-grade:
 - **`app/run.js` is the step-cached record of the testnet deployment**, not a clean deployer. It also deployed the v1 spike vault, whose wasm isn't in this repo.
 - **Freeze controls in the demo** are signed by the test issuer's key on the demo server, limited to the two demo providers and the vault.
 - The ecosystem marks in the UI are generic glyphs, not official logos.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Blend v2 contracts are MIT-licensed by their authors.
 
 ## Built with
 
