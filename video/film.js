@@ -8,6 +8,7 @@ const rise = (el, k, y = 34) => css(el, { opacity: k, transform: `translateY(${(
 $$('[data-w]').forEach((h) => { h.innerHTML = h.innerHTML.split(/(<br>|\s+)/).map((w) => (/^(<br>)$/.test(w) || !w.trim() ? w : `<span class="w"><i>${w}</i></span>`)).join(''); });
 const words = (h, t, a, step = .07) => $$('.w > i', h).forEach((w, i) => css(w, { transform: `translateY(${(1 - at(t, a + i * step, .95)) * 125}%)` }));
 let T, L, A, PR, PO, scenes, glass = {}, META = {};
+const on = (l, i) => l.at + l.sent[i][0]; // when sentence i of a line begins
 const PAPER = [.973, .957, .925], DEEP = [.039, .133, .098];
 
 function framing(g, span, cx, base) { const w = 1920, h = 1080, asp = w / h, uw = 2 * asp * span; g.cam.fov = Math.max(.05, .84 / uw); g.cam.shift = [(cx - .5) * 2 * asp, 0]; const p = g.project([0, 0, 0]); g.cam.shift[1] = (p[1] / h - base) * 2; }
@@ -16,7 +17,7 @@ const paint = (g, t, bg, dark) => { g.t0 = 0; g.draw(t * 1000, bg, dark); };
 
 const SC = {
   hook(t) {
-    const [l1, l2] = L.hook, r = l2.at + .55, b = l2.at + 1.75, m = l2.at + l2.dur * .62;
+    const [l1, l2] = L.hook, r = l2.at + .55, b = on(l2, 1) + .5, m = on(l2, 1) + (l2.sent[1][1] - l2.sent[1][0]) * .46;
     $$('#hook .loan').forEach((el) => { const good = el.dataset.k === 'good', k = at(t, .25 + good * .12, 1);
       const gone = at(t, m, .6, io); css(el, { opacity: k * (1 - gone), transform: `translateY(${(1 - k) * 60 - gone * 70}px)` });
       $$('dt,dd', el).forEach((d, i) => rise(d, at(t, .7 + Math.floor(i / 2) * .45 + good * .06, .8), 20));
@@ -31,15 +32,15 @@ const SC = {
     css('#title .lock span', { clipPath: `inset(-20% ${(1 - at(u, .6, 1.1)) * 100}% -30% 0)` }); words($('#title h1'), u, 1.35, .13);
   },
   stat(t, s) {
-    const [l1, l2] = L.stat, u = t - s.start, two = at(t, l2.at - .1, 1.5, io), k = io((t - l1.at - 2.6) / 4.6), v = .785 * (5 / .785) ** k;
+    const [l1, l2] = L.stat, u = t - s.start, two = at(t, l2.at - .1, 1.5, io), k = io((t - on(l1, 1) - .4) / (l1.sent[1][1] - l1.sent[1][0] - .9)), v = .785 * (5 / .785) ** k;
     rise('#stat .stl', at(u, .35)); css('#stat .lead', { opacity: at(u, .55) * (1 - two) }); rise('.when', at(u, .8) * (1 - two), 20);
     const big = $('#stat .big'); big.textContent = k >= .995 ? '$5B+' : v < 1 ? `$${Math.round(v * 1000)}M` : `$${v.toFixed(1)}B`;
     css(big, { opacity: at(u, .7), transform: `translate(${two * 10}px, ${two * -140}px) scale(${mix(1, .46, two)})`, transformOrigin: '0 0' });
     $('.when i').style.backgroundSize = `${k * 100}% 100%`;
     const side = 500, a = Math.sqrt(v / 5) * side, x1 = 1210, y1 = 860; // the block's area follows the number
     const w = mix(a, side, two), bx = mix(x1, 160, two), by = mix(y1, 930, two); css('.block', { left: bx + 'px', top: by - w + 'px', width: w + 'px', height: w + 'px', opacity: at(u, .9) });
-    const d = side * Math.sqrt(2 / 5000), z = at(t, l2.at + 2.3, .8); css('.dot', { left: 1010 - d / 2 + 'px', top: 930 - d + 'px', width: d + 'px', height: d + 'px', opacity: z, transform: `scale(${mix(9, 1, z)})` });
-    css('.cap2', { left: '1080px', top: '560px' }); rise('.cap2', at(t, l2.at + 2.6)); css('.src', { opacity: at(t, l2.at + .8), left: '1082px', top: '826px', width: '640px' });
+    const d = side * Math.sqrt(2 / 5000), z = at(t, l2.at + l2.dur * .52, .8); css('.dot', { left: 1010 - d / 2 + 'px', top: 930 - d + 'px', width: d + 'px', height: d + 'px', opacity: z, transform: `scale(${mix(9, 1, z)})` });
+    css('.cap2', { left: '1080px', top: '560px' }); rise('.cap2', at(t, l2.at + l2.dur * .52 + .3)); css('.src', { opacity: at(t, l2.at + .8), left: '1082px', top: '826px', width: '640px' });
   },
   why(t) {
     const [l1, l2] = L.why; words($('#why h2'), t, l1.at + .9, .09); const a = l2.at + .1;
@@ -50,7 +51,7 @@ const SC = {
     const go = at(t, a + 3.1, .9, io), hit = t - (a + 3.9), back = hit > 0 ? Math.sin(Math.min(hit, .9) * 14) * Math.exp(-hit * 5) * 34 + at(hit, 0, .8) * 60 : 0, c = $('.tok');
     c.setAttribute('cx', 826 + go * 212 - back); c.setAttribute('cy', 172); css(c, { opacity: at(t, a + 2.2, .5) });
     css('#why .bar', { opacity: at(t, a + 3.4, .4), transform: `translateX(${hit > 0 ? Math.sin(hit * 40) * Math.exp(-hit * 6) * 7 : 0}px)` });
-    rise('.loss', at(t, l2.at + 4.7)); css('.loss em', { opacity: at(t, l2.at + 5.7, .6) });
+    rise('.loss', at(t, on(l2, 1) - .1)); css('.loss em', { opacity: at(t, on(l2, 1) + 1.15, .6) });
   },
   how(t, s) {
     const g = glass.how, u = t - s.start, [a, b, c] = L.how, m = at(t, b.at, 1, io), f = at(t, c.at + .2, 1.3, io); words($('#how h2'), u, .5, .08);
@@ -60,15 +61,15 @@ const SC = {
     g.line = 1.02; g.lineOn = m * (1 - f); paint(g, t, PAPER, 0);
   },
   trust(t, s) {
-    const u = t - s.start, a = L.trust[0], n = Math.round(38 * at(t, a.at + 1.4, 1.8)); $('.huge').textContent = n; rise('.huge', at(u, .5)); rise('#trust .l p', at(u, .9));
-    const f = [.42, .53, .66, .74]; $$('#trust li').forEach((li, i) => { const w = a.at + a.dur * f[i] - (i === 2 ? .2 : 0); rise(li, at(t, w)); css($('span', li), { opacity: at(t, w + .5, .5) }); });
+    const u = t - s.start, a = L.trust[0], n = Math.round(38 * at(t, on(a, 1), 1.8)); $('.huge').textContent = n; rise('.huge', at(u, .5)); rise('#trust .l p', at(u, .9));
+    const f = [on(a, 2), on(a, 3), on(a, 3) + 1.2, on(a, 4) + .3]; $$('#trust li').forEach((li, i) => { const w = f[i] - .1; rise(li, at(t, w)); css($('span', li), { opacity: at(t, w + .5, .5) }); });
   },
   who(t, s) {
-    const [a, b] = L.who; words($('#who h2'), t - s.start, .4, .07); const f = [a.at + 1, b.at, b.at + b.dur * .28, b.at + b.dur * .52];
+    const [a, b] = L.who; words($('#who h2'), t - s.start, .4, .07); const f = [a.at + 1, on(b, 0), on(b, 1), on(b, 2)];
     $$('.cols > div').forEach((d, i) => { rise(d, at(t, f[i])); $$('path', d).forEach((p) => { const n = p.__n ||= p.getTotalLength(); css(p, { strokeDasharray: n, strokeDashoffset: n * (1 - at(t, f[i] + .15, 1.4, io)) }); }); });
   },
   stellar(t, s) {
-    const u = t - s.start, a = L.stellar[0]; rise('#stellar-s .stl', at(u, .4, 1), 50); $$('.g > div').forEach((d, i) => rise(d, at(t, a.at + a.dur * [.12, .3, .57, .76][i])));
+    const u = t - s.start, a = L.stellar[0]; rise('#stellar-s .stl', at(u, .4, 1), 50); $$('.g > div').forEach((d, i) => rise(d, at(t, on(a, i + 1) - .05)));
   },
   close(t, s) {
     const g = glass.close, u = t - s.start, l = L.close[1], k = at(t, l.at - .75, .7, io); g.cam.yaw = .82 - u * .018; framing(g, .6, .76, .93);
@@ -82,7 +83,7 @@ const SC = {
 let CLIPS, CAM, CUR, FAST, M0;
 function plan() {
   const [c1, c2, c3] = L.cover, [t1, t2, t3, t4, t5] = L.try, [p1, p2, p3] = L.proof; M0 = scenes.cover.start; const e = (l) => l.at + l.dur, P = PR;
-  const open = c1.at + .5, stress = c3.at + 2.6, o0 = t1.at - .8, o1 = t1.at + 1.5, o2 = t2.at - .9, rf = t2.at + 1.2;
+  const open = c1.at + .5, stress = on(c3, 1) + 2.3, o0 = t1.at - .8, o1 = t1.at + 1.5, o2 = t2.at - .9, rf = t2.at + 1.2;
   const ap = t3.at + .1, cm = t3.at + 1.45, cr = t3.at + 2.75, fz = t4.at + .35, un = t5.at, wt = t5.at + 1.35, st = wt + 1.5, d0 = p1.at - .9;
   const real = (n, k, a, click, fin, end) => ({ n, a, end, map: [[a, 0], [click, P[k].clickAt], [fin, P[k].doneAt], [end, P[k].t.at(-1)]] });
   const pose = (n, a, d) => ({ n, a, map: [[a, 0], [a + d, 1]], frac: true });
@@ -122,8 +123,7 @@ async function mac(t) {
 
 /* ---------- captions ---------- */
 let CAPS;
-function captions() { CAPS = T.lines.flatMap((l) => { const parts = []; for (const s of l.text.match(/[^.?!]+[.?!]+/g).map((x) => x.trim())) { const w = parts.at(-1); if (w && (w + ' ' + s).length < 80) parts[parts.length - 1] = w + ' ' + s; else parts.push(s); }
-  const n = parts.join('').length; let a = l.at; return parts.map((p) => { const d = (l.dur * p.length) / n, r = [a, a + d, p]; a += d; return r; }); }); CAPS.forEach((c, i) => (c[1] = Math.min(c[1] + .45, CAPS[i + 1]?.[0] ?? 1e9))); }
+function captions() { CAPS = T.lines.flatMap((l) => l.sent.map(([a, b, s]) => [l.at + a, l.at + b, s])); CAPS.forEach((c, i) => (c[1] = Math.min(c[1] + .45, CAPS[i + 1]?.[0] ?? 1e9))); }
 
 const ORDER = [['hook', 'hook'], ['title', 'title'], ['stat', 'stat'], ['why', 'why'], ['how', 'how'], ['mac', 'cover', 'proof'], ['trust', 'trust'], ['who', 'who'], ['stellar-s', 'stellar'], ['close', 'close']];
 window.seek = async (t) => {
