@@ -3,6 +3,7 @@
 //   node run-v7.js proof    three identical loans (rejected, settled on time, settled late) and a freeze that stops a fee
 //   node run-v7.js pair     decode the receipts into pair.json and late.json
 //   node run-v7.js topup    refill the providers
+//   node run-v7.js healthy  open one healthy loan for the live app to show
 //   node run-v7.js publish  point the app at v7
 // Resumable. Keys are TESTNET ONLY and stay in state.json.
 const fs = require('fs');
@@ -137,6 +138,16 @@ async function pair() {
   console.log(JSON.stringify({ out, late }, null, 1));
 }
 
+/** One healthy loan, so the live app shows a market at rest: 8,000 against 12,000 TBENJI at NAV 0.85, health 1.09. */
+async function healthy() {
+  await step('healthy loan', async () => {
+    await account('hana');
+    await send('issuer approves Hana, 12,000 TBENJI', 'fundIssuer', [Operation.setTrustLineFlags({ trustor: pk('hana'), asset: TBENJI, flags: { authorized: true } }), Operation.payment({ destination: pk('hana'), asset: TBENJI, amount: '12000' })]);
+    await call('hana: 12,000 TBENJI collateral, borrows 8,000 TUSDC (market 2)', client('pool', m.pool, 'hana'), 'submit', { from: pk('hana'), spender: pk('hana'), to: pk('hana'), requests: [R(2, tbenji, T(12_000)), R(4, tusdc, T(8_000))] });
+  });
+  publish();
+}
+
 function publish() {
   const f = __dirname + '/contracts.json', pub = JSON.parse(fs.readFileSync(f));
   pub.vault7 = m.vault7;
@@ -144,6 +155,6 @@ function publish() {
   fs.writeFileSync(f, JSON.stringify(pub, null, 1));
 }
 
-const cmd = { setup, proof, pair, publish, topup: () => refill() }[process.argv[2]];
-if (!cmd) { console.log('usage: node run-v7.js setup | proof | pair | topup | publish'); process.exit(1); }
+const cmd = { setup, proof, pair, healthy, publish, topup: () => refill() }[process.argv[2]];
+if (!cmd) { console.log('usage: node run-v7.js setup | proof | pair | healthy | topup | publish'); process.exit(1); }
 Promise.resolve(cmd()).catch((e) => { console.error('FAILED:', String(e.message || e).slice(0, 900)); process.exit(1); });

@@ -85,7 +85,7 @@ function status(b) {
   if (b.health != null && b.health < 1) return ['bad', 'Liquidatable'];
   return ['good', 'Healthy'];
 }
-const roleOf = (name) => (S?.borrowers?.some((b) => b.demo && b.who === name) ? 'Borrower' : 0) || ({ meridian: 'Provider', northwind: 'Provider', atlas: 'Provider', cora: 'Borrower', dario: 'Borrower', asha: 'Borrower', bela: 'Borrower', vulture: 'Liquidator', elio: 'Borrower', femi: 'Borrower', gala: 'Borrower', ivy: 'Borrower', ivan: 'Borrower', iris: 'Borrower', iona: 'Borrower' }[name] || 'Holder');
+const roleOf = (name) => (S?.borrowers?.some((b) => b.demo && b.who === name) ? 'Borrower' : 0) || ({ meridian: 'Provider', northwind: 'Provider', atlas: 'Provider', cora: 'Borrower', dario: 'Borrower', asha: 'Borrower', bela: 'Borrower', vulture: 'Liquidator', hana: 'Borrower', elio: 'Borrower', femi: 'Borrower', gala: 'Borrower', ivy: 'Borrower', ivan: 'Borrower', iris: 'Borrower', iona: 'Borrower' }[name] || 'Holder');
 
 /* ---------- charts -------------------------------------------------------------------------- */
 /* ---------- exit depth: TUSDC you can exit, against discount ---------------------------------- */
@@ -788,7 +788,7 @@ function renderIssuer() {
 }
 
 const PHASES = [
-  [/^upload standby_vault_v7/, 'Vault v7 · lenders before the borrower'], [/^elio adds|^femi adds|^gala adds/, 'Vault v7 · three identical loans, one settled late on purpose'],
+  [/^del_auction: clear cora/, 'Vault v7 · clearing the loans nobody could buy'], [/^hana adds/, 'A healthy loan for the live market'], [/^upload standby_vault_v7/, 'Vault v7 · lenders before the borrower'], [/^elio adds|^femi adds|^gala adds/, 'Vault v7 · three identical loans, one settled late on purpose'],
   [/^asha adds|^bela adds|^(asha|bela): 10,000/, 'First pair of loans · our script crashed, both settled late'], [/^cora adds|^dario adds|^(cora|dario): 10,000/, 'Two identical loans, one difference'], [/^atlas adds/, 'Vault v6 · second market, on mainnet Blend code'],
   [/NAV markdown TBENJI 0\.75 -> 0\.55/, 'Round 3 · Iona via vault v2'], [/deploy StandbyVault v2|v2 providers|meridian \(provider\)/, 'Vault v2 · provider commitments'],
   [/NAV markdown TBENJI 0\.85 -> 0\.75/, 'Round 2 · Iris'], [/NAV markdown TBENJI 1\.00 -> 0\.85/, 'Round 1 · Ivy & Ivan'],

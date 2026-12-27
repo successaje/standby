@@ -1953,5 +1953,68 @@
   "note": "",
   "at": "2026-12-27T21:47:03.156Z",
   "status": "SUCCESS"
+ },
+ {
+  "step": "StandbyVault v7.execute on elio: the loan no ordinary buyer could take, settled at +336",
+  "hash": "781aa949656760e2caab1516a31092a60c42b9e72d1caf6ba7ff82557286c65e",
+  "note": "",
+  "at": "2026-12-27T21:55:23.877Z",
+  "status": "SUCCESS"
+ },
+ {
+  "step": "Northwind commits 6,000 TUSDC at 1.50% (v7)",
+  "hash": "3811a543b4611bd5a75b0935b9d151e4865f432623e4d72caee17614a6f5fd0b",
+  "note": "",
+  "at": "2026-12-27T21:55:31.400Z",
+  "status": "SUCCESS"
+ },
+ {
+  "step": "Meridian commits 2,000.02 TUSDC at 3.00% (v7)",
+  "hash": "2f61e7c224840bd67dfad2ab521dcbc4e0c0daed4a655d301b979cc89bf6e825",
+  "note": "",
+  "at": "2026-12-27T21:55:44.724Z",
+  "status": "SUCCESS"
+ },
+ {
+  "step": "hana adds TUSDC and TBENJI trustlines",
+  "hash": "f9d35ad2be32c392347a7db9869559a599b2a64cf296f3c6faa94c2abed7e491",
+  "note": "",
+  "at": "2026-12-27T21:56:16.756Z",
+  "status": "SUCCESS"
+ },
+ {
+  "step": "issuer approves Hana, 12,000 TBENJI",
+  "hash": "4c4577f4876b3a9a048d5a3f98930a2c9838836b57c619b0d36274d3c472c4f0",
+  "note": "",
+  "at": "2026-12-27T21:56:21.854Z",
+  "status": "SUCCESS"
+ },
+ {
+  "step": "hana: 12,000 TBENJI collateral, borrows 8,000 TUSDC (market 2)",
+  "hash": "6a4f202a2130c95ed9a1d30f926e10c6e3f38a2aa06e6b176cf3fbcfc425aeca",
+  "note": "",
+  "at": "2026-12-27T21:56:26.896Z",
+  "status": "SUCCESS"
+ },
+ {
+  "step": "StandbyVault v7.execute on cora: the loan no ordinary buyer could take, settled at +196",
+  "hash": "077f22581b41f3db00b408983493d27de8babd3745356751211450a5a19d16d2",
+  "note": "",
+  "at": "2026-12-27T21:58:12.247Z",
+  "status": "SUCCESS"
+ },
+ {
+  "step": "Northwind commits 5,920.03 TUSDC at 1.50% (v7)",
+  "hash": "796d0e947e5dd6fc36aa2f1c8e66d2955948a19cb28d677ac75b28ac53e4d7a9",
+  "note": "",
+  "at": "2026-12-27T21:58:21.668Z",
+  "status": "SUCCESS"
+ },
+ {
+  "step": "Meridian commits 2,080.01 TUSDC at 3.00% (v7)",
+  "hash": "8d2c46aba1cfdcab411b046713b26683431f971c4638735b7ccf20ba779df754",
+  "note": "",
+  "at": "2026-12-27T21:58:27.344Z",
+  "status": "SUCCESS"
  }
 ]

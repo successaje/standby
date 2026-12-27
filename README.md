@@ -65,6 +65,8 @@ After ledger +200 a Blend auction writes off part of the debt, and lenders carry
 | Returned to the borrower | 2,300 TBENJI | 408 TBENJI |
 | Receipt | [`1623e262…`](https://stellar.expert/explorer/testnet/tx/1623e26258bee8dc096f16078bc47c8f3c4c4a3a701952972612d55f4e58f001) | [`34f5a80f…`](https://stellar.expert/explorer/testnet/tx/34f5a80f5e86fddbbf72b7304221afb4ea22a4fb821f756e71a765366069fda6) |
 
+Elio's loan was later cleared the same way at +338, when Blend had already written off 5,520 of 8,000: [all of it came back](https://stellar.expert/explorer/testnet/tx/781aa949656760e2caab1516a31092a60c42b9e72d1caf6ba7ff82557286c65e), and the borrower still received 408 TBENJI.
+
 The recovered money goes in through Blend's own `gulp`, which credits the pool's backstop. That is the layer that absorbs bad debt before lenders do; Blend has no call that pays suppliers directly.
 
 **Fees go only to capital that can settle.** We froze Northwind for 27 ledgers with the standby fee running. It earned 0.0000 TUSDC. Meridian, still approved, earned all of it: 0.0260.

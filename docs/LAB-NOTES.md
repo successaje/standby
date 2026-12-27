@@ -239,6 +239,7 @@ Testnet:
 - Elio: unapproved buyer rejected at +198, [`a217771f…`](https://stellar.expert/explorer/testnet/tx/a217771f65121bdc1d2564afc3413654130b4d43a7a7873afd3642ba7653ef54).
 - Femi: settled at +197, [`f5f69e2c…`](https://stellar.expert/explorer/testnet/tx/f5f69e2c08517035449c1b251da1ac42d13124f70492ebc814955d3d48e6278d). Northwind 5,920 at 1.50%, Meridian 2,080 at 3.00%. 256.48 TBENJI back.
 - Gala: held until +232 on purpose, [`34f5a80f…`](https://stellar.expert/explorer/testnet/tx/34f5a80f5e86fddbbf72b7304221afb4ea22a4fb821f756e71a765366069fda6). Bid 6,720.01, written off 1,279.99, repaid to the pool 1,280.00 TUSDC and 0.00 TBENJI, 407.95 TBENJI back. The pool's backstop credit rose by 1,280.00.
+- Leftover loans: Elio's was cleared at +338, with 5,520 already written off. The vault filled the 2,480 bid, sold more collateral for 5,520.01 TUSDC, paid that to the pool and returned 407.95 TBENJI. Tx 781aa949….
 
 Practice markets (`standby-sandbox`):
 

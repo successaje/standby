@@ -81,7 +81,7 @@ async function state() {
   const borrowers = [];
   const runs = demoDb().runs.filter((r) => r.pool === ids.pool); // older runs used the first market
   const demoAddr = Object.fromEntries(runs.filter((r) => r.status !== 'failed').slice(-4).map((r) => [r.name.toLowerCase(), r.address]));
-  const who2addr = { ...Object.fromEntries(['cora', 'elio', 'femi', 'gala'].filter((w) => acct[w]).map((w) => [w, acct[w]])), ...demoAddr };
+  const who2addr = { ...Object.fromEntries(['hana', 'cora', 'elio', 'femi', 'gala'].filter((w) => acct[w]).map((w) => [w, acct[w]])), ...demoAddr };
   const rows = await Promise.all(Object.keys(who2addr).map(async (who) => {
     const addr = who2addr[who];
     const [pos, auction] = await Promise.all([read('pool', ids.pool, 'get_positions', { address: addr }), read('pool', ids.pool, 'get_auction', { auction_type: 0, user: addr })]);
