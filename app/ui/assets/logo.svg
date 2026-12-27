@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <!-- Standby mark: an ink ring holding the standby light -->
-  <circle cx="32" cy="32" r="27" stroke="#16150F" stroke-width="3.5"/>
-  <circle cx="32" cy="32" r="9" fill="#1E7A4C"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -13 56 56"><!-- Standby mark: two slabs, one stepping in behind the other --><path fill="#0C2B1F" d="M9.6 1H33l-6.8 13H2.8ZM21.8 16h23.4l-6.8 13H15Z"/></svg>

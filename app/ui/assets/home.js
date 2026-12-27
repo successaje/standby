@@ -71,6 +71,15 @@ scene('gl-close', STAIR, (s, now, still) => {
   return !still;
 }, { deep: true });
 
+/* coverage page: one block per provider, at its real cumulative capital */
+scene('gl-ov', [], (s, now, still) => {
+  const g = s.g; if (typeof S === 'undefined' || !S?.v2) return; const d = depth(S), out = S.coverage.outstanding, max = Math.max(d.total, out) || 1, n = Math.min(8, d.steps.length);
+  d.steps.slice(0, n).forEach((q, i) => { const w = Math.min(1.7, 4.6 / n), h = 2.4 * q.to / max;
+    g.blocks[i] = Object.assign(g.blocks[i] || { grow: 0, glow: 0 }, { x: (i - (n - 1) / 2) * w * .72, z: -i * .46 + n * .2, w, d: .42, h, tint: [.45, .95, .7, .3][i % 4], alpha: d.paused ? .45 : 1 }); });
+  g.blocks.length = n; g.cam.yaw = .56; frame(g, .8, .5, .86); const k = still ? 1 : .05; g.blocks.forEach((b) => (b.grow = mixn(b.grow, 1, k)));
+  g.line = out / max * 2.4; g.lineOn = mixn(g.lineOn, out ? 1 : 0, k);
+});
+
 let last = 0, slow = 0;
 function glassLoop(now) {
   requestAnimationFrame(glassLoop);
@@ -79,7 +88,7 @@ function glassLoop(now) {
   const dt = now - last; last = now;
   for (const s of scenes) {
     if (!s.on || (still && !s.dirty)) continue;
-    s.dirty = false; s.tick(s, now, still); s.g.draw(now, s.deep ? skin.deep : skin.bg, s.deep ? 1 : skin.dark);
+    s.dirty = false; try { s.tick(s, now, still); } catch (e) { s.on = false; console.warn('glass scene stopped:', e.message); continue; } s.g.draw(now, s.deep ? skin.deep : skin.bg, s.deep ? 1 : skin.dark);
     // weaker machines: fewer pixels before fewer frames
     if (dt > 34 && dt < 250) { if (++slow > 24 && s.g.q > .5) { scenes.forEach((x) => (x.g.q = Math.max(.5, x.g.q - .25))); slow = 0; } } else if (slow > 0) slow--;
   }

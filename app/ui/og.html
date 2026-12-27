@@ -1,55 +1,18 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Standby · social preview source</title>
+<html lang="en"><head><meta charset="utf-8"><title>Standby · social preview source</title>
 <!-- Source for assets/brand/standby-og.png (1200×630). Rendered with headless Chrome; see docs/BRAND.md. -->
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&family=Inter:wght@400;500&family=JetBrains+Mono:wght@500&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&family=Hanken+Grotesk:wght@400;500;600&display=block" rel="stylesheet">
 <style>
-  * { box-sizing: border-box; margin: 0; }
-  html, body { width: 1200px; height: 630px; overflow: hidden; background: #F5F2EA; color: #16150F; font-family: Inter, sans-serif; }
-  .frame { position: absolute; inset: 28px; border: 1px solid #D3CCB9; }
-  .top { position: absolute; left: 64px; top: 58px; display: flex; align-items: center; gap: 14px; font: 500 30px 'Newsreader', serif; }
-  .mark { width: 40px; height: 40px; border: 2.5px solid #16150F; border-radius: 50%; display: grid; place-items: center; }
-  .mark i { width: 13px; height: 13px; border-radius: 50%; background: #1E7A4C; }
-  .tag { position: absolute; right: 64px; top: 66px; font: 500 15px 'JetBrains Mono', monospace; color: #45423A; display: flex; gap: 10px; align-items: center; }
-  .tag i { width: 9px; height: 9px; border-radius: 50%; background: #1E7A4C; }
-  h1 { position: absolute; left: 64px; top: 150px; width: 560px; font: 500 70px/1.02 'Newsreader', serif; letter-spacing: -.025em; }
-  h1 em { color: #1E7A4C; }
-  .sub { position: absolute; left: 64px; bottom: 70px; width: 520px; font-size: 21px; line-height: 1.45; color: #45423A; }
-  .cert { position: absolute; right: 64px; top: 140px; width: 450px; background: #FBF9F4; border: 1px solid #B9B19B; box-shadow: 0 24px 50px -28px rgba(40,34,18,.35); }
-  .cert::before { content: ''; position: absolute; inset: 5px; border: 1px solid #E1DBCC; }
-  .ch { padding: 18px 24px 12px; border-bottom: 1px solid #E1DBCC; font: 500 12px 'JetBrains Mono', monospace; letter-spacing: .08em; color: #45423A; display: flex; gap: 10px; align-items: center; }
-  .ch i { width: 9px; height: 9px; border-radius: 50%; background: #1E7A4C; }
-  .cb { padding: 18px 24px 22px; }
-  .lbl { font-size: 14px; color: #7C786C; }
-  .big { font: 500 72px/1 'Newsreader', serif; letter-spacing: -.02em; margin: 6px 0 4px; }
-  .big small { font: 500 17px 'JetBrains Mono', monospace; color: #7C786C; margin-left: 8px; letter-spacing: 0; }
-  .w { font-size: 16px; color: #45423A; }
-  svg { display: block; margin-top: 16px; }
-</style>
-</head>
-<body>
-  <div class="frame"></div>
-  <div class="top"><span class="mark"><i></i></span>Standby</div>
-  <div class="tag"><i></i>LIVE ON STELLAR TESTNET</div>
-  <h1>A guaranteed exit for tokenized fund <em>collateral.</em></h1>
-  <p class="sub">Issuer-approved capital that buys restricted fund tokens out of Blend liquidations, at a quoted discount, in one transaction.</p>
-  <div class="cert">
-    <div class="ch"><i></i>EXIT GUARANTEE · TBENJI → TUSDC</div>
-    <div class="cb">
-      <div class="lbl">Guaranteed exit, testnet snapshot</div>
-      <div class="big">5,351<small>TUSDC</small></div>
-      <div class="w">within <b>3.00%</b> of NAV · 1.03× the debt</div>
-      <svg width="402" height="120" viewBox="0 0 402 120">
-        <line x1="0" x2="402" y1="112" y2="112" stroke="#E1DBCC"/>
-        <line x1="0" x2="402" y1="22" y2="22" stroke="#B13A2C" stroke-dasharray="3 4"/>
-        <path d="M0,112 H150 V105 H300 V18 H402 V112 Z" fill="rgba(30,122,76,.1)"/>
-        <path d="M0,112 H150 V105 H300 V18 H402" fill="none" stroke="#16150F" stroke-width="2"/>
-        <circle cx="150" cy="105" r="4" fill="#FBF9F4" stroke="#16150F" stroke-width="1.6"/>
-        <circle cx="300" cy="18" r="4" fill="#FBF9F4" stroke="#16150F" stroke-width="1.6"/>
-      </svg>
-    </div>
-  </div>
-</body>
-</html>
+  * { box-sizing: border-box; margin: 0; } html, body { width: 1200px; height: 630px; overflow: hidden; background: #F8F4EC; color: #0C2219; font-family: 'Hanken Grotesk', sans-serif; }
+  canvas { position: absolute; inset: 0; width: 1200px; height: 630px; }
+  .top { position: absolute; left: 64px; top: 52px; display: flex; align-items: center; gap: 16px; font: 500 42px/1 Newsreader, serif; letter-spacing: -.035em; } .top svg { width: 58px; height: 36px; margin-top: 6px; }
+  h1 { position: absolute; left: 60px; top: 160px; font: 500 100px/.98 Newsreader, serif; letter-spacing: -.045em; }
+  p { position: absolute; left: 64px; top: 392px; width: 400px; font-size: 23px; line-height: 1.42; color: #46524A; }
+  small { position: absolute; left: 64px; bottom: 48px; font: 600 14px 'Hanken Grotesk'; letter-spacing: .16em; color: #7A6748; }
+</style></head><body><canvas id="c"></canvas>
+<div class="top"><svg viewBox="0 0 48 30"><path fill="#0C2B1F" d="M9.6 1H33l-6.8 13H2.8ZM21.8 16h23.4l-6.8 13H15Z"/></svg>standby.</div>
+<h1>Capital ready.<br>When it matters.</h1><p>Issuer-approved capital that buys restricted fund collateral out of liquidation.</p><small>LIVE ON STELLAR TESTNET</small>
+<script src="assets/glass.js"></script><script>
+  const g = new Glass(document.getElementById('c'), STAIR.map((b) => ({ ...b, grow: 1 })), { yaw: .56, pitch: .045, dist: 7.6, target: [.05, 1.1, 0], fov: .45, shift: [.92, -.14] });
+  g.line = STAIR_TOP * .533; g.lineOn = 1; g.gl.getContextAttributes(); g.draw(performance.now(), [.973, .957, .925], 0); requestAnimationFrame(function f(t) { g.draw(t, [.973, .957, .925], 0); requestAnimationFrame(f); });
+</script></body></html>
