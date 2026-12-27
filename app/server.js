@@ -31,11 +31,28 @@ const ERRORS = { 1: 'TooEarly', 2: 'NoCapacity', 3: 'BadAmount', 4: 'BadDiscount
 const TXLOG = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'txlog.json')));
 const spec = Object.fromEntries(Object.entries(WASMS).map(([k, p]) => [k, contract.Spec.fromWasm(fs.readFileSync(p))]));
 spec.vault2 = spec.vault7;
+// The public testnet RPC is shared and sometimes answers "preflight queue full": ask less at once, and ask again.
+let inFlight = 0; const waiting = [];
+async function simulate(tx) {
+  if (inFlight >= 16) await new Promise((r) => waiting.push(r)); else inFlight++;
+  try {
+    for (let i = 1; ; i++) {
+      let sim, err;
+      try { sim = await server.simulateTransaction(tx); err = rpc.Api.isSimulationError(sim) ? sim.error : null; } catch (e) { err = e.message || String(e); if (i >= 4) throw e; }
+      if (sim && !/queue full/i.test(err || '')) return sim;
+      if (i >= 4) throw new Error(err);
+      await new Promise((r) => setTimeout(r, 350 * i));
+    }
+  } finally { const next = waiting.shift(); if (next) next(); else inFlight--; }
+}
+// One round trip per read: simulations only need some existing source account, so it isn't fetched again each time.
 const read = async (specName, contractId, method, args) => {
-  const c = new contract.Client(spec[specName], { contractId, rpcUrl: RPC, networkPassphrase: PASS, publicKey: C().accounts.admin });
-  const tx = await c[method](args);
-  if (rpc.Api.isSimulationError(tx.simulation)) return null;
-  return tx.result;
+  const sp = spec[specName];
+  const tx = new S.TransactionBuilder(await readSource(), { fee: '100', networkPassphrase: PASS })
+    .addOperation(new S.Contract(contractId).call(method, ...sp.funcArgsToScVals(method, args || {}))).setTimeout(60).build();
+  const sim = await simulate(tx);
+  if (rpc.Api.isSimulationError(sim)) return null;
+  return sp.funcResToNative(method, sim.result.retval);
 };
 const json = (f, none) => { const p = path.join(__dirname, f); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p)) : none; };
 const num = (v, d = 7) => Number(v) / 10 ** d;
@@ -192,15 +209,19 @@ const hz = (p) => fetch(HORIZON + p).then((r) => (r.ok ? r.json() : null)).catch
 // so fetch it once every few minutes instead of on every check (the public RPC rate-limits).
 let readSrc = null, readSrcAt = 0;
 async function readSource() {
-  if (!readSrc || Date.now() - readSrcAt > 5 * 60_000) { readSrc = await server.getAccount(C().accounts.admin); readSrcAt = Date.now(); }
-  return new S.Account(readSrc.accountId(), readSrc.sequenceNumber());
+  if (!readSrc || Date.now() - readSrcAt > 5 * 60_000) {
+    readSrcAt = Date.now();
+    readSrc = server.getAccount(C().accounts.admin).catch((e) => { readSrc = null; throw e; });
+  }
+  const a = await readSrc;
+  return new S.Account(a.accountId(), a.sequenceNumber());
 }
 async function sacAuthorized(sac, id) {
   try {
     const src = await readSource();
     const tx = new S.TransactionBuilder(src, { fee: '100', networkPassphrase: PASS })
       .addOperation(new S.Contract(sac).call('authorized', S.nativeToScVal(id, { type: 'address' }))).setTimeout(30).build();
-    const sim = await server.simulateTransaction(tx);
+    const sim = await simulate(tx);
     if (!sim.result) console.error('sacAuthorized: no result', id.slice(0, 6), String(sim.error || '').slice(0, 160));
     return sim.result ? S.scValToNative(sim.result.retval) : null;
   } catch (e) { console.error('sacAuthorized threw', id.slice(0, 6), e.message); return null; }
@@ -599,7 +620,8 @@ async function stateBody() {
   const age = Date.now() - cache.at;
   if (cache.body && age < (READ_ONLY ? 10_000 : 4000)) return cache.body;
   if (READ_ONLY && !process.env.VERCEL && cache.body && age < 120_000) { refreshState().catch((e) => console.error('refresh failed:', e.message)); return cache.body; }
-  return refreshState();
+  // If testnet doesn't answer, the last good copy is better than an error. It carries its own time and ledger.
+  return refreshState().catch((e) => { if (!cache.body) throw e; console.error('refresh failed:', e.message); return cache.body; });
 }
 let issuerReading = null;
 const issuerBody = () => (issuerReading ||= issuer().finally(() => { issuerReading = null; }));

@@ -33,15 +33,25 @@ const plainError = (e) => {
   if (/Failed to fetch|NetworkError|Load failed/i.test(s)) return 'Testnet did not answer. Try again.';
   return s.split('\n')[0].slice(0, 180);
 };
+// The public testnet RPC is shared and sometimes too busy to simulate. That is safe to ask again: nothing has been sent yet.
+async function prepare(client, method, args) {
+  for (let i = 1; ; i++) {
+    let tx, err;
+    try { tx = await client[method](args); err = tx.simulation?.error; } catch (e) { err = e.message || String(e); if (i >= 5 || !/queue full|fetch|network|load failed|50\d/i.test(err)) throw e; }
+    if (tx && !/queue full/i.test(err || '')) return tx;
+    if (i >= 5) throw new Error('Testnet is busy right now. Try again in a moment.');
+    await new Promise((r) => setTimeout(r, 600 * i));
+  }
+}
 async function run(client, method, args) {
   const { K } = await kit();
-  const tx = await client[method](args);
+  const tx = await prepare(client, method, args);
   if (K.rpc.Api.isSimulationError(tx.simulation)) throw new Error(tx.simulation.error);
   const sent = await tx.signAndSend();
   if (sent.getTransactionResponse?.status !== 'SUCCESS') throw new Error('The transaction failed on testnet. Try again.');
   return { hash: sent.sendTransactionResponse.hash, result: sent.result };
 }
-const peek = async (client, method, args) => { const { K } = await kit(); const tx = await client[method](args); return K.rpc.Api.isSimulationError(tx.simulation) ? null : tx.result; };
+const peek = async (client, method, args) => { const { K } = await kit(); const tx = await prepare(client, method, args); return K.rpc.Api.isSimulationError(tx.simulation) ? null : tx.result; };
 const mkt = () => ({ pool: P.pool, collateral: IDS.pfund });
 const session = async () => { const k = await kit(); return peek(k.box, 'session', { visitor: k.me }); };
 
@@ -72,7 +82,7 @@ const ACTIONS = {
   async refuse() {
     say('Asking the vault to take your capital');
     const k = await kit();
-    const tx = await k.vault.commit({ provider: k.me, ...mkt(), amount: u7(P.form.amount), discount_bps: P.form.bps });
+    const tx = await prepare(k.vault, 'commit', { provider: k.me, ...mkt(), amount: u7(P.form.amount), discount_bps: P.form.bps });
     const m = /Error\(Contract, #(\d+)\)/.exec(tx.simulation?.error || '');
     if (m?.[1] !== '14') throw new Error(tx.simulation?.error || 'The vault did not refuse. Reload the page and try again.');
     done(2);
