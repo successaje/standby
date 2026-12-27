@@ -757,7 +757,7 @@ document.addEventListener('click', async (e) => {
 const APP = { overview: renderOverview, auctions: renderAuctions, providers: renderProviders, positions: renderPositions, issuer: renderIssuer, proof: renderProof, practice: renderPractice };
 const SITE = { home: renderHome, docs: renderDocs, brand: () => {} };
 const LEGACY = { auctions: 'app/auctions', console: 'app/providers', positions: 'app/positions', proof: 'app/proof' };
-function render() { if (!S && page !== 'practice') return; (APP[page] || SITE[page])?.(S); }
+function render() { if (!S && page !== 'practice') return; (APP[page] || SITE[page])?.(S); scenes.forEach((x) => (x.dirty = true)); }
 function go() {
   let h = location.hash.replace(/^#\/?/, '');
   if (LEGACY[h]) { location.replace('#/' + LEGACY[h]); return; }

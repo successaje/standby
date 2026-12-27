@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/styles.css?v=46">
-<link rel="stylesheet" href="/assets/site.css?v=7">
+<link rel="stylesheet" href="/assets/site.css?v=12">
 </head>
 <body class="site">
 
@@ -465,7 +465,7 @@ cd app && npm install && node server.js   <span class="c"># → http://localhost
 <!-- ============================== APP ============================== -->
 <section class="view" id="v-overview">
   <div class="wrap">
-    <div class="page-head ov-head"><div><h1>Liquidation coverage</h1><p>Each block is a provider's capital, stacked cheapest first. The gold line is the debt it has to cover.</p></div><canvas id="gl-ov" aria-hidden="true"></canvas></div>
+    <div class="page-head ov-head"><div><h1>Liquidation coverage</h1><p>Each step adds one provider's capital, cheapest first. The gold line is the debt to cover.</p></div><canvas id="gl-ov" aria-hidden="true"></canvas></div>
     <div id="ov-freeze"></div>
     <div class="kpis" id="ov-kpis"></div>
     <div class="ov-main">
@@ -647,10 +647,10 @@ cd app && npm install && node server.js   <span class="c"># → http://localhost
 </nav>
 <div class="toasts" id="toasts"></div>
 <script src="/vendor/freighter-api.js"></script>
-<script src="/assets/glass.js?v=4"></script>
-<script src="/assets/home.js?v=5"></script>
+<script src="/assets/glass.js?v=5"></script>
+<script src="/assets/home.js?v=8"></script>
 <script src="/assets/desk.js?v=4"></script>
 <script src="/assets/practice.js?v=4"></script>
-<script src="/assets/app.js?v=46"></script>
+<script src="/assets/app.js?v=47"></script>
 </body>
 </html>

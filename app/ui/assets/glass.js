@@ -78,8 +78,15 @@ class Glass {
   constructor(canvas, blocks, cam) {
     this.c = canvas; this.blocks = blocks.map((b) => ({ glow: 0, alpha: 1, grow: 0, ...b })); this.cam = { fov: .34, shift: [0, 0], ...cam };
     this.line = 0; this.lineOn = 0; this.t0 = performance.now(); this.px = this.py = 0; this.mx = this.my = 0;
-    const gl = this.gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+    this.q = 1;
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ok = false; canvas.classList.remove('lit'); });
+    canvas.addEventListener('webglcontextrestored', () => this.init());
+  }
+  /** Called when the scene first comes into view: browsers allow only a few graphics contexts at once. */
+  init() {
+    const canvas = this.c, gl = this.gl = canvas.getContext('webgl', { antialias: false, alpha: true, powerPreference: 'low-power' });
     if (!gl) { canvas.classList.add('no-gl'); return; }
+    if (gl.isContextLost()) return;
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
     const p = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, GLASS_FRAG));
@@ -87,7 +94,7 @@ class Glass {
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'p'); gl.vertexAttribPointer(gl.getAttribLocation(p, 'p'), 2, gl.FLOAT, false, 0, 0);
     this.u = {}; for (const n of ['uRes', 'uEye', 'uTar', 'uFov', 'uLine', 'uLineOn', 'uDark', 'uTime', 'uShift', 'uBox', 'uDim', 'uBg']) this.u[n] = gl.getUniformLocation(p, n);
-    this.ok = true; this.q = 1;
+    this.ok = true;
   }
   size() {
     const r = this.c.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2) * this.q, w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
@@ -115,7 +122,7 @@ class Glass {
     gl.uniform2f(u.uRes, this.c.width, this.c.height); gl.uniform3fv(u.uEye, e); gl.uniform3fv(u.uTar, this.cam.target); gl.uniform1f(u.uFov, this.cam.fov); gl.uniform2fv(u.uShift, this.cam.shift);
     gl.uniform1f(u.uLine, this.line); gl.uniform1f(u.uLineOn, this.lineOn); gl.uniform1f(u.uDark, dark); gl.uniform1f(u.uTime, (now - this.t0) / 1000);
     gl.uniform4fv(u.uBox, box); gl.uniform4fv(u.uDim, dim); gl.uniform3fv(u.uBg, bg);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); this.c.classList.add('lit');
   }
 }
 /* Nine blocks, low to high and stepping back, overlapping in view but never in space. */

@@ -18,10 +18,10 @@ const CAM = () => ({ yaw: .56, pitch: .045, dist: 7.6, target: [.05, 1.1, 0] });
 const scenes = [];
 function scene(id, blocks, tick, opt = {}) {
   const c = document.getElementById(id); if (!c) return;
-  let g; try { g = new Glass(c, blocks, CAM()); } catch (e) { console.warn('glass', e.message); c.classList.add('no-gl'); return; }
-  if (!g.ok) return;
+  const g = new Glass(c, blocks, CAM()); let tried = false;
   const s = { g, tick, on: false, dirty: true, born: 0, deep: opt.deep };
-  new IntersectionObserver(([e]) => { s.on = e.isIntersecting; if (s.on && !s.born) s.born = performance.now(); s.dirty = true; }).observe(c);
+  new IntersectionObserver(([e]) => { s.on = e.isIntersecting; s.dirty = true;
+    if (s.on && !tried) { tried = true; try { g.init(); } catch (err) { console.warn('glass', err.message); c.classList.add('no-gl'); } s.born = performance.now(); } }).observe(c);
   new ResizeObserver(() => (s.dirty = true)).observe(c);
   scenes.push(s);
 }
@@ -47,7 +47,7 @@ function pinLabels(g, narrow, t) {
     el.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) translate(-100%,-50%)`;
     document.getElementById(`hx-l${n}`).setAttribute('d', `M${tx + 10} ${ty}L${x} ${y}`); const d = document.getElementById(`hx-d${n}`); d.setAttribute('cx', x); d.setAttribute('cy', y); };
   const h = g.c.clientHeight, b = g.blocks[7]; put(1, [b.x - .42, b.h * b.grow - .12, b.z + b.d / 2], -h * .13, -h * .07);
-  const k = g.blocks.find((q) => q.h * q.grow > g.line + .02) || g.blocks[8]; put(2, [k.x - k.w / 2 + .1, g.line, k.z + k.d / 2], -h * .12, -h * .13);
+  const k = g.blocks.find((q) => q.h * q.grow > g.line + .02) || g.blocks[8]; put(2, [k.x - k.w / 2 + .1, g.line, k.z + k.d / 2], -h * .07, -h * .14);
 }
 
 /* mechanism: commit, match, settle */
@@ -87,7 +87,7 @@ function glassLoop(now) {
   const still = calm.matches; if (!still && now - last < 15) return;
   const dt = now - last; last = now;
   for (const s of scenes) {
-    if (!s.on || (still && !s.dirty)) continue;
+    if (!s.on || !s.g.ok || (still && !s.dirty)) continue;
     s.dirty = false; try { s.tick(s, now, still); } catch (e) { s.on = false; console.warn('glass scene stopped:', e.message); continue; } s.g.draw(now, s.deep ? skin.deep : skin.bg, s.deep ? 1 : skin.dark);
     // weaker machines: fewer pixels before fewer frames
     if (dt > 34 && dt < 250) { if (++slow > 24 && s.g.q > .5) { scenes.forEach((x) => (x.g.q = Math.max(.5, x.g.q - .25))); slow = 0; } } else if (slow > 0) slow--;

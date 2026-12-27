@@ -14,5 +14,5 @@
 <h1>Capital ready.<br>When it matters.</h1><p>Issuer-approved capital that buys restricted fund collateral out of liquidation.</p><small>LIVE ON STELLAR TESTNET</small>
 <script src="assets/glass.js"></script><script>
   const g = new Glass(document.getElementById('c'), STAIR.map((b) => ({ ...b, grow: 1 })), { yaw: .56, pitch: .045, dist: 7.6, target: [.05, 1.1, 0], fov: .45, shift: [.92, -.14] });
-  g.line = STAIR_TOP * .533; g.lineOn = 1; g.gl.getContextAttributes(); g.draw(performance.now(), [.973, .957, .925], 0); requestAnimationFrame(function f(t) { g.draw(t, [.973, .957, .925], 0); requestAnimationFrame(f); });
+  g.init(); g.line = STAIR_TOP * .533; g.lineOn = 1; g.draw(performance.now(), [.973, .957, .925], 0); requestAnimationFrame(function f(t) { g.draw(t, [.973, .957, .925], 0); requestAnimationFrame(f); });
 </script></body></html>
