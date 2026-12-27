@@ -19,23 +19,25 @@ const server = new rpc.Server(RPC);
 // wasm paths in wasms.json are relative to this folder
 const WASMS = Object.fromEntries(Object.entries(require('./wasms.json')).map(([k, p]) => [k, require('path').resolve(__dirname, p)]));
 // The app runs on the newest vault. 'vault2' is the app-wide name for it; the older v2 stays listed as history.
-const C = () => { const c = JSON.parse(fs.readFileSync(path.join(__dirname, 'contracts.json'))); c.vaultV2 = c.vault2; c.vaultV3 = c.vault3; c.vaultV4 = c.vault4; c.vault2 = c.vault5 || c.vault4 || c.vault3 || c.vault2; return c; };
+const C = () => { const c = JSON.parse(fs.readFileSync(path.join(__dirname, 'contracts.json'))); c.vaultV2 = c.vault2; c.vaultV3 = c.vault3; c.vaultV4 = c.vault4; c.vaultV5 = c.vault5; c.vault2 = c.vault6; return c; };
+const market = (ids) => ({ pool: ids.pool, collateral: ids.tbenji }); // vault v6 binds capital to one pool and collateral
 const KEYS = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'state.json'))).keys;
-const PROVIDERS = { meridian: 'provider', northwind: 'northwind' }; // UI name -> state.json key name
+const PROVIDERS = { northwind: 'northwind', meridian: 'provider', atlas: 'atlas' }; // UI name -> state.json key name
 const appendLog = (step, hash, note = '', addr) => {
   const log = TXLOG(); log.push({ step, hash, note, at: new Date().toISOString(), ...(addr ? { addr } : {}) });
   fs.writeFileSync(path.join(__dirname, 'txlog.json'), JSON.stringify(log, null, 1));
 };
-const ERRORS = { 10: 'MarketPaused', 1: 'TooEarly', 2: 'NoCapacity', 3: 'BadAmount', 4: 'BadDiscount', 5: 'NoticeNotOver', 6: 'NothingPending', 7: 'NotProvider', 8: 'NoPrice', 9: 'NothingOwed' };
+const ERRORS = { 1: 'TooEarly', 2: 'NoCapacity', 3: 'BadAmount', 4: 'BadDiscount', 5: 'NoticeNotOver', 6: 'NothingPending', 7: 'NotProvider', 8: 'NoPrice', 9: 'NothingOwed', 10: 'MarketPaused', 11: 'StalePrice', 12: 'QuoteNotMet', 13: 'UnknownPool', 14: 'NotApproved', 15: 'MarketFull', 16: 'UnsupportedAuction', 17: 'NoAuction', 18: 'BadConfig' };
 const TXLOG = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'txlog.json')));
 const spec = Object.fromEntries(Object.entries(WASMS).map(([k, p]) => [k, contract.Spec.fromWasm(fs.readFileSync(p))]));
-spec.vault2 = spec.vault5 || spec.vault4 || spec.vault3 || spec.vault2;
+spec.vault2 = spec.vault6;
 const read = async (specName, contractId, method, args) => {
   const c = new contract.Client(spec[specName], { contractId, rpcUrl: RPC, networkPassphrase: PASS, publicKey: C().accounts.admin });
   const tx = await c[method](args);
   if (rpc.Api.isSimulationError(tx.simulation)) return null;
   return tx.result;
 };
+const json = (f, none) => { const p = path.join(__dirname, f); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p)) : none; };
 const num = (v, d = 7) => Number(v) / 10 ** d;
 const SCALAR_12 = 1e12;
 const mget = (m, k) => (m == null ? undefined : typeof m.get === 'function' ? m.get(k) : (m.find?.(([kk]) => String(kk) === String(k)) || [])[1]);
@@ -60,9 +62,9 @@ async function state() {
   const iBenji = rBenji.config.index;
 
   const borrowers = [];
-  const runs = demoDb().runs;
+  const runs = demoDb().runs.filter((r) => r.pool === ids.pool); // older runs used the first market
   const demoAddr = Object.fromEntries(runs.filter((r) => r.status !== 'failed').slice(-4).map((r) => [r.name.toLowerCase(), r.address]));
-  const who2addr = { ...Object.fromEntries(['ivy', 'ivan', 'iris', 'iona', 'vulture'].filter((w) => acct[w]).map((w) => [w, acct[w]])), ...demoAddr };
+  const who2addr = { ...Object.fromEntries(['asha', 'bela'].filter((w) => acct[w]).map((w) => [w, acct[w]])), ...demoAddr };
   const rows = await Promise.all(Object.keys(who2addr).map(async (who) => {
     const addr = who2addr[who];
     const [pos, auction] = await Promise.all([read('pool', ids.pool, 'get_positions', { address: addr }), read('pool', ids.pool, 'get_auction', { auction_type: 0, user: addr })]);
@@ -75,32 +77,36 @@ async function state() {
       const bidBase = num(mget(auction.bid, ids.tusdc) ?? 0n) * dRate;
       const lotMod = elapsed > 200 ? 1 : Math.max(0, elapsed) * 0.005;
       const bidMod = elapsed <= 200 ? 1 : elapsed < 400 ? 1 - (elapsed - 200) * 0.005 : 0;
-      const wait = await read(ids.vault2 ? 'vault2' : 'vault', ids.vault2 || ids.vault, 'wait', { pool: ids.pool, user: addr });
-      a = { block: auction.block, elapsed, lotBase, bidBase, lotNow: lotBase * lotMod, bidNow: bidBase * bidMod, standbyWait: wait };
+      const c = await read('vault2', ids.vault2, 'check', { ...market(ids), user: addr });
+      a = { block: auction.block, elapsed, lotBase, bidBase, lotNow: lotBase * lotMod, bidNow: bidBase * bidMod, expired: elapsed >= 400,
+        check: c ? { code: c.code, reason: ERRORS[c.code] || null, settleAt: c.settle_at, debt: num(c.debt), capacity: num(c.capacity), providers: c.providers } : null };
     }
     const health = debt > 0 ? (coll * (nav ?? 0) * cf) / (debt / lf) : null;
     return { who, address: addr, demo: who in demoAddr, collateral: coll, debt, health, auction: a };
   }));
   borrowers.push(...rows);
 
-  const vaultUsdc = await read('comet', ids.tusdc, 'balance', { id: ids.vault });
-  const providerBenji = await read('comet', ids.tbenji, 'balance', { id: acct.provider });
-  const outstanding = borrowers.filter((b) => b.who !== 'vulture').reduce((s, b) => s + b.debt, 0);
+  // The unapproved liquidator from the first market: it repaid a loan and its collateral is stuck in that pool.
+  const vp = ids.market1 && await read('pool', ids.market1.pool, 'get_positions', { address: acct.vulture });
+  const stuck = vp ? { address: acct.vulture, collateral: num(mget(vp.collateral, iBenji) ?? 0n) } : null;
+  const outstanding = borrowers.reduce((s, b) => s + b.debt, 0);
 
   let v2 = null;
   if (ids.vault2) {
-    const [cov, list, notice, mkt] = await Promise.all([
-      read('vault2', ids.vault2, 'coverage', {}),
-      read('vault2', ids.vault2, 'providers', {}),
-      read('vault2', ids.vault2, 'notice', {}),
-      read('vault2', ids.vault2, 'market', { pool: ids.pool, collateral: ids.tbenji }),
+    const [cov, list, vcfg, mkt, fees] = await Promise.all([
+      read('vault2', ids.vault2, 'coverage', market(ids)),
+      read('vault2', ids.vault2, 'providers', market(ids)),
+      read('vault2', ids.vault2, 'config', {}),
+      read('vault2', ids.vault2, 'market', market(ids)),
+      read('vault2', ids.vault2, 'fee_stream', market(ids)),
     ]);
+    const notice = vcfg?.notice;
     const named = Object.entries(PROVIDERS).map(([name, key]) => [acct[key], name]).filter(([a]) => a);
     const byAddr = new Map(named);
     for (const a of list || []) if (!byAddr.has(a)) byAddr.set(a, null);
     const providers = (await Promise.all([...byAddr].map(async ([address, name]) => {
       const [c, auth, wallet, benji] = await Promise.all([
-        read('vault2', ids.vault2, 'get_commitment', { provider: address }),
+        read('vault2', ids.vault2, 'get_commitment', { provider: address, ...market(ids) }),
         sacAuthorized(ids.tbenji, address),
         read('comet', ids.tusdc, 'balance', { id: address }),
         read('comet', ids.tbenji, 'balance', { id: address }),
@@ -108,24 +114,24 @@ async function state() {
       return {
         name: name || `${address.slice(0, 4)}…${address.slice(-4)}`, demo: !!name, address, frozen: auth === false, wallet: num(wallet ?? 0n), tbenji: num(benji ?? 0n),
         commitment: c ? { amount: num(c.amount), discountBps: c.discount_bps, pending: num(c.pending), unlock: c.unlock,
-          available: num(c.amount - c.pending), filled: num(c.filled), seized: num(c.seized), fills: c.fills } : null,
+          available: num(c.amount - c.pending), filled: num(c.filled), seized: num(c.seized), fills: c.fills, fees: num(c.fees) } : null,
       };
     }))).filter(Boolean);
     const PAUSE = ['', 'The issuer froze the Standby vault on TBENJI', 'The issuer froze the Blend pool on TBENJI'];
-    v2 = { id: ids.vault2, notice,
-      market: mkt ? { paused: mkt.paused, reason: PAUSE[mkt.paused] || '', eligible: mkt.eligible, frozen: mkt.frozen, capacity: num(mkt.capacity) } : null, coverage: cov ? { committed: num(cov.committed), available: num(cov.available), underNotice: num(cov.under_notice), providers: cov.providers } : null, providers, listed: list?.length ?? 0 };
+    v2 = { id: ids.vault2, notice, maxPriceAge: vcfg ? Number(vcfg.max_price_age) : null, minCommit: vcfg ? num(vcfg.min_commit) : null,
+      fees: fees ? { perLedger: num(fees.rate), end: fees.end, live: fees.end > latest && fees.rate > 0n } : null,
+      market: mkt ? { paused: mkt.paused, reason: PAUSE[mkt.paused] || '', eligible: mkt.eligible, frozen: mkt.frozen, capacity: num(mkt.capacity), largest: num(mkt.largest) } : null, coverage: cov ? { committed: num(cov.committed), available: num(cov.available), underNotice: num(cov.under_notice), providers: cov.providers } : null, providers, listed: list?.length ?? 0 };
   }
 
   return {
     network: 'testnet', v2, latestLedger: latest, fetchedAt: new Date().toISOString(),
     demo: { current: publicRun(runs.slice().reverse().find((r) => r.status !== 'failed' || Date.now() - Date.parse(r.startedAt) < 10 * 60_000)), runs: runs.slice(-6).map(publicRun) },
-    ids: { pool: ids.pool, vault: ids.vault, vault2: ids.vault2, vaultV2: ids.vaultV2, vaultV3: ids.vaultV3, vaultV4: ids.vaultV4, oracle: ids.oracle, tbenji: ids.tbenji, tusdc: ids.tusdc, backstop: ids.backstop, factory: ids.factory, comet: ids.comet },
-    cases: fs.existsSync(path.join(__dirname, 'cases.json')) ? JSON.parse(fs.readFileSync(path.join(__dirname, 'cases.json'))) : [],
+    ids: { pool: ids.pool, vault: ids.vault, vault2: ids.vault2, vaultV2: ids.vaultV2, vaultV3: ids.vaultV3, vaultV4: ids.vaultV4, vaultV5: ids.vaultV5, pool1: ids.market1?.pool, oracle: ids.oracle, tbenji: ids.tbenji, tusdc: ids.tusdc, backstop: ids.backstop, factory: ids.factory, comet: ids.comet },
+    cases: json('cases.json', []), pair: json('pair.json', null), tests: json('tests.json', null),
     pool: { status: cfg.status, cFactor: cf, lFactor: lf, maxPositions: cfg.max_positions },
     nav, navTimestamp: navP ? Number(navP.timestamp) : null, usd: usdP ? num(usdP.price) : null,
-    coverage: { committed: v2?.coverage?.available ?? num(vaultUsdc ?? 0n), outstanding, ratio: outstanding > 0 ? (v2?.coverage?.available ?? num(vaultUsdc ?? 0n)) / outstanding : null,
-      bestDiscountBps: v2 ? Math.min(...v2.providers.filter((p) => p.commitment && p.commitment.available > 0).map((p) => p.commitment.discountBps)) : null, legacyVault: num(vaultUsdc ?? 0n) },
-    provider: { address: acct.provider, tbenji: num(providerBenji ?? 0n) },
+    coverage: { committed: v2?.market?.capacity ?? 0, outstanding, ratio: outstanding > 0 ? (v2?.market?.capacity ?? 0) / outstanding : null },
+    stuck,
     borrowers,
     txlog: await withStatus(TXLOG()),
   };
@@ -153,14 +159,17 @@ async function providerAction(name, action, body) {
   let tx, label;
   if (action === 'commit') {
     const bps = Number(body.discount_bps);
-    tx = await c.commit({ provider: kp.publicKey(), amount: amount(body.amount), discount_bps: bps });
+    tx = await c.commit({ provider: kp.publicKey(), ...market(ids), amount: amount(body.amount), discount_bps: bps });
     label = `${name} commits ${Number(body.amount).toLocaleString()} TUSDC at ${(bps / 100).toFixed(2)}%`;
   } else if (action === 'request_withdraw') {
-    tx = await c.request_withdraw({ provider: kp.publicKey(), amount: amount(body.amount) });
+    tx = await c.request_withdraw({ provider: kp.publicKey(), ...market(ids), amount: amount(body.amount) });
     label = `${name} gives notice on ${Number(body.amount).toLocaleString()} TUSDC`;
   } else if (action === 'withdraw') {
-    tx = await c.withdraw({ provider: kp.publicKey() });
+    tx = await c.withdraw({ provider: kp.publicKey(), ...market(ids) });
     label = `${name} withdraws capital after notice`;
+  } else if (action === 'claim_fees') {
+    tx = await c.claim_fees({ provider: kp.publicKey(), ...market(ids) });
+    label = `${name} claims standby fees`;
   } else throw new Error('unknown action');
   if (rpc.Api.isSimulationError(tx.simulation)) {
     const m = /Error\(Contract, #(\d+)\)/.exec(tx.simulation.error);
@@ -219,7 +228,7 @@ async function issuer() {
     return { address: r.account_id, name: name[r.account_id] || null, balance: Number(b.balance || 0), authorized: !!b.is_authorized };
   }).sort((x, y) => Number(y.authorized) - Number(x.authorized) || y.balance - x.balance);
   const contracts = [];
-  for (const [label, id] of [['Blend pool', ids.pool], ['Standby vault v5', ids.vault2], ['Standby vault v4', ids.vaultV4], ['Standby vault v3', ids.vaultV3], ['Standby vault v2', ids.vaultV2], ['Standby vault v1', ids.vault]]) {
+  for (const [label, id] of [['Blend pool', ids.pool], ['Standby vault v6', ids.vault2], ['Blend pool, market 1', ids.market1?.pool], ['Standby vault v5', ids.vaultV5], ['Standby vault v4', ids.vaultV4], ['Standby vault v3', ids.vaultV3], ['Standby vault v2', ids.vaultV2], ['Standby vault v1', ids.vault]]) {
     if (!id) continue;
     const [auth, bal] = await Promise.all([sacAuthorized(ids.tbenji, id), read('comet', ids.tbenji, 'balance', { id })]);
     contracts.push({ label, id, authorized: auth, balance: bal == null ? null : num(bal) });
@@ -251,7 +260,8 @@ const built = new Map(); // tx hash -> { address, label, at }
 const checkAddr = (a) => { if (!S.StrKey.isValidEd25519PublicKey(String(a || ''))) throw new Error('not a valid Stellar account address'); return a; };
 const vaultError = (sim) => {
   const m = /Error\(Contract, #(\d+)\)/.exec(sim.error);
-  if (m && m[1] === '10') return new Error('Not enough TUSDC in this wallet');
+  // Token errors carry the same code numbers as the vault's own, so tell them apart by the message.
+  if (/balance is not sufficient|resulting balance/i.test(sim.error)) return new Error('Not enough TUSDC in this wallet');
   return new Error(m ? `Rejected by the vault: ${ERRORS[m[1]] || '#' + m[1]}` : sim.error.split('\n')[0]);
 };
 
@@ -260,7 +270,7 @@ async function walletStatus(address) {
   const ids = C();
   const [acc, c, benji] = await Promise.all([
     hz(`/accounts/${address}`),
-    read('vault2', ids.vault2, 'get_commitment', { provider: address }),
+    read('vault2', ids.vault2, 'get_commitment', { provider: address, ...market(ids) }),
     read('comet', ids.tbenji, 'balance', { id: address }),
   ]);
   const { TUSDC, TBENJI } = assets();
@@ -277,7 +287,7 @@ async function walletStatus(address) {
     address, xlm, steps, ready: Object.values(steps).every(Boolean),
     tusdc: Number(u?.balance || 0), tbenji: benji == null ? Number(b?.balance || 0) : num(benji),
     commitment: c ? { amount: num(c.amount), discountBps: c.discount_bps, pending: num(c.pending), unlock: c.unlock,
-      available: num(c.amount - c.pending), filled: num(c.filled), seized: num(c.seized), fills: c.fills } : null,
+      available: num(c.amount - c.pending), filled: num(c.filled), seized: num(c.seized), fills: c.fills, fees: num(c.fees) } : null,
   };
 }
 
@@ -313,14 +323,17 @@ async function walletBuild(address, op, body = {}) {
     let tx;
     if (op === 'commit') {
       const bps = Number(body.discount_bps);
-      tx = await c.commit({ provider: address, amount: amount(body.amount), discount_bps: bps });
+      tx = await c.commit({ provider: address, ...market(ids), amount: amount(body.amount), discount_bps: bps });
       label = `Wallet ${shortA(address)} commits ${Number(body.amount).toLocaleString()} TUSDC at ${(bps / 100).toFixed(2)}%`;
     } else if (op === 'request_withdraw') {
-      tx = await c.request_withdraw({ provider: address, amount: amount(body.amount) });
+      tx = await c.request_withdraw({ provider: address, ...market(ids), amount: amount(body.amount) });
       label = `Wallet ${shortA(address)} gives notice on ${Number(body.amount).toLocaleString()} TUSDC`;
     } else if (op === 'withdraw') {
-      tx = await c.withdraw({ provider: address });
+      tx = await c.withdraw({ provider: address, ...market(ids) });
       label = `Wallet ${shortA(address)} withdraws capital after notice`;
+    } else if (op === 'claim_fees') {
+      tx = await c.claim_fees({ provider: address, ...market(ids) });
+      label = `Wallet ${shortA(address)} claims standby fees`;
     } else throw new Error('unknown action');
     if (rpc.Api.isSimulationError(tx.simulation)) throw vaultError(tx.simulation);
     if (tx.result instanceof contract.Err) throw new Error(`Rejected by the vault: ${ERRORS[tx.result.unwrapErr().code] || JSON.stringify(tx.result.unwrapErr())}`);
@@ -384,10 +397,10 @@ async function walletApprove(address) {
 
 let cache = { at: 0, body: null }, cacheGen = 0;
 
-// --- demo mode: one click opens a real liquidation, and a keeper fills it through vault v2 -------------
+// --- demo mode: one click opens a real liquidation, and a keeper settles it through vault v6 -------------
 // Each run makes a fresh TESTNET-ONLY borrower (key kept in demo.json, never served), resets NAV to 1.00,
 // borrows against TBENJI, marks NAV down to 0.85 and opens a Blend auction. The keeper calls
-// vault2.execute once vault2.wait() reaches 0; execute needs no provider signature.
+// `execute` once the vault's `check` says it is ready; execute needs no provider signature.
 const DEMO_FILE = path.join(__dirname, 'demo.json');
 const NAMES = ['Juno', 'Kai', 'Lena', 'Milo', 'Nova', 'Orin', 'Pia', 'Quinn', 'Rhea', 'Soren'];
 const RUNS_FILE = path.join(__dirname, 'runs.json'); // the same runs without their keys, for hosts that don't have demo.json
@@ -396,9 +409,9 @@ const demoSave = (db) => {
   fs.writeFileSync(DEMO_FILE, JSON.stringify(db, null, 1));
   fs.writeFileSync(RUNS_FILE, JSON.stringify({ runs: db.runs.map(publicRun) }, null, 1));
 };
-const DEMO_STEPS = ['Make sure standby capital covers it', 'Create a test borrower', 'Trustlines and issuer approval', 'Reset NAV to $1.00', 'Borrow 7,800 TUSDC against 10,000 TBENJI', 'Mark NAV down to $0.85', 'Open the Blend liquidation auction', 'Standby fills at +195'];
-const publicRun = (r) => r && { id: r.id, name: r.name, address: r.address, status: r.status, step: r.step, steps: r.steps, startedAt: r.startedAt,
-  auctionBlock: r.auctionBlock, percent: r.percent, fillHash: r.fillHash, filler: r.filler, fillLedger: r.fillLedger, split: r.split, paused: r.paused || 0, error: r.error };
+const DEMO_STEPS = ['Make sure standby capital covers it', 'Create a test borrower', 'Trustlines and issuer approval', 'Reset NAV to $1.00', 'Borrow 8,000 TUSDC against 10,000 TBENJI', 'Mark NAV down to $0.85', 'Open the Blend liquidation auction', 'Standby settles when the auction meets every quote'];
+const publicRun = (r) => r && { id: r.id, pool: r.pool, name: r.name, address: r.address, status: r.status, step: r.step, steps: r.steps, startedAt: r.startedAt,
+  auctionBlock: r.auctionBlock, percent: r.percent, fillHash: r.fillHash, filler: r.filler, fillLedger: r.fillLedger, split: r.split, held: r.held || null, error: r.error };
 function demoUpdate(id, patch) {
   const db = demoDb(), r = db.runs.find((x) => x.id === id); Object.assign(r, patch); demoSave(db); invalidate(); return r;
 }
@@ -436,7 +449,7 @@ async function demoStart() {
   if (live || demoBusy) throw new Error(`${live ? live.name + "'s" : 'A'} liquidation is already running`);
   const n = db.runs.length, base = NAMES[n % NAMES.length], name = n < NAMES.length ? base : `${base} ${Math.floor(n / NAMES.length) + 1}`;
   const kp = S.Keypair.random();
-  const run = { id: Date.now().toString(36), name, address: kp.publicKey(), secret: kp.secret(), status: 'setup', step: 0, startedAt: new Date().toISOString(),
+  const run = { id: Date.now().toString(36), pool: C().pool, name, address: kp.publicKey(), secret: kp.secret(), status: 'setup', step: 0, startedAt: new Date().toISOString(),
     steps: DEMO_STEPS.map((label, i) => ({ label, status: i === 0 ? 'run' : 'todo' })) };
   db.runs.push(run); demoSave(db); invalidate();
   demoBusy = true;
@@ -450,27 +463,25 @@ async function demoSetup(id, kp) {
   const ids = C(), acct = ids.accounts, keys = KEYS(), { TUSDC, TBENJI } = assets();
   const admin = S.Keypair.fromSecret(keys.admin), fund = S.Keypair.fromSecret(keys.fundIssuer);
   const me = kp.publicKey(), tag = `Demo · ${demoDb().runs.find((r) => r.id === id).name}`;
-  // Top-up: the worst-case bid is the whole 7,800 TUSDC debt, and the vault wants 10% headroom (~8,600).
-  // Fills split down the queue, so keep a small cheap tier (Northwind) and a deeper one (Meridian): every run
-  // then shows a split fill, each share at its own quote.
-  const TIERS = [['northwind', 'Northwind', 3_000, 150], ['provider', 'Meridian', 9_000, 300]];
+  // Refill the queue. Northwind alone can't cover an 8,000 loan, so a full liquidation splits, each share at its own quote.
+  const TIERS = [['northwind', 'Northwind', 6_000, 150], ['provider', 'Meridian', 9_000, 300]];
   const tops = [];
   let hTop = null;
   for (const [key, label, target, defBps] of TIERS) {
     const kpP = S.Keypair.fromSecret(keys[key]), a = kpP.publicKey();
-    const [cm, bal] = await Promise.all([read('vault2', ids.vault2, 'get_commitment', { provider: a }), read('comet', ids.tusdc, 'balance', { id: a })]);
+    const [cm, bal] = await Promise.all([read('vault2', ids.vault2, 'get_commitment', { provider: a, ...market(ids) }), read('comet', ids.tusdc, 'balance', { id: a })]);
     const avail = cm ? num(cm.amount - cm.pending) : 0, bps = cm ? cm.discount_bps : defBps;
     if (avail >= target - 1) continue;
-    const add = Math.ceil(target - avail);
+    const add = Math.max(100, Math.ceil(target - avail)); // the vault takes no commitment under 100
     if (num(bal ?? 0n) < add) {
       await sendOps([S.Keypair.fromSecret(keys.mintIssuer)], acct.mintIssuer, [S.Operation.payment({ destination: a, asset: TUSDC, amount: String(add) })],
         `${tag}: top-up mints ${add.toLocaleString()} test TUSDC to ${label}`, a);
     }
-    hTop = (await invoke('vault2', ids.vault2, kpP, 'commit', { provider: a, amount: BigInt(add) * BigInt(U7), discount_bps: bps },
+    hTop = (await invoke('vault2', ids.vault2, kpP, 'commit', { provider: a, ...market(ids), amount: BigInt(add) * BigInt(U7), discount_bps: bps },
       `${label.toLowerCase()} commits ${add.toLocaleString()} TUSDC at ${(bps / 100).toFixed(2)}% (demo top-up)`, a)).hash;
     tops.push(label);
   }
-  { const db = demoDb(), r = db.runs.find((x) => x.id === id); r.steps[0].label = tops.length ? `Top up ${tops.join(' and ')} (3,000 at 1.50% · 9,000 at 3.00%)` : 'Standby capital is enough (3,000 at 1.50% · 9,000 at 3.00%)'; demoSave(db); }
+  { const db = demoDb(), r = db.runs.find((x) => x.id === id); r.steps[0].label = tops.length ? `Top up ${tops.join(' and ')} (6,000 at 1.50% · 9,000 at 3.00%)` : 'Standby capital is enough (6,000 at 1.50% · 9,000 at 3.00%)'; demoSave(db); }
   demoStep(id, 0, hTop);
   const f = await fetch(`https://friendbot.stellar.org?addr=${me}`); if (!f.ok) throw new Error('Friendbot is unavailable, try again shortly');
   const fj = await f.json().catch(() => ({})); appendLog(`${tag}: Friendbot creates the borrower account`, fj.hash || '', '', me); demoStep(id, 1, fj.hash);
@@ -482,8 +493,8 @@ async function demoSetup(id, kp) {
   const fromNav = navNow ? (Number(navNow) / U7).toFixed(2) : '?';
   const h2 = (await invoke('oracle', ids.oracle, admin, 'set_price_stable', { prices: [BigInt(U7), BigInt(U7)] }, `NAV reset TBENJI ${fromNav} -> 1.00`)).hash;
   demoStep(id, 3, h2);
-  const h3 = (await invoke('pool', ids.pool, kp, 'submit', { from: me, spender: me, to: me, requests: [R(2, ids.tbenji, 10_000n * BigInt(U7)), R(4, ids.tusdc, 7_800n * BigInt(U7))] },
-    `${tag}: 10,000 TBENJI collateral, borrows 7,800 TUSDC`, me)).hash;
+  const h3 = (await invoke('pool', ids.pool, kp, 'submit', { from: me, spender: me, to: me, requests: [R(2, ids.tbenji, 10_000n * BigInt(U7)), R(4, ids.tusdc, 8_000n * BigInt(U7))] },
+    `${tag}: 10,000 TBENJI collateral, borrows 8,000 TUSDC`, me)).hash;
   demoStep(id, 4, h3);
   const h4 = (await invoke('oracle', ids.oracle, admin, 'set_price_stable', { prices: [BigInt(U7), 8_500_000n] }, 'NAV markdown TBENJI 1.00 -> 0.85')).hash;
   demoStep(id, 5, h4);
@@ -504,7 +515,7 @@ async function demoSetup(id, kp) {
   demoStep(id, 6, a.hash);
   demoUpdate(id, { status: 'auction', auctionBlock: a.result?.block ?? a.ledger, percent: pct });
 }
-// Keeper: fills any open demo auction through vault v2 as soon as the vault allows it.
+// Keeper: settles any open demo auction through the vault as soon as the vault allows it.
 // Issuer freeze controls for the demo. Only the demo's own accounts can be targeted: the two demo providers
 // and the current Standby vault. The test issuer signs a SAC set_authorized, the same call a real issuer
 // would make to freeze a holder of an AUTH_REVOCABLE asset.
@@ -530,27 +541,26 @@ async function keeperTick() {
   if (keeping) return; keeping = true;
   try {
     const ids = C(), admin = S.Keypair.fromSecret(KEYS().admin);
-    for (const r of demoDb().runs.filter((x) => x.status === 'auction')) {
-      const w = await read('vault2', ids.vault2, 'wait', { pool: ids.pool, user: r.address });
-      if (w == null) continue;
-      if (w > 0) continue;
-      // Respect a market pause instead of sending a transaction that would fail.
-      const m = await read('vault2', ids.vault2, 'market', { pool: ids.pool, collateral: ids.tbenji });
-      if (m && m.paused) { if (!r.paused) demoUpdate(r.id, { paused: m.paused }); continue; }
-      if (r.paused) demoUpdate(r.id, { paused: 0 });
+    for (const r of demoDb().runs.filter((x) => x.status === 'auction' && x.pool === ids.pool)) {
+      const ck = await read('vault2', ids.vault2, 'check', { ...market(ids), user: r.address });
+      if (!ck) continue;
+      // Send nothing until the vault says it will settle: paused market, thin cover and stale prices all hold here.
+      const held = ck.code === 0 || ck.code === 1 ? null : ERRORS[ck.code] || String(ck.code);
+      if ((r.held || null) !== held) demoUpdate(r.id, { held });
+      if (ck.code !== 0) continue;
       try {
         // Snapshot provider commitments and the borrower's TBENJI so the result card can show the split.
-        const plist = (await read('vault2', ids.vault2, 'providers', {})) || [];
-        const before = Object.fromEntries(await Promise.all(plist.map(async (a) => [a, await read('vault2', ids.vault2, 'get_commitment', { provider: a })])));
+        const plist = (await read('vault2', ids.vault2, 'providers', market(ids))) || [];
+        const before = Object.fromEntries(await Promise.all(plist.map(async (a) => [a, await read('vault2', ids.vault2, 'get_commitment', { provider: a, ...market(ids) })])));
         const bBefore = num((await read('comet', ids.tbenji, 'balance', { id: r.address })) ?? 0n);
-        const out = await invoke('vault2', ids.vault2, admin, 'execute', { pool: ids.pool, user: r.address, collateral: ids.tbenji },
-          `StandbyVault v5.execute on ${r.name.toLowerCase()} (demo): fill split down the queue, each provider at its own quote, the rest back to the borrower`, r.address);
+        const out = await invoke('vault2', ids.vault2, admin, 'execute', { ...market(ids), user: r.address },
+          `StandbyVault v6.execute on ${r.name.toLowerCase()} (demo): debt repaid, each provider paid its quote, the rest back to the borrower`, r.address);
         let fillers = out.result?.unwrap ? out.result.unwrap() : out.result;
         if (!Array.isArray(fillers)) fillers = [fillers];
         const nameOf = (a) => Object.entries(PROVIDERS).find(([, k]) => C().accounts[k] === a)?.[0] || `${a.slice(0, 4)}…${a.slice(-4)}`;
         const shares = [];
         for (const a of fillers) {
-          const after = await read('vault2', ids.vault2, 'get_commitment', { provider: a }), b0 = before[a];
+          const after = await read('vault2', ids.vault2, 'get_commitment', { provider: a, ...market(ids) }), b0 = before[a];
           const z = { filled: 0n, seized: 0n };
           if (after) shares.push({ name: nameOf(a), paid: num(after.filled - (b0 || z).filled), got: num(after.seized - (b0 || z).seized), bps: after.discount_bps });
         }
