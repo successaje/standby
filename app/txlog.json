@@ -1562,5 +1562,17 @@
   "hash": "",
   "note": "{\"capacity\":6999.9909342,\"code\":2,\"debt\":8000.0090657,\"offset\":198,\"providers\":1,\"settle_at\":0}",
   "at": "2026-12-27T20:48:04.885Z"
+ },
+ {
+  "step": "Northwind commits 5,920.01 TUSDC at 1.50% (v6)",
+  "hash": "e73fe5557ce1566a4d8047677c98986adbefb172a10ba9ca805baf8d8cad1574",
+  "note": "",
+  "at": "2026-12-27T20:48:33.517Z"
+ },
+ {
+  "step": "Meridian commits 2,080 TUSDC at 3.00% (v6)",
+  "hash": "2d20e9a9d68eaa8644c5748f4a643680a29162de52d7e49b0c663a0e229ac3ba",
+  "note": "",
+  "at": "2026-12-27T20:48:42.041Z"
  }
 ]
