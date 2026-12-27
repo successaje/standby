@@ -56,7 +56,8 @@ fn req(request_type: RequestType, address: &Address, amount: i128) -> Request {
 /// Pool with a restricted tBENJI reserve. If `authorize_pool` is false, the pool contract is not
 /// authorized on tBENJI and Ivy's collateral supply is attempted (and returned as Err).
 fn setup<'a>(authorize_pool: bool) -> (Ctx<'a>, bool) {
-    let fixture = create_fixture_with_data(false);
+    // BLEND_WASM=1 runs Blend's compiled contracts instead of its Rust source.
+    let fixture = create_fixture_with_data(std::env::var("BLEND_WASM").is_ok());
     let e = fixture.env.clone();
     let bombadil = fixture.bombadil.clone();
     let frodo = fixture.users[0].clone();
@@ -387,245 +388,622 @@ fn spike_5_fill_timing_sweep() {
     }
 }
 
-// --- vault v2: provider commitments, notice period, cheapest-provider routing ---------------------
+// =============================================================================================
+// Vault v6. Every test below runs against the real Blend v2 contracts.
+// =============================================================================================
 
-use standby_vault::{StandbyVault as VaultV2, StandbyVaultClient as VaultV2Client};
+use sep_40_oracle::testutils::MockPriceOracleClient;
+use standby_vault::{StandbyError as Err6, StandbyVault as Vault, StandbyVaultClient as VaultClient};
 
-fn v2_setup<'a>(ctx: &Ctx<'a>) -> (VaultV2Client<'a>, Address, Address) {
-    let e = ctx.env();
-    let vault = e.register(VaultV2, (ctx.stable.clone(), 50u32));
-    let client = VaultV2Client::new(e, &vault);
-    ctx.sac().set_authorized(&vault, &true); // the issuer approves the vault to hold the collateral briefly
-    let meridian = Address::generate(e);
-    let northwind = Address::generate(e);
-    for p in [&meridian, &northwind] {
-        ctx.sac().set_authorized(p, &true); // issuer-approved providers
-        ctx.fund_stable(p, 30_000 * STABLE_UNIT);
+/// The vault these tests replaced, as deployed on testnet, to show what changed.
+mod v5 {
+    soroban_sdk::contractimport!(file = "../../../wasm/standby_vault_v5.wasm");
+}
+
+const NOTICE: u32 = 401;
+const DAY: u64 = 24 * 60 * 60;
+
+struct V<'a> {
+    c: VaultClient<'a>,
+    ctx: &'a Ctx<'a>,
+}
+
+impl<'a> V<'a> {
+    fn new(ctx: &'a Ctx<'a>) -> Self {
+        let e = ctx.env();
+        let id = e.register(Vault, (ctx.stable.clone(), ctx.fixture.pool_factory.address.clone(), NOTICE, DAY, 100 * STABLE_UNIT));
+        ctx.sac().set_authorized(&id, &true);
+        V { c: VaultClient::new(e, &id), ctx }
     }
-    client.commit(&meridian, &(20_000 * STABLE_UNIT), &300); // 3% discount
-    client.commit(&northwind, &(20_000 * STABLE_UNIT), &150); // 1.5%: cheaper, fills first
-    (client, meridian, northwind)
+    /// An issuer-approved provider with `amount` committed at `bps`.
+    fn provider(&self, amount: i128, bps: u32) -> Address {
+        let p = Address::generate(self.ctx.env());
+        self.ctx.sac().set_authorized(&p, &true);
+        self.ctx.fund_stable(&p, amount * STABLE_UNIT);
+        self.commit(&p, amount, bps);
+        p
+    }
+    fn commit(&self, p: &Address, amount: i128, bps: u32) {
+        self.c.commit(p, &self.ctx.pool, &self.ctx.tbenji, &(amount * STABLE_UNIT), &bps);
+    }
+    fn get(&self, p: &Address) -> standby_vault::Commitment { self.c.get_commitment(p, &self.ctx.pool, &self.ctx.tbenji).unwrap() }
+    fn code(&self, user: &Address) -> u32 { self.c.check(&self.ctx.pool, user, &self.ctx.tbenji).code }
+    fn settle_at(&self, user: &Address) -> u32 { self.c.check(&self.ctx.pool, user, &self.ctx.tbenji).settle_at }
+    fn run(&self, user: &Address) -> SVec<Address> { self.c.execute(&self.ctx.pool, user, &self.ctx.tbenji) }
+    /// The error `execute` reverts with. Also asserts that `check` predicted it.
+    fn refused(&self, user: &Address) -> u32 {
+        let err = self.c.try_execute(&self.ctx.pool, user, &self.ctx.tbenji).err().expect("must refuse").unwrap().get_code();
+        assert_eq!(err, self.code(user), "check reports what execute does");
+        err
+    }
+    fn stable_bal(&self, who: &Address) -> i128 { TokenClient::new(self.ctx.env(), &self.ctx.stable).balance(who) }
+    fn cleared(&self, user: &Address) -> bool { self.ctx.pool().get_positions(user).liabilities.is_empty() }
+    /// Received exactly its quote for what it paid.
+    fn paid_at_quote(&self, p: &Address, bps: u32) {
+        let c = self.get(p);
+        assert!(c.filled > 0);
+        assert_eq!(c.seized, self.c.quote(&self.ctx.pool, &self.ctx.tbenji, &c.filled, &bps));
+        assert_eq!(self.ctx.tbenji_bal(p), c.seized);
+    }
 }
 
-#[test]
-fn v2_cheapest_available_provider_fills_and_gets_the_shares() {
-    let (ctx, supplied) = setup(true);
-    assert!(supplied);
-    let (vault, meridian, northwind) = v2_setup(&ctx);
-    markdown_and_open_auction(&ctx);
-
-    assert!(vault.try_execute(&ctx.pool, &ctx.ivy, &ctx.tbenji).is_err(), "TooEarly before +195");
-    advance_ledgers(&ctx, 196);
-    ctx.env().set_auths(&[]); // real auth from here: keeper call needs none
-    let filler = vault.execute(&ctx.pool, &ctx.ivy, &ctx.tbenji);
-    assert_eq!(filler, svec![ctx.env(), northwind.clone()]);
-    let c = vault.get_commitment(&northwind).unwrap();
-    println!("northwind: spent {} STABLE, seized {} tBENJI, left {}", c.filled as f64 / 1e6, c.seized as f64 / 1e7, c.amount as f64 / 1e6);
-    assert!(c.filled > 0 && c.seized > 0 && c.fills == 1);
-    assert_eq!(ctx.tbenji_bal(&northwind), c.seized);
-    // priced at northwind's 1.5% quote: collateral worth spent / 0.985 at NAV 0.85 (STABLE 6 dp -> tBENJI 7 dp)
-    let expect = c.filled * 10 * 1_0000000 * 10_000 / (0_8500000 * 9_850);
-    assert_eq!(c.seized, expect);
-    let refund = ctx.tbenji_bal(&ctx.ivy);
-    println!("ivy refunded {} tBENJI", refund as f64 / 1e7);
-    assert!(refund > 0, "collateral beyond the quote goes back to the borrower");
-    assert_eq!(ctx.tbenji_bal(&vault.address), 0, "vault keeps nothing");
-    assert_eq!(vault.get_commitment(&meridian).unwrap().fills, 0);
-    let cov = vault.coverage();
-    assert_eq!(cov.committed, 40_000 * STABLE_UNIT - c.filled);
+/// Move to exactly `offset` ledgers after `user`'s auction opened.
+fn go_to(ctx: &Ctx, user: &Address, offset: u32) {
+    let at = ctx.pool().get_auction(&0, user).block + offset;
+    let now = ctx.env().ledger().sequence();
+    assert!(at >= now);
+    if at > now { advance_ledgers(ctx, (at - now) as u64); }
 }
 
-#[test]
-fn v2_capital_under_notice_is_skipped_and_locked_until_notice_ends() {
-    let (ctx, supplied) = setup(true);
-    assert!(supplied);
-    let (vault, meridian, northwind) = v2_setup(&ctx);
-
-    // northwind (cheapest) gives notice on everything: it stops counting as standby immediately
-    vault.request_withdraw(&northwind, &(20_000 * STABLE_UNIT));
-    assert_eq!(vault.coverage().available, 20_000 * STABLE_UNIT);
-    assert!(vault.try_withdraw(&northwind).is_err(), "NoticeNotOver");
-
-    markdown_and_open_auction(&ctx);
-    advance_ledgers(&ctx, 196);
-    let filler = vault.execute(&ctx.pool, &ctx.ivy, &ctx.tbenji);
-    assert_eq!(filler, svec![ctx.env(), meridian.clone()], "capital under notice is skipped even though it is cheaper");
-
-    // notice (50 ledgers) has passed by now: northwind gets its 20,000 back
-    let stable = TokenClient::new(ctx.env(), &ctx.stable);
-    let before = stable.balance(&northwind);
-    assert_eq!(vault.withdraw(&northwind), 20_000 * STABLE_UNIT);
-    assert_eq!(stable.balance(&northwind) - before, 20_000 * STABLE_UNIT);
-}
-
-#[test]
-fn v2_no_capacity_refuses() {
-    let (ctx, supplied) = setup(true);
-    assert!(supplied);
+/// Another borrower with a loan identical to Ivy's.
+fn borrower(ctx: &Ctx) -> Address {
     let e = ctx.env();
-    let vault = VaultV2Client::new(e, &e.register(VaultV2, (ctx.stable.clone(), 50u32)));
-    ctx.sac().set_authorized(&vault.address, &true);
-    let tiny = Address::generate(e);
-    ctx.sac().set_authorized(&tiny, &true);
-    ctx.fund_stable(&tiny, 1_000 * STABLE_UNIT);
-    vault.commit(&tiny, &(1_000 * STABLE_UNIT), &100);
-    markdown_and_open_auction(&ctx);
-    advance_ledgers(&ctx, 196);
-    assert!(vault.try_execute(&ctx.pool, &ctx.ivy, &ctx.tbenji).is_err(), "NoCapacity: 1,000 < 8,000 debt");
+    let b = Address::generate(e);
+    ctx.sac().set_authorized(&b, &true);
+    ctx.sac().mint(&b, &(10_000 * SCALAR_7));
+    ctx.pool().submit(&b, &b, &b, &svec![e,
+        req(RequestType::SupplyCollateral, &ctx.tbenji, 10_000 * SCALAR_7),
+        req(RequestType::Borrow, &ctx.stable, 8_000 * STABLE_UNIT)]);
+    b
 }
 
-// --- vault v3: fills priced at the winning quote ---------------------------------------------------
+fn open_auction(ctx: &Ctx, user: &Address) {
+    let e = ctx.env();
+    for pct in 1..=100u32 {
+        if matches!(ctx.pool().try_new_auction(&0, user, &svec![e, ctx.stable.clone()], &svec![e, ctx.tbenji.clone()], &pct), Ok(Ok(_))) { return; }
+    }
+    panic!("no liquidation percent accepted");
+}
+
+use soroban_sdk::testutils::Ledger as _;
+
+// ---- quotes and timing
 
 #[test]
-fn v3_quote_above_lot_value_gives_provider_the_whole_lot_and_no_refund() {
-    let (ctx, supplied) = setup(true);
-    assert!(supplied);
+fn v6_cheapest_provider_settles_at_exactly_its_quote_and_the_borrower_is_refunded() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let meridian = v.provider(20_000, 300);
+    let northwind = v.provider(20_000, 150);
+    markdown_and_open_auction(&ctx);
+    go_to(&ctx, &ctx.ivy, 200);
+    ctx.env().set_auths(&[]); // real auth from here: a keeper needs none
+    assert_eq!(v.run(&ctx.ivy), svec![ctx.env(), northwind.clone()]);
+    v.paid_at_quote(&northwind, 150);
+    assert_eq!(v.get(&meridian).fills, 0);
+    assert!(v.cleared(&ctx.ivy));
+    assert!(ctx.tbenji_bal(&ctx.ivy) > 0, "collateral beyond the quote goes back to the borrower");
+    assert_eq!(ctx.tbenji_bal(&v.c.address), 0, "the vault keeps nothing");
+    assert_eq!(v.refused(&ctx.ivy), Err6::NoAuction as u32, "an auction settles once");
+}
+
+#[test]
+fn v6_settlement_opens_at_the_first_ledger_that_meets_the_quote() {
+    // cheaper quotes can settle earlier; there is no fixed ledger
+    let mut last = 0;
+    for bps in [0u32, 150, 300] {
+        let (ctx, _) = setup(true);
+        let v = V::new(&ctx);
+        let p = v.provider(20_000, bps);
+        markdown_and_open_auction(&ctx);
+        go_to(&ctx, &ctx.ivy, 1);
+        let at = v.settle_at(&ctx.ivy);
+        println!("quote {bps} bps settles at +{at}");
+        assert!(at > last && at <= 200);
+        last = at;
+        go_to(&ctx, &ctx.ivy, at - 1);
+        assert_eq!(v.refused(&ctx.ivy), Err6::TooEarly as u32);
+        go_to(&ctx, &ctx.ivy, at);
+        v.run(&ctx.ivy);
+        v.paid_at_quote(&p, bps);
+    }
+}
+
+#[test]
+fn v6_a_provider_is_never_paid_less_than_its_quote() {
+    // At +200 the whole lot is worth about 5% more than the debt, less than this 10% quote.
+    // v5 filled anyway and handed over the smaller amount. v6 waits until the auction really pays it.
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let p = v.provider(20_000, 1_000);
+    markdown_and_open_auction(&ctx);
+    go_to(&ctx, &ctx.ivy, 200);
+    assert_eq!(v.refused(&ctx.ivy), Err6::TooEarly as u32);
+    let at = v.settle_at(&ctx.ivy);
+    println!("10% quote settles at +{at}");
+    assert!(at > 200);
+    go_to(&ctx, &ctx.ivy, at);
+    v.run(&ctx.ivy);
+    v.paid_at_quote(&p, 1_000);
+}
+
+#[test]
+fn v6_split_settlement_pays_each_provider_its_own_quote() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let cheap = v.provider(3_000, 150);
+    let dear = v.provider(20_000, 300);
+    markdown_and_open_auction(&ctx);
+    go_to(&ctx, &ctx.ivy, 200);
+    assert_eq!(v.run(&ctx.ivy), svec![ctx.env(), cheap.clone(), dear.clone()]);
+    v.paid_at_quote(&cheap, 150);
+    v.paid_at_quote(&dear, 300);
+    assert!(v.get(&cheap).filled > 2_900 * STABLE_UNIT, "cheap capital is used up first");
+    assert!(v.cleared(&ctx.ivy));
+    assert_eq!(ctx.tbenji_bal(&v.c.address), 0);
+}
+
+#[test]
+fn v6_partial_liquidation_after_a_mild_markdown() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let p = v.provider(20_000, 150);
+    let pct = markdown_to(&ctx, 0_9300000);
+    go_to(&ctx, &ctx.ivy, 200);
+    v.run(&ctx.ivy);
+    v.paid_at_quote(&p, 150);
+    println!("mild markdown: liquidated {pct}%, {} STABLE repaid", v.get(&p).filled / STABLE_UNIT);
+    assert!(pct < 100 && !v.cleared(&ctx.ivy), "the rest of the loan stays open");
+}
+
+// ---- bound capital
+
+/// A contract that looks like a Blend pool but only takes the allowance it is given.
+#[contract]
+pub struct FakePool;
+#[contractimpl]
+impl FakePool {
+    pub fn __constructor(e: Env, real: Address, debt: Address, coll: Address) {
+        e.storage().instance().set(&0u32, &(real, debt, coll));
+    }
+    pub fn get_auction(e: Env, _auction_type: u32, _user: Address) -> standby_vault::AuctionData {
+        let (_, debt, coll): (Address, Address, Address) = e.storage().instance().get(&0u32).unwrap();
+        standby_vault::AuctionData {
+            bid: soroban_sdk::map![&e, (debt, 9_000 * STABLE_UNIT)],
+            lot: soroban_sdk::map![&e, (coll, 20_000 * SCALAR_7)],
+            block: e.ledger().sequence() - 200,
+        }
+    }
+    pub fn get_config(e: Env) -> standby_vault::PoolConfig {
+        let (real, _, _): (Address, Address, Address) = e.storage().instance().get(&0u32).unwrap();
+        standby_vault::PoolClient::new(&e, &real).get_config()
+    }
+    pub fn get_reserve(e: Env, asset: Address) -> standby_vault::Reserve {
+        let (real, _, _): (Address, Address, Address) = e.storage().instance().get(&0u32).unwrap();
+        standby_vault::PoolClient::new(&e, &real).get_reserve(&asset)
+    }
+    pub fn submit_with_allowance(e: Env, from: Address, _spender: Address, _to: Address, _requests: soroban_sdk::Val) {
+        let (_, debt, _): (Address, Address, Address) = e.storage().instance().get(&0u32).unwrap();
+        let t = TokenClient::new(&e, &debt);
+        let me = e.current_contract_address();
+        t.transfer_from(&me, &from, &me, &t.allowance(&from, &me));
+    }
+}
+
+#[test]
+fn v6_fake_pool_drains_v5_but_is_refused_by_v6() {
+    let (ctx, _) = setup(true);
     let e = ctx.env();
-    let vault = VaultV2Client::new(e, &e.register(VaultV2, (ctx.stable.clone(), 50u32)));
-    ctx.sac().set_authorized(&vault.address, &true);
+    let fake = e.register(FakePool, (ctx.pool.clone(), ctx.stable.clone(), ctx.tbenji.clone()));
+    advance_ledgers(&ctx, 300);
+    ctx.sac().set_authorized(&fake, &true); // not needed by an attacker who brings their own collateral token
+
+    // v5: anyone calls execute with the fake pool and the provider's capital is gone.
+    let old = v5::Client::new(e, &e.register(v5::WASM, (ctx.stable.clone(), 50u32)));
+    ctx.sac().set_authorized(&old.address, &true);
+    let p = Address::generate(e);
+    ctx.sac().set_authorized(&p, &true);
+    ctx.fund_stable(&p, 10_000 * STABLE_UNIT);
+    old.commit(&p, &(10_000 * STABLE_UNIT), &150);
+    e.set_auths(&[]);
+    old.execute(&fake, &ctx.ivy, &ctx.tbenji);
+    let stable = TokenClient::new(e, &ctx.stable);
+    println!("v5: fake pool took {} STABLE", stable.balance(&fake) / STABLE_UNIT);
+    assert_eq!(stable.balance(&fake), 10_000 * STABLE_UNIT);
+    assert_eq!(ctx.tbenji_bal(&p), 0);
+
+    // v6: refused, and nobody can commit capital to it either.
+    e.mock_all_auths();
+    let v = V::new(&ctx);
+    let q = v.provider(10_000, 150);
+    let r = v.c.try_execute(&fake, &ctx.ivy, &ctx.tbenji);
+    assert_eq!(r.err().unwrap().unwrap(), Err6::UnknownPool.into());
+    assert!(v.c.try_commit(&q, &fake, &ctx.tbenji, &(100 * STABLE_UNIT), &150).is_err());
+    assert_eq!(v.stable_bal(&v.c.address), 10_000 * STABLE_UNIT);
+}
+
+#[test]
+fn v6_capital_only_covers_the_market_it_was_committed_to() {
+    let (ctx, _) = setup(true);
+    let e = ctx.env();
+    // a second Blend pool the factory vouches for
+    let admin = ctx.fixture.bombadil.clone();
+    let other = e.register(pool::PoolContract, (admin.clone(), soroban_sdk::String::from_str(e, "Other"), ctx.fixture.oracle.address.clone(),
+        0_1000000u32, 4u32, 1_0000000i128, ctx.fixture.backstop.address.clone(), admin));
+    e.invoke_contract::<()>(&ctx.fixture.pool_factory.address, &Symbol::new(e, "set_pool"), soroban_sdk::vec![e, soroban_sdk::IntoVal::into_val(&other, e)]);
+    let v = V::new(&ctx);
     let p = Address::generate(e);
     ctx.sac().set_authorized(&p, &true);
     ctx.fund_stable(&p, 20_000 * STABLE_UNIT);
-    vault.commit(&p, &(20_000 * STABLE_UNIT), &1_000); // 10%: wants more than the lot is worth
+    v.c.commit(&p, &other, &ctx.tbenji, &(20_000 * STABLE_UNIT), &150);
     markdown_and_open_auction(&ctx);
-    advance_ledgers(&ctx, 196);
-    vault.execute(&ctx.pool, &ctx.ivy, &ctx.tbenji);
-    let c = vault.get_commitment(&p).unwrap();
-    assert_eq!(ctx.tbenji_bal(&p), c.seized);
-    assert_eq!(ctx.tbenji_bal(&ctx.ivy), 0, "nothing left to refund");
-    assert!(c.seized < vault.quote(&ctx.pool, &ctx.tbenji, &c.filled, &1_000), "capped at the lot");
+    go_to(&ctx, &ctx.ivy, 200);
+    assert_eq!(v.c.coverage(&other, &ctx.tbenji).available, 20_000 * STABLE_UNIT);
+    assert_eq!(v.c.coverage(&ctx.pool, &ctx.tbenji).available, 0);
+    assert_eq!(v.refused(&ctx.ivy), Err6::NoCapacity as u32);
 }
 
 #[test]
-fn v3_frozen_borrower_refund_is_held_then_claimed() {
-    let (ctx, supplied) = setup(true);
-    assert!(supplied);
-    let (vault, _m, northwind) = v2_setup(&ctx);
-    markdown_and_open_auction(&ctx);
-    advance_ledgers(&ctx, 196);
-    ctx.sac().set_authorized(&ctx.ivy, &false); // issuer freezes the borrower
-    assert_eq!(vault.execute(&ctx.pool, &ctx.ivy, &ctx.tbenji), svec![ctx.env(), northwind.clone()], "fill still goes through");
-    let owed = vault.owed(&ctx.ivy, &ctx.tbenji);
-    assert!(owed > 0);
-    assert_eq!(ctx.tbenji_bal(&vault.address), owed);
-    assert!(vault.try_claim_refund(&ctx.ivy, &ctx.tbenji).is_err(), "still frozen");
-    ctx.sac().set_authorized(&ctx.ivy, &true);
-    assert_eq!(vault.claim_refund(&ctx.ivy, &ctx.tbenji), owed);
-    assert_eq!(ctx.tbenji_bal(&ctx.ivy), owed);
-    assert_eq!(vault.owed(&ctx.ivy, &ctx.tbenji), 0);
-}
-
-// --- vault v4: one fill split down the queue -------------------------------------------------------
-
-fn provider_with(ctx: &Ctx, vault: &VaultV2Client, amount: i128, bps: u32) -> Address {
+fn v6_only_issuer_approved_providers_can_commit() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
     let p = Address::generate(ctx.env());
+    ctx.fund_stable(&p, 5_000 * STABLE_UNIT);
+    let r = v.c.try_commit(&p, &ctx.pool, &ctx.tbenji, &(5_000 * STABLE_UNIT), &100);
+    assert_eq!(r.err().unwrap().unwrap(), Err6::NotApproved.into());
     ctx.sac().set_authorized(&p, &true);
-    ctx.fund_stable(&p, amount);
-    vault.commit(&p, &amount, &bps);
-    p
+    assert_eq!(v.c.try_commit(&p, &ctx.pool, &ctx.tbenji, &1, &100).err().unwrap().unwrap(), Err6::BadAmount.into(), "no dust commitments");
+    v.commit(&p, 5_000, 100);
+}
+
+// ---- cover holds during a liquidation
+
+#[test]
+fn v6_notice_does_not_pull_cover_from_an_open_liquidation() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let p = v.provider(10_000, 150);
+    markdown_and_open_auction(&ctx);
+    // the provider sees the auction and tries to leave
+    v.c.request_withdraw(&p, &ctx.pool, &ctx.tbenji, &(10_000 * STABLE_UNIT));
+    assert_eq!(v.c.coverage(&ctx.pool, &ctx.tbenji).available, 0, "no longer counts for new loans");
+    go_to(&ctx, &ctx.ivy, 200);
+    assert_eq!(v.c.try_withdraw(&p, &ctx.pool, &ctx.tbenji).err().unwrap().unwrap(), Err6::NoticeNotOver.into());
+    v.run(&ctx.ivy); // still settles from that capital
+    v.paid_at_quote(&p, 150);
+    // what is left can go once notice is over
+    advance_ledgers(&ctx, 250);
+    let left = v.get(&p).amount;
+    assert_eq!(v.c.withdraw(&p, &ctx.pool, &ctx.tbenji), left);
+    assert_eq!(v.stable_bal(&v.c.address), 0);
+    assert!(v.c.providers(&ctx.pool, &ctx.tbenji).is_empty());
 }
 
 #[test]
-fn v4_fill_splits_down_the_queue_each_at_its_own_quote() {
-    let (ctx, supplied) = setup(true);
-    assert!(supplied);
-    let e = ctx.env();
-    let vault = VaultV2Client::new(e, &e.register(VaultV2, (ctx.stable.clone(), 50u32)));
-    ctx.sac().set_authorized(&vault.address, &true);
-    let cheap = provider_with(&ctx, &vault, 3_000 * STABLE_UNIT, 150); // too small to cover alone
-    let dear = provider_with(&ctx, &vault, 20_000 * STABLE_UNIT, 300);
+fn v6_capital_under_notice_does_not_cover_later_liquidations() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let meridian = v.provider(20_000, 300);
+    let northwind = v.provider(20_000, 150);
+    v.c.request_withdraw(&northwind, &ctx.pool, &ctx.tbenji, &(20_000 * STABLE_UNIT));
+    advance_ledgers(&ctx, 2);
     markdown_and_open_auction(&ctx);
-    advance_ledgers(&ctx, 196);
-    e.set_auths(&[]);
-    let filled = vault.execute(&ctx.pool, &ctx.ivy, &ctx.tbenji);
-    assert_eq!(filled, svec![e, cheap.clone(), dear.clone()], "cheapest first, then the next quote");
-    for (p, bps) in [(&cheap, 150u32), (&dear, 300u32)] {
-        let c = vault.get_commitment(p).unwrap();
-        println!("bps {bps}: spent {} STABLE, got {} tBENJI", c.filled as f64 / 1e6, c.seized as f64 / 1e7);
-        assert!(c.filled > 0 && c.fills == 1);
-        assert_eq!(c.seized, vault.quote(&ctx.pool, &ctx.tbenji, &c.filled, &bps), "each share priced at its own quote");
-        assert_eq!(ctx.tbenji_bal(p), c.seized);
+    go_to(&ctx, &ctx.ivy, 200);
+    assert_eq!(v.run(&ctx.ivy), svec![ctx.env(), meridian], "skipped even though it is cheaper");
+    advance_ledgers(&ctx, 250);
+    assert_eq!(v.c.withdraw(&northwind, &ctx.pool, &ctx.tbenji), 20_000 * STABLE_UNIT);
+}
+
+#[test]
+fn v6_notice_always_outlasts_an_open_auction() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let p = v.provider(10_000, 150);
+    markdown_and_open_auction(&ctx);
+    v.c.request_withdraw(&p, &ctx.pool, &ctx.tbenji, &(10_000 * STABLE_UNIT));
+    go_to(&ctx, &ctx.ivy, 399); // last ledger where Blend still asks for any debt
+    assert!(v.c.try_withdraw(&p, &ctx.pool, &ctx.tbenji).is_err());
+    // and a vault with a shorter notice cannot be created
+    let e = ctx.env();
+    let f = ctx.fixture.pool_factory.address.clone();
+    let make = |notice: u32, age: u64| std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        e.register(Vault, (ctx.stable.clone(), f.clone(), notice, age, 1i128));
+    }));
+    assert!(make(400, DAY).is_err());
+    assert!(make(401, DAY + 1).is_err());
+}
+
+#[test]
+fn v6_a_worse_quote_does_not_apply_to_an_open_liquidation() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let p = v.provider(10_000, 150);
+    ctx.fund_stable(&p, 1_000 * STABLE_UNIT);
+    markdown_and_open_auction(&ctx);
+    for bps in [900u32, 1_000] { // twice, to try to push the old quote out
+        v.commit(&p, 100, bps);
+        advance_ledgers(&ctx, 1);
     }
-    assert!(vault.get_commitment(&cheap).unwrap().filled > 2_500 * STABLE_UNIT, "cheap provider used most of its capital");
-    assert!(ctx.pool().get_positions(&ctx.ivy).liabilities.is_empty(), "whole auction filled");
-    assert!(ctx.tbenji_bal(&ctx.ivy) > 0, "borrower refunded");
-    assert_eq!(ctx.tbenji_bal(&vault.address), 0);
+    assert_eq!(v.get(&p).discount_bps, 1_000);
+    go_to(&ctx, &ctx.ivy, 200);
+    v.run(&ctx.ivy);
+    v.paid_at_quote(&p, 150);
 }
 
 #[test]
-fn v4_capacity_counts_in_aggregate() {
-    let (ctx, supplied) = setup(true);
-    assert!(supplied);
+fn v6_a_new_quote_applies_to_later_liquidations_and_a_better_one_at_once() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let p = v.provider(10_000, 300);
+    ctx.fund_stable(&p, 1_000 * STABLE_UNIT);
+    markdown_and_open_auction(&ctx);
+    v.commit(&p, 100, 100); // better for the borrower: applies now
+    go_to(&ctx, &ctx.ivy, 200);
+    v.run(&ctx.ivy);
+    v.paid_at_quote(&p, 100);
+
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let p = v.provider(10_000, 100);
+    ctx.fund_stable(&p, 1_000 * STABLE_UNIT);
+    v.commit(&p, 100, 300); // worse, but before the auction opens
+    advance_ledgers(&ctx, 2);
+    markdown_and_open_auction(&ctx);
+    go_to(&ctx, &ctx.ivy, 200);
+    v.run(&ctx.ivy);
+    v.paid_at_quote(&p, 300);
+}
+
+// ---- refusals
+
+#[test]
+fn v6_stale_price_is_refused_until_the_oracle_updates() {
+    let (ctx, _) = setup(true);
     let e = ctx.env();
-    let vault = VaultV2Client::new(e, &e.register(VaultV2, (ctx.stable.clone(), 50u32)));
-    ctx.sac().set_authorized(&vault.address, &true);
-    // no single provider covers the ~8,000 debt, together they do
-    let a = provider_with(&ctx, &vault, 5_000 * STABLE_UNIT, 200);
-    let b = provider_with(&ctx, &vault, 5_000 * STABLE_UNIT, 250);
+    let v = V::new(&ctx);
+    let p = v.provider(20_000, 150);
     markdown_and_open_auction(&ctx);
-    advance_ledgers(&ctx, 196);
-    assert_eq!(vault.execute(&ctx.pool, &ctx.ivy, &ctx.tbenji), svec![e, a, b]);
-    assert!(ctx.pool().get_positions(&ctx.ivy).liabilities.is_empty());
-}
-
-// --- vault v5: issuer freezes --------------------------------------------------------------------
-
-#[test]
-fn v5_frozen_provider_is_skipped_and_the_fill_routes_to_the_next_quote() {
-    let (ctx, supplied) = setup(true);
-    assert!(supplied);
-    let (vault, meridian, northwind) = v2_setup(&ctx);
-    markdown_and_open_auction(&ctx);
-    advance_ledgers(&ctx, 196);
-    ctx.sac().set_authorized(&northwind, &false); // issuer freezes the cheapest provider
-    let m = vault.market(&ctx.pool, &ctx.tbenji);
-    assert_eq!((m.paused, m.eligible, m.frozen), (0, 1, 1));
-    assert_eq!(m.capacity, 20_000 * STABLE_UNIT, "only meridian's capital still counts");
-    assert_eq!(vault.execute(&ctx.pool, &ctx.ivy, &ctx.tbenji), svec![ctx.env(), meridian.clone()], "routes around the freeze");
-    assert_eq!(vault.get_commitment(&northwind).unwrap().fills, 0);
-    assert!(ctx.pool().get_positions(&ctx.ivy).liabilities.is_empty(), "liquidation still completes");
+    go_to(&ctx, &ctx.ivy, 200);
+    let prices = svec![e, 2000_0000000, 1_0000000, 0_1000000, 1_0000000, 0_8500000];
+    let oracle = MockPriceOracleClient::new(e, &ctx.fixture.oracle.address);
+    oracle.set_price(&prices, &(e.ledger().timestamp() - DAY - 600));
+    assert_eq!(v.refused(&ctx.ivy), Err6::StalePrice as u32);
+    assert_eq!(v.get(&p).filled, 0);
+    oracle.set_price_stable(&prices);
+    v.run(&ctx.ivy);
+    v.paid_at_quote(&p, 150);
 }
 
 #[test]
-fn v5_frozen_vault_pauses_the_market_until_unfrozen() {
-    let (ctx, supplied) = setup(true);
-    assert!(supplied);
-    let (vault, _m, northwind) = v2_setup(&ctx);
+fn v6_insufficient_cover_is_refused_and_moves_nothing() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let a = v.provider(3_000, 150);
+    let b = v.provider(3_000, 200);
     markdown_and_open_auction(&ctx);
-    advance_ledgers(&ctx, 196);
-    ctx.sac().set_authorized(&vault.address, &false); // issuer freezes Standby itself
-    assert_eq!(vault.market(&ctx.pool, &ctx.tbenji).paused, 1);
-    let r = vault.try_execute(&ctx.pool, &ctx.ivy, &ctx.tbenji);
-    assert_eq!(r.err().unwrap().unwrap(), standby_vault::StandbyError::MarketPaused.into());
-    assert_eq!(vault.get_commitment(&northwind).unwrap().filled, 0, "no capital moved while paused");
-    ctx.sac().set_authorized(&vault.address, &true); // issuer lifts the freeze
-    assert_eq!(vault.market(&ctx.pool, &ctx.tbenji).paused, 0);
-    assert_eq!(vault.execute(&ctx.pool, &ctx.ivy, &ctx.tbenji), svec![ctx.env(), northwind.clone()]);
+    go_to(&ctx, &ctx.ivy, 200);
+    let c = v.c.check(&ctx.pool, &ctx.ivy, &ctx.tbenji);
+    println!("needs {} STABLE, has {}", c.debt / STABLE_UNIT, c.capacity / STABLE_UNIT);
+    assert_eq!(v.refused(&ctx.ivy), Err6::NoCapacity as u32);
+    assert_eq!(v.get(&a).filled + v.get(&b).filled, 0);
+    let c = v.provider(4_000, 300); // new capital arrives in time
+    assert_eq!(v.run(&ctx.ivy), svec![ctx.env(), a, b, c]);
+    assert!(v.cleared(&ctx.ivy));
 }
 
 #[test]
-fn v5_frozen_pool_pauses_the_market() {
-    let (ctx, supplied) = setup(true);
-    assert!(supplied);
-    let (vault, _m, _n) = v2_setup(&ctx);
+fn v6_issuer_freezes() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let meridian = v.provider(20_000, 300);
+    let northwind = v.provider(20_000, 150);
+    let market = || v.c.market(&ctx.pool, &ctx.tbenji);
+    let sac = ctx.sac();
     markdown_and_open_auction(&ctx);
-    advance_ledgers(&ctx, 196);
-    ctx.sac().set_authorized(&ctx.pool, &false);
-    assert_eq!(vault.market(&ctx.pool, &ctx.tbenji).paused, 2);
-    assert!(vault.try_execute(&ctx.pool, &ctx.ivy, &ctx.tbenji).is_err());
+    go_to(&ctx, &ctx.ivy, 200);
+
+    sac.set_authorized(&v.c.address, &false);
+    assert_eq!(market().paused, 1);
+    assert_eq!(v.refused(&ctx.ivy), Err6::MarketPaused as u32);
+    sac.set_authorized(&v.c.address, &true);
+
+    sac.set_authorized(&ctx.pool, &false);
+    assert_eq!(market().paused, 2);
+    assert_eq!(v.refused(&ctx.ivy), Err6::MarketPaused as u32);
+    sac.set_authorized(&ctx.pool, &true);
+
+    sac.set_authorized(&northwind, &false);
+    sac.set_authorized(&meridian, &false);
+    assert_eq!((market().eligible, market().frozen, market().capacity), (0, 2, 0));
+    assert_eq!(v.refused(&ctx.ivy), Err6::NoCapacity as u32);
+
+    sac.set_authorized(&meridian, &true); // northwind stays frozen: the fill routes around it
+    assert_eq!((market().eligible, market().frozen, market().largest), (1, 1, 20_000 * STABLE_UNIT));
+    assert_eq!(v.run(&ctx.ivy), svec![ctx.env(), meridian]);
+    assert_eq!(v.get(&northwind).fills, 0);
+    assert!(v.cleared(&ctx.ivy));
 }
 
 #[test]
-fn v5_all_providers_frozen_is_no_capacity() {
-    let (ctx, supplied) = setup(true);
-    assert!(supplied);
-    let (vault, meridian, northwind) = v2_setup(&ctx);
+fn v6_a_frozen_borrowers_refund_is_held_then_claimed() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    v.provider(20_000, 150);
     markdown_and_open_auction(&ctx);
-    advance_ledgers(&ctx, 196);
-    ctx.sac().set_authorized(&meridian, &false);
-    ctx.sac().set_authorized(&northwind, &false);
-    let m = vault.market(&ctx.pool, &ctx.tbenji);
-    assert_eq!((m.eligible, m.frozen, m.capacity), (0, 2, 0));
-    let r = vault.try_execute(&ctx.pool, &ctx.ivy, &ctx.tbenji);
-    assert_eq!(r.err().unwrap().unwrap(), standby_vault::StandbyError::NoCapacity.into());
+    go_to(&ctx, &ctx.ivy, 200);
+    ctx.sac().set_authorized(&ctx.ivy, &false);
+    v.run(&ctx.ivy);
+    let owed = v.c.owed(&ctx.ivy, &ctx.tbenji);
+    assert!(owed > 0 && ctx.tbenji_bal(&v.c.address) == owed);
+    assert!(v.c.try_claim_refund(&ctx.ivy, &ctx.tbenji).is_err(), "still frozen");
+    assert_eq!(v.c.owed(&ctx.ivy, &ctx.tbenji), owed, "a failed claim changes nothing");
+    ctx.sac().set_authorized(&ctx.ivy, &true);
+    assert_eq!(v.c.claim_refund(&ctx.ivy, &ctx.tbenji), owed);
+    assert_eq!(ctx.tbenji_bal(&ctx.ivy), owed);
+    assert!(v.c.try_claim_refund(&ctx.ivy, &ctx.tbenji).is_err());
+}
+
+// ---- stress
+
+#[test]
+fn stress_simultaneous_liquidations_use_up_cover_then_refuse() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let a = v.provider(9_000, 150);
+    let b = v.provider(9_000, 300);
+    let users = [ctx.ivy.clone(), borrower(&ctx), borrower(&ctx)];
+    markdown_and_open_auction(&ctx);
+    for u in &users[1..] { open_auction(&ctx, u); }
+    go_to(&ctx, &users[2], 200);
+    v.run(&users[0]);
+    v.run(&users[1]);
+    assert_eq!(v.refused(&users[2]), Err6::NoCapacity as u32, "18,000 covers two of three 8,000 loans");
+    assert!(v.cleared(&users[0]) && v.cleared(&users[1]) && !v.cleared(&users[2]));
+    let spent = v.get(&a).filled + v.get(&b).filled;
+    assert_eq!(v.stable_bal(&v.c.address), 18_000 * STABLE_UNIT - spent, "every unit is accounted for");
+    v.provider(9_000, 500); // a third provider arrives
+    v.run(&users[2]);
+    assert!(v.cleared(&users[2]));
+    println!("three liquidations, {} STABLE repaid", spent / STABLE_UNIT);
+}
+
+#[test]
+fn stress_nav_halves() {
+    // $1.00 -> $0.50: 10,000 shares are worth 5,000 against 8,000 of debt. No buyer can make lenders whole. Standby
+    // still settles at its quote, later in the auction; what is not repaid is Blend's bad debt.
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let p = v.provider(20_000, 150);
+    markdown_to(&ctx, 0_5000000);
+    go_to(&ctx, &ctx.ivy, 200);
+    assert_eq!(v.refused(&ctx.ivy), Err6::TooEarly as u32);
+    let at = v.settle_at(&ctx.ivy);
+    go_to(&ctx, &ctx.ivy, at);
+    v.run(&ctx.ivy);
+    v.paid_at_quote(&p, 150);
+    let repaid = v.get(&p).filled / STABLE_UNIT;
+    println!("NAV 0.50: settled at +{at}, {repaid} of ~8,000 repaid");
+    assert!(repaid > 4_800 && repaid < 5_000, "lenders recover the collateral's value less the quote");
+}
+
+#[test]
+fn stress_nav_moves_during_the_auction() {
+    // NAV falls again after the auction opens: the settlement ledger moves with it.
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let p = v.provider(20_000, 150);
+    markdown_and_open_auction(&ctx);
+    go_to(&ctx, &ctx.ivy, 150);
+    let first = v.settle_at(&ctx.ivy);
+    let e = ctx.env();
+    ctx.fixture.oracle.set_price_stable(&svec![e, 2000_0000000, 1_0000000, 0_1000000, 1_0000000, 0_7500000]);
+    let second = v.settle_at(&ctx.ivy);
+    println!("settlement moved from +{first} to +{second}");
+    assert!(second > first);
+    go_to(&ctx, &ctx.ivy, first);
+    assert_eq!(v.refused(&ctx.ivy), Err6::TooEarly as u32, "a fixed ledger would have underpaid the provider");
+    go_to(&ctx, &ctx.ivy, second);
+    v.run(&ctx.ivy);
+    v.paid_at_quote(&p, 150);
+}
+
+#[test]
+fn stress_largest_provider_leaves() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let big = v.provider(9_000, 300);
+    v.provider(6_000, 150);
+    assert_eq!(v.c.market(&ctx.pool, &ctx.tbenji).largest, 9_000 * STABLE_UNIT);
+    v.c.request_withdraw(&big, &ctx.pool, &ctx.tbenji, &(9_000 * STABLE_UNIT));
+    advance_ledgers(&ctx, NOTICE as u64);
+    v.c.withdraw(&big, &ctx.pool, &ctx.tbenji);
+    markdown_and_open_auction(&ctx);
+    go_to(&ctx, &ctx.ivy, 200);
+    assert_eq!(v.refused(&ctx.ivy), Err6::NoCapacity as u32, "6,000 left cannot cover 8,000: visible in advance");
+}
+
+// ---- standby fees
+
+#[test]
+fn v6_standby_fees_are_shared_by_standby_capital() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let a = v.provider(6_000, 150);
+    let b = v.provider(3_000, 300);
+    let sponsor = Address::generate(ctx.env());
+    ctx.fund_stable(&sponsor, 1_000 * STABLE_UNIT);
+    v.c.fund_fees(&sponsor, &ctx.pool, &ctx.tbenji, &(900 * STABLE_UNIT), &1_000);
+    advance_ledgers(&ctx, 500);
+    let near = |x: i128, y: i128| (x - y * STABLE_UNIT).abs() < 10;
+    assert!(near(v.get(&a).fees, 300) && near(v.get(&b).fees, 150), "2:1, like their capital");
+    v.c.request_withdraw(&a, &ctx.pool, &ctx.tbenji, &(6_000 * STABLE_UNIT)); // stops earning
+    advance_ledgers(&ctx, 600);
+    assert!(near(v.get(&a).fees, 300) && near(v.get(&b).fees, 600));
+    let before = v.stable_bal(&b);
+    let got = v.c.claim_fees(&b, &ctx.pool, &ctx.tbenji);
+    assert!(near(got, 600) && v.stable_bal(&b) - before == got);
+    assert!(v.c.try_claim_fees(&b, &ctx.pool, &ctx.tbenji).is_err());
+    assert_eq!(v.get(&b).amount, 3_000 * STABLE_UNIT, "fees never touch committed capital");
+}
+
+#[test]
+fn v6_a_running_fee_stream_cannot_be_diluted() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    v.provider(6_000, 150);
+    let s = Address::generate(ctx.env());
+    ctx.fund_stable(&s, 2_000 * STABLE_UNIT);
+    v.c.fund_fees(&s, &ctx.pool, &ctx.tbenji, &(1_000 * STABLE_UNIT), &1_000);
+    assert!(v.c.try_fund_fees(&s, &ctx.pool, &ctx.tbenji, &1, &100_000).is_err());
+    advance_ledgers(&ctx, 100);
+    v.c.fund_fees(&s, &ctx.pool, &ctx.tbenji, &(100 * STABLE_UNIT), &1_000); // extend at the same rate
+}
+
+/// Random commits, notices, withdrawals, fee funding, claims and time, from a fixed seed. After every step the vault must hold
+/// at least what it owes: all capital, all earned fees and the unstreamed remainder.
+#[test]
+fn stress_the_vault_always_holds_what_it_owes() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let ps: std::vec::Vec<Address> = (0..4).map(|i| v.provider(1_000 + i * 500, 100 * (i as u32 + 1))).collect();
+    let sponsor = Address::generate(ctx.env());
+    ctx.fund_stable(&sponsor, 1_000_000 * STABLE_UNIT);
+    for p in &ps { ctx.fund_stable(p, 1_000_000 * STABLE_UNIT); }
+    let (pool, coll) = (&ctx.pool, &ctx.tbenji);
+    let mut x: u64 = 0x5eed_cafe;
+    let mut rnd = |n: u64| { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x % n };
+    let mut done = [0u32; 6];
+    for _ in 0..200 {
+        let p = &ps[rnd(4) as usize];
+        let amt = (100 + rnd(3_000)) as i128 * STABLE_UNIT + rnd(1_000_000) as i128;
+        let op = rnd(6) as usize;
+        let ok = match op {
+            0 => v.c.try_commit(p, pool, coll, &amt, &(rnd(1_001) as u32)).is_ok(),
+            1 => v.c.try_request_withdraw(p, pool, coll, &amt).is_ok(),
+            2 => v.c.try_withdraw(p, pool, coll).is_ok(),
+            3 => v.c.try_fund_fees(&sponsor, pool, coll, &amt, &(1 + rnd(900) as u32)).is_ok(),
+            4 => v.c.try_claim_fees(p, pool, coll).is_ok(),
+            _ => { advance_ledgers(&ctx, 1 + rnd(450)); true }
+        };
+        if ok { done[op] += 1; }
+        let s = v.c.fee_stream(pool, coll);
+        let now = ctx.env().ledger().sequence();
+        let owed: i128 = ps.iter().map(|p| { let c = v.get(p); c.amount + c.fees }).sum::<i128>()
+            + s.rate * s.end.saturating_sub(now) as i128;
+        let held = v.stable_bal(&v.c.address);
+        assert!(held >= owed, "holds {held}, owes {owed}");
+        assert_eq!(s.standby, v.c.coverage(pool, coll).available);
+    }
+    println!("random run: commit {}, notice {}, withdraw {}, fund {}, claim {}, time {}", done[0], done[1], done[2], done[3], done[4], done[5]);
+    assert!(done.iter().all(|n| *n > 3));
 }
