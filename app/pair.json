@@ -1,0 +1,42 @@
+{
+ "date": "27 December 2026",
+ "collateral": 10000,
+ "loan": 8000,
+ "navFrom": 1,
+ "navTo": 0.85,
+ "pool": "CCQTH3QLJOMIECCGYN4WDNHIICWXWLLMXQBXELRXOQF7UPWUXQ2JPPCI",
+ "vault": "CDSW5EE34RPDQKQ7D7KGZOQXDWGW2M7PBLDUGCX55KFKSSJUNXIGC4GE",
+ "ordinary": {
+  "name": "Cora",
+  "hash": "728fc9a3404f17ed147034536c34f07b2a082c3459d1c8ec0b204815486d40cb",
+  "ledger": 6476163,
+  "offset": 197,
+  "auctionHash": "86ca39e55256d52a813209fffd55db85fa130e00491a003f7fd068667ce8c82c",
+  "debtLeft": 8000.009160336139
+ },
+ "standby": {
+  "name": "Dario",
+  "hash": "ae8715836915f4788795ce7621d9c85f662c46d8a6f6f428d27b1675a55bbf45",
+  "ledger": 6476164,
+  "offset": 197,
+  "auctionHash": "e554b31879b4dae8026dcaf03a47603ba71731936406158880e2ed21e42f8215",
+  "debtLeft": 0,
+  "repaid": 8000.0090658,
+  "shares": [
+   {
+    "name": "Northwind",
+    "paid": 5920.0067087,
+    "got": 7070.7754061,
+    "bps": 150
+   },
+   {
+    "name": "Meridian",
+    "paid": 2080.0023571,
+    "got": 2522.7439141,
+    "bps": 300
+   }
+  ],
+  "refund": 256.4806798,
+  "fee": 0.0051902
+ }
+}

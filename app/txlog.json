@@ -1538,5 +1538,29 @@
   "hash": "",
   "note": "{\"capacity\":15000,\"code\":1,\"debt\":8000.0001354,\"offset\":0,\"providers\":2,\"settle_at\":195}",
   "at": "2026-12-27T20:31:32.213Z"
+ },
+ {
+  "step": "vault v6 check on dario: ready",
+  "hash": "",
+  "note": "{\"capacity\":15000,\"code\":0,\"debt\":8000.0089755,\"offset\":195,\"providers\":2,\"settle_at\":195}",
+  "at": "2026-12-27T20:47:51.968Z"
+ },
+ {
+  "step": "ordinary liquidator fills, repays and withdraws cora's collateral (not approved by the issuer)",
+  "hash": "728fc9a3404f17ed147034536c34f07b2a082c3459d1c8ec0b204815486d40cb",
+  "note": "FAILED",
+  "at": "2026-12-27T20:47:57.704Z"
+ },
+ {
+  "step": "StandbyVault v6.execute on dario: debt repaid, each provider paid its quote, the rest back to the borrower",
+  "hash": "ae8715836915f4788795ce7621d9c85f662c46d8a6f6f428d27b1675a55bbf45",
+  "note": "",
+  "at": "2026-12-27T20:48:03.125Z"
+ },
+ {
+  "step": "vault v6 check on cora after dario settled",
+  "hash": "",
+  "note": "{\"capacity\":6999.9909342,\"code\":2,\"debt\":8000.0090657,\"offset\":198,\"providers\":1,\"settle_at\":0}",
+  "at": "2026-12-27T20:48:04.885Z"
  }
 ]
