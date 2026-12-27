@@ -1880,5 +1880,29 @@
   "hash": "fcdfea6485f28618e330fbeeb9d4e8bec7ad48f33408afbadcc59b9c87a96c46",
   "note": "",
   "at": "2026-12-27T21:41:41.228Z"
+ },
+ {
+  "step": "StandbyVault v7.execute on femi: debt repaid, each provider paid its quote, the rest back to the borrower",
+  "hash": "f5f69e2c08517035449c1b251da1ac42d13124f70492ebc814955d3d48e6278d",
+  "note": "",
+  "at": "2026-12-27T21:43:42.529Z"
+ },
+ {
+  "step": "ordinary liquidator fills, repays and withdraws elio's collateral (not approved by the issuer, v7 run)",
+  "hash": "a217771f65121bdc1d2564afc3413654130b4d43a7a7873afd3642ba7653ef54",
+  "note": "FAILED",
+  "at": "2026-12-27T21:43:42.546Z"
+ },
+ {
+  "step": "Northwind commits 5,920.01 TUSDC at 1.50% (v7)",
+  "hash": "f7cf847a06b8f7d7c73cc4721bd691aa2594d0898fd5f2baf90cef7ac9d9ef70",
+  "note": "",
+  "at": "2026-12-27T21:43:46.968Z"
+ },
+ {
+  "step": "Meridian commits 2,080 TUSDC at 3.00% (v7)",
+  "hash": "acaee881efb0a9a634b19c9507cfc18ef4fef4a5648cbb92c8c3e436bc5ae8f5",
+  "note": "",
+  "at": "2026-12-27T21:43:50.976Z"
  }
 ]

@@ -14,10 +14,12 @@ const u7 = (v) => BigInt(Math.round(v * 1e7));
 
 /* ---------- contracts ---------------------------------------------------------------------------- */
 const loadScript = (src) => new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => { el.remove(); no(new Error('Could not load the Stellar library. Check your connection and try again.')); }; document.head.append(el); });
+// Starts downloading as soon as the page opens, so it is usually ready by the first click.
+let libsP = null;
+const libs = () => (libsP ||= Promise.all([loadScript('/assets/practice-spec.js?v=1'), loadScript('/vendor/stellar-sdk.js')]).catch((e) => { libsP = null; throw e; }));
 async function kit() {
   if (L.kit) return L.kit;
-  if (!window.PRACTICE_SPEC) await loadScript('/assets/practice-spec.js?v=1');
-  if (!window.StellarSdk) await loadScript('/vendor/stellar-sdk.js');
+  await libs();
   const K = window.StellarSdk, PASS = K.Networks.TESTNET, ids = IDS;
   if (!P.secret) { P.secret = K.Keypair.random().secret(); prSave(); }
   const kp = K.Keypair.fromSecret(P.secret), me = kp.publicKey();
@@ -158,7 +160,7 @@ function practiceState() { // the shape depthChart() reads
 }
 function renderPractice(force) {
   if (page !== 'practice') return;
-  if (!IDS) { if (!L.asked) { L.asked = true; fetch('/api/ids').then((r) => r.json()).then((x) => { IDS = x; renderPractice(true); }).catch(() => { L.asked = false; setTimeout(renderPractice, 2000); }); } return; }
+  if (!IDS) { if (!L.asked) { L.asked = true; fetch('/api/ids').then((r) => r.json()).then((x) => { IDS = x; renderPractice(true); libs().catch(() => {}); }).catch(() => { L.asked = false; setTimeout(renderPractice, 2000); }); } return; }
   if (!IDS.sandbox) { setHTML($('pr-steps'), '<div class="panel"><p>The practice market is not available on this copy.</p></div>'); return; }
   if (!L.busy && P.step >= 1 && Date.now() - L.at > 5500) { L.at = Date.now(); readPractice().then(() => renderPractice()).catch(() => {}); }
   if (force === true || !L.dragging) setHTML($('pr-steps'), STEPS.map(([title, body, past], i) => {
