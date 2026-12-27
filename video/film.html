@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Standby · demo film</title>
+<!-- Every frame is a pure function of time: window.seek(t). render.mjs photographs it 30 times a second. -->
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Hanken+Grotesk:wght@400;500;600&display=block" rel="stylesheet">
+<link rel="stylesheet" href="film.css"></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="mark" viewBox="0 0 48 30"><path fill="currentColor" d="M9.6 1H33l-6.8 13H2.8ZM21.8 16h23.4l-6.8 13H15Z"/></symbol>
+  <symbol id="stellar" viewBox="0 0 160 40"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M40.6 5.23017L34.908 8.13017L7.422 22.1302C7.32906 21.4213 7.28229 20.7071 7.282 19.9922C7.28576 17.1395 8.0347 14.3374 9.45464 11.8633C10.8746 9.38919 12.9163 7.32896 15.3774 5.8867C17.8386 4.44444 20.6338 3.67018 23.4863 3.64062C26.3388 3.61106 29.1495 4.32722 31.64 5.71817L34.898 4.05817L35.384 3.81017C32.3995 1.64394 28.8741 0.345091 25.1975 0.0571559C21.521 -0.230779 17.8364 0.503418 14.551 2.1786C11.2656 3.85379 8.5074 6.40472 6.58114 9.54948C4.65488 12.6942 3.63562 16.3104 3.636 19.9982C3.636 20.5075 3.65533 21.0148 3.694 21.5202C3.74815 22.2358 3.58944 22.9514 3.23784 23.5771C2.88623 24.2027 2.35744 24.7104 1.718 25.0362L0 25.9122V29.9982L5.058 27.4202L6.696 26.5842L8.31 25.7622L37.286 10.9982L40.542 9.34017L47.272 5.91017V1.82617L40.6 5.23017ZM47.272 10L9.956 29L6.7 30.662L0 34.076V38.158L6.654 34.768L12.346 31.868L39.86 17.848C39.953 18.5616 39.9998 19.2804 40 20C39.9982 22.8559 39.2495 25.6617 37.8282 28.1388C36.4069 30.6159 34.3624 32.6782 31.8976 34.1209C29.4329 35.5637 26.6337 36.3366 23.7779 36.3631C20.9221 36.3896 18.1091 35.6687 15.618 34.272L15.418 34.378L11.886 36.178C14.8699 38.3443 18.3945 39.6435 22.0705 39.9322C25.7465 40.2208 29.4307 39.4876 32.7161 37.8135C36.0014 36.1395 38.7601 33.5898 40.6872 30.4461C42.6143 27.3025 43.6348 23.6873 43.636 20C43.636 19.486 43.616 18.972 43.578 18.464C43.5239 17.7486 43.6825 17.0332 44.0337 16.4077C44.3849 15.7821 44.9131 15.2743 45.552 14.948L47.272 14.072V10ZM93.3438 23.6699C93.3438 17.0359 97.7718 12.8359 103.48 12.8359C109.886 12.8359 113.654 18.1559 113.226 24.7959H97.1497C97.2657 29.2999 100.528 31.4739 103.596 31.4739C106.704 31.4739 108.412 30.0759 109.304 28.0179H112.954C112.022 31.5919 108.684 34.5819 103.596 34.5819C96.9937 34.5819 93.3438 29.8439 93.3438 23.6699ZM103.48 15.8639C100.372 15.8639 97.4997 17.5659 97.1878 21.7659H109.498C109.382 18.8159 107.246 15.8639 103.48 15.8639ZM71.8492 17.9181L68.5972 17.1801C65.9472 16.5961 63.9972 15.3561 63.9972 12.8701C63.9972 9.72406 67.7972 8.75406 69.9772 8.75406C72.7772 8.75406 76.0352 9.88006 76.9672 13.1021H80.8132C79.6852 7.70206 75.2132 5.41406 70.1332 5.41406C65.5892 5.41406 59.9592 7.70606 59.9592 13.1021C59.9592 17.7621 63.8032 19.9381 67.6872 20.7921L71.1972 21.5301C74.7312 22.3461 77.2552 23.5101 77.2552 26.5001C77.2552 29.3001 74.8872 31.2381 70.6932 31.2381C66.3052 31.2381 63.6652 29.2181 62.9272 25.3361H59.0352C59.7732 30.9361 63.9672 34.5781 70.6072 34.5781C76.2072 34.5781 81.3252 31.6261 81.3252 26.1501C81.3252 20.4821 76.1612 18.8501 71.8492 17.9181ZM85.3801 7.9375H88.9141V13.1795H92.8741V16.0155H88.9141V28.4035C88.9141 30.5775 89.0681 31.1215 91.0881 31.1215H92.8741V34.0715H90.3121C86.3121 34.0715 85.3801 33.1795 85.3801 28.8295V16.0155H82.0781V13.1795H85.3801V7.9375ZM158.938 13.0675C156.18 13.1835 154.084 14.4675 153.036 16.8335V13.1835H149.578V34.0755H153.112V23.1255C153.112 18.4655 154.744 16.7255 158.006 16.7255C158.669 16.7256 159.331 16.7778 159.986 16.8815V13.1055C159.638 13.0752 159.288 13.0625 158.938 13.0675ZM146.215 21.3817L146.177 26.1977C146.137 29.7257 146.293 32.0937 146.719 34.0797H143.147C142.996 33.1291 142.905 32.1698 142.875 31.2077C141.595 33.3857 139.459 34.5857 135.731 34.5857C131.809 34.5857 128.547 32.4097 128.547 28.5657C128.547 23.6257 134.139 22.1597 142.681 21.2257V20.7217C142.681 16.8777 140.585 15.6357 137.943 15.6357C134.993 15.6357 133.323 17.1897 133.167 19.7897H129.517C129.827 15.2857 133.867 12.7617 137.905 12.7617C143.769 12.7617 146.255 15.4397 146.215 21.3817ZM136.507 31.7897C139.809 31.7897 142.953 30.2737 142.953 25.3437V24.0217C136.545 24.6437 132.469 25.6137 132.469 28.4877C132.469 30.4697 133.983 31.7897 136.507 31.7897ZM119.136 5.90625H115.602V34.0742H119.136V5.90625ZM122.668 5.90625H126.202V34.0742H122.668V5.90625Z"/></symbol>
+</defs></svg>
+<div id="film">
+
+<section class="s deep" id="hook">
+  <div class="pair">
+    <div class="loan" data-k="bad"><h3>Loan one</h3><dl><dt>Borrowed</dt><dd>$8,000</dd><dt>Collateral</dt><dd>10,000 fund shares</dd><dt>Share price</dt><dd>$1.00 to $0.85</dd></dl><svg viewBox="0 0 640 150"><path class="fall" d="M0 30H250C330 30 330 118 410 118H640"/></svg><b class="stamp">Rejected</b></div>
+    <div class="loan" data-k="good"><h3>Loan two</h3><dl><dt>Borrowed</dt><dd>$8,000</dd><dt>Collateral</dt><dd>10,000 fund shares</dd><dt>Share price</dt><dd>$1.00 to $0.85</dd></dl><svg viewBox="0 0 640 150"><path class="fall" d="M0 30H250C330 30 330 118 410 118H640"/></svg><b class="stamp">Rescued</b></div>
+  </div>
+  <h1 class="mid" data-w>Money wasn't the reason.</h1>
+</section>
+
+<section class="s paper" id="title"><canvas width="1920" height="1080"></canvas>
+  <div class="lock"><svg viewBox="0 0 48 30"><path class="a" d="M9.6 1H33l-6.8 13H2.8Z"/><path class="b" d="M21.8 16h23.4l-6.8 13H15Z"/></svg><span>standby.</span></div>
+  <h1 data-w>Capital ready.<br>When it matters.</h1>
+</section>
+
+<section class="s paper" id="stat">
+  <svg class="stl"><use href="#stellar"/></svg>
+  <p class="lead one">Tokenized real-world assets on Stellar</p>
+  <div class="big num"></div>
+  <div class="when"><span class="w1">January 2026</span><i></i><span class="w2">December 2026</span></div>
+  <div class="block"></div><div class="dot"></div>
+  <div class="cap2"><b>About $2M</b><span>in the Blend pools that accept them<br>August 2026</span></div>
+  <p class="src">Areas drawn to scale. Sources: Stellar Hacks 2026 review, RedStone (26 Aug 2026)</p>
+</section>
+
+<section class="s deep" id="why">
+  <h2 data-w>Only approved wallets can hold it.</h2>
+  <div class="gate"><div><b>Approved buyer</b><span class="ok">Can receive the fund</span></div><div><b>Approved buyer</b><span class="ok">Can receive the fund</span></div><div><b>Everyone else</b><span class="no">Refused by the asset itself</span></div></div>
+  <div class="flow"><svg viewBox="0 0 1600 420">
+    <path class="ln l1" d="M322 172H448"/><path class="ln l2" d="M812 172H1090"/>
+    <circle class="tok" r="17"/><g class="bar"><path d="M1062 92V252"/></g></svg>
+    <div class="nd n1"><b>Loan goes bad</b><span>Fund shares back it</span></div>
+    <div class="nd n2"><b>Auction opens</b><span>Anyone may bid</span></div>
+    <div class="nd n3"><b>Buyer arrives</b><span class="ok">Has the money</span><span class="no">Not approved by the issuer</span></div></div>
+  <p class="loss">The sale fails. <em>Lenders carry the loss.</em></p>
+</section>
+
+<section class="s paper" id="how"><canvas width="1920" height="1080"></canvas>
+  <h2 data-w>Approved buyers,<br>lined up in advance.</h2>
+  <ol><li><i>01</i><div><b>Commit capital</b><span>At a discount quoted up front</span></div></li><li><i>02</i><div><b>Match the quote</b><span>Cheapest first, never below the quote</span></div></li><li><i>03</i><div><b>Settle the auction</b><span>One transaction, on unchanged Blend</span></div></li></ol>
+</section>
+
+<section class="s stage" id="mac">
+  <div class="rig"><div class="lid"><div class="bez"><div class="scr">
+      <div class="bar"><i></i><i></i><i></i><span></span></div>
+      <div class="pg"><img id="im0"><img id="im1"></div><svg id="cur" viewBox="0 0 28 34"><path d="M3 2v25l6.6-6 4.2 9.8 4.8-2-4.2-9.6H24Z" fill="#0C2219" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><div id="ping"></div>
+    </div><u></u></div></div><div class="base"><i></i></div><div class="shade"></div></div>
+  <div class="fast">Sped up</div>
+</section>
+
+<section class="s paper" id="trust">
+  <div class="l"><div class="huge num">0</div><p>tests against Blend's<br>real contracts, all passing</p></div>
+  <ul><li><b>A fake pool asks for the capital</b><span>Refused</span></li><li><b>The issuer freezes a provider</b><span>Skipped, and earns nothing</span></li><li><b>The price falls again mid-auction</b><span>Waits until every quote is met</span></li><li><b>Settlement comes late</b><span>Lenders repaid before the borrower</span></li></ul>
+</section>
+
+<section class="s sand" id="who">
+  <h2 data-w>Everyone gets something they lack today.</h2>
+  <div class="cols">
+    <div><svg viewBox="0 0 64 64"><path d="M8 26 32 10l24 16M14 28v20M26 28v20M38 28v20M50 28v20M8 54h48"/></svg><b>Fund holders</b><span>Borrow dollars without selling the fund</span></div>
+    <div><svg viewBox="0 0 64 64"><path d="M32 8 56 20 32 32 8 20ZM8 32l24 12 24-12M8 44l24 12 24-12"/></svg><b>Lending pools</b><span>New collateral with a visible exit</span></div>
+    <div><svg viewBox="0 0 64 64"><path d="M32 7 54 15v16c0 14-9 22-22 27C19 53 10 45 10 31V15ZM22 32l7 7 14-15"/></svg><b>Issuers</b><span>Approvals and freezes stay in force</span></div>
+    <div><svg viewBox="0 0 64 64"><path d="M12 54V38h12v16M26 54V26h12v28M40 54V12h12v42M6 54h52"/></svg><b>Capital providers</b><span>A fee for waiting, a discount for acting</span></div>
+  </div>
+</section>
+
+<section class="s sun" id="stellar-s">
+  <svg class="stl"><use href="#stellar"/></svg>
+  <div class="g"><div><b>$5B+</b><span>of real-world assets already here</span></div><div><b>Built in</b><span>Who may hold an asset is enforced by the network</span></div><div><b>~5 s</b><span>ledgers turn an auction into a schedule</span></div><div><b>1 call</b><span>fills, repays and withdraws on Blend</span></div></div>
+</section>
+
+<section class="s deep" id="close"><canvas width="1920" height="1080"></canvas>
+  <h1 data-w>Put $5 billion<br>to work.</h1>
+  <div class="end"><div class="lk"><svg><use href="#mark"/></svg>standby.</div><p class="tag">Capital ready. When it matters.</p><p class="url">standby-phi.vercel.app</p><p class="git">github.com/successaje/standby</p></div>
+  <div class="ft"><span>Built on</span><svg class="stl"><use href="#stellar"/></svg><em>Testnet prototype. Not audited.</em></div>
+</section>
+<div id="sub"><span></span></div>
+</div><script src="/assets/glass.js"></script><script src="film.js"></script></body></html>

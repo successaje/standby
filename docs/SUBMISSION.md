@@ -21,17 +21,15 @@ Deadline: **29 December 2026, 21:00 UTC+1**. Check the hackathon page for its ex
 
 ## To do
 
-- [ ] **Demo video**, about 3 minutes. Outline below.
+- [x] Demo video, 3:00, built from [`video/`](../video/README.md)
+- [ ] Upload the video (YouTube or similar) and add its link to the BUIDL page and README.
+- [x] A full practice market run on the public site, freeze included, [settled at +196](https://stellar.expert/explorer/testnet/tx/91337e06f784f9133248dfc3df657285f9e0fcb246bdccbc5311f84bdf037d8e)
 - [ ] Give judges the Vercel link. The Render mirror sleeps after 15 idle minutes and takes about a minute to wake.
 - [ ] Test the provider console with the real Freighter extension (only the API path has been tested).
 - [ ] BUIDL page: title, the line, the two-sentence description, `standby-app-icon.png` as logo, `standby-og.png` as cover, repo link, video link, testnet addresses.
 
-## Video outline (about 3 minutes)
+## What the video covers
 
-1. **0:00 · Two loans.** Open Proof and press Replay. Two identical $8,000 loans, the same fall in NAV, the same auction. One stamps Failed, the other Settled. Click both receipts.
-2. **0:35 · Why the first one failed.** The liquidator had the money. The fund's issuer hadn't approved it, so the token itself refused the transfer. $3B+ of tokenized assets on Stellar, about $2M in the lending pools that accept them.
-3. **1:00 · The guarantee.** Overview: how much can be exited right now, at what discount, against how much debt.
-4. **1:25 · Break it.** In the stress tool, take away the largest provider, then drop NAV 30%. Show it saying plainly what is not covered.
-5. **1:55 · What the vault enforces.** Bound capital, quotes as minimums, cover that can't leave mid-auction. Show the fake-pool test: v5 loses 10,000, v6 refuses.
-6. **2:20 · Why anyone commits capital.** Standby fee while waiting, quoted discount when settling. Show fees earned on the provider table.
-7. **2:40 · Close.** Show `#/app/practice`: judges can run their own market. Same Blend code as mainnet, the live link, the repo.
+Hook (two loans) · Standby · Stellar's growth and the lending gap · why ordinary liquidations fail · how Standby works · the live app: coverage, stress tool, practice market with a freeze, two-loan proof · 38 tests · who it's for · why Stellar · links.
+
+Judging: working product 30, innovation 25, market fit 25, code quality 20. A video is optional; judges clone and run the project.
