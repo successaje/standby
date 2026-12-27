@@ -112,12 +112,12 @@
         <div class="hero-copy">
           <div class="kicker reveal">For lending pools, fund issuers and the capital behind them</div>
           <h1 class="reveal d1">A guaranteed exit for tokenized fund&nbsp;<em>collateral.</em></h1>
-          <p class="lead reveal d2">Lenders only accept collateral they can sell when a loan fails. Fund tokens can only be held by wallets their issuer approves, so ordinary liquidators can't buy them. Standby is committed, issuer-approved capital that buys the collateral at a quoted discount, in one transaction, at the right ledger.</p>
+          <p class="lead reveal d2">Lenders only accept collateral they can sell when a loan fails. Fund tokens can only be held by wallets their issuer approves, so ordinary liquidators can't buy them. Standby is committed, issuer-approved capital that buys the collateral at a quoted discount, in one transaction.</p>
           <div class="cta reveal d3">
             <a class="btn lg" href="#/app/overview">Open the desk <span class="arrow">→</span></a>
             <a class="link" href="#/" data-anchor="how">See how it works</a>
           </div>
-          <a class="proof-line reveal d3" href="#/app/proof">Live on Stellar testnet against an unmodified Blend v2 pool <b>See the proof →</b></a>
+          <a class="proof-line reveal d3" href="#/app/proof">Live on Stellar testnet, on the same Blend code that runs on mainnet <b>See the proof →</b></a>
         </div>
         <a class="cert reveal d2" id="hero-cert" href="#/" data-anchor="guarantee" aria-live="polite">
           <div class="cert-head"><span class="l"><span class="light green" id="hc-light"></span>Exit guarantee · TBENJI → TUSDC</span><span>No. <span class="num" id="hc-no">…</span></span></div>
@@ -132,13 +132,13 @@
             </div>
             <div id="hc-chart"></div>
           </div>
-          <div class="cert-foot"><span>Read from vault <span class="num" id="hc-vault">…</span></span><span>Fills at ledger +195 of each auction</span></div>
+          <div class="cert-foot"><span>Read from vault <span class="num" id="hc-vault">…</span></span><span>Settles in one transaction</span></div>
         </a>
       </div>
 
       <div class="clauses reveal">
         <div class="clause"><div class="n">§ 1</div><h3>Only approved holders</h3><p>Every provider is on the issuer's allow-list. Collateral never lands in a wallet that can't hold it.</p></div>
-        <div class="clause"><div class="n">§ 2</div><h3>Priced at the provider's quote</h3><p>The winning provider gets collateral worth the debt at its stated discount. The rest goes back to the borrower.</p></div>
+        <div class="clause"><div class="n">§ 2</div><h3>The quote is the price</h3><p>Each provider gets collateral worth the debt at its stated discount, no less and no more. The rest goes back to the borrower.</p></div>
         <div class="clause"><div class="n">§ 3</div><h3>Freezes are routed around</h3><p>A frozen provider is skipped. A frozen vault or pool pauses the market until the issuer lifts it. Nothing fails halfway.</p></div>
       </div>
 
@@ -197,7 +197,7 @@
         <div class="panel flow">
           <h4 class="c-signal">With Standby</h4>
           <div class="node"><span class="ic" style="background:var(--signal-soft);color:var(--signal)"><svg><use href="#i-radar"/></svg></span><div><b>Any keeper</b><small>no keys, no approval</small></div></div>
-          <div class="edge good"><span>execute at +195</span></div>
+          <div class="edge good"><span>execute, once every quote is met</span></div>
           <div class="node"><span class="ic" style="background:var(--signal-soft);color:var(--signal)"><svg><use href="#i-shield"/></svg></span><div><b>Standby vault</b><small>fill · repay · withdraw</small></div></div>
           <div class="edge good"><span>one transaction</span></div>
           <div class="node"><span class="ic" style="background:var(--signal-soft);color:var(--signal)"><svg><use href="#i-checkc"/></svg></span><div><b>Approved provider</b><small>receives the collateral</small></div></div>
@@ -354,12 +354,13 @@
     <div class="section-title reveal"><span class="eyebrow">FAQ</span><h2>Questions we'd ask too.</h2></div>
     <div class="faq reveal">
       <details open><summary>Does the Standby vault hold the restricted token?</summary><p>Only for the length of one transaction. The issuer approves the vault the same way it approves the pool. During a fill the pool sends the lot to the vault, which passes each provider exactly its share and the borrower the rest before the transaction ends. Between fills the vault holds providers' TUSDC and, at most, refunds owed to frozen borrowers.</p></details>
-      <details><summary>Who triggers a fill?</summary><p>Anyone. <span class="mono">execute</span> needs no signature from a provider. The vault itself enforces the timing (<span class="mono">TooEarly</span>) and capacity (<span class="mono">NoCapacity</span>), so a keeper can't make it fill badly.</p></details>
-      <details><summary>Why fill at ledger +195 and not immediately?</summary><p>Blend's auction gives out 0.5% more of the collateral each ledger. Before about +195 the lot is worth less than the debt it costs to repay. After +200 the debt side starts decaying, which turns into bad debt for lenders. +195 is the first ledger where the trade is fair.</p></details>
+      <details><summary>Who triggers a fill?</summary><p>Anyone. <span class="mono">execute</span> needs no signature from a provider. The vault enforces the timing, the quotes, the capacity and the age of the price, so a keeper can't make it settle badly.</p></details>
+      <details><summary>When does Standby settle?</summary><p>At the first ledger where the auction pays every quote it uses. Blend gives out 0.5% more of the collateral each ledger, so early on the lot is worth less than the debt. The vault works out the ledger from the oracle price: +192 for a 1.50% quote and +195 for 3.00% after a fall from $1.00 to $0.85, and later if NAV falls further.</p></details>
       <details><summary>What if the issuer freezes someone?</summary><p>Standby reads each holder's authorization before it fills. A frozen provider is skipped and the next quote fills instead. If the issuer freezes the Standby vault or the lending pool, that market is paused: nothing moves until the freeze is lifted, and nothing fails halfway. A frozen borrower is still liquidated, and their refund waits in the vault.</p></details>
       <details><summary>Who keeps the extra collateral?</summary><p>The borrower. The winning provider receives collateral worth the repaid debt at its quoted discount to NAV, priced by the pool's own oracle. Anything left in the auction lot goes back to the borrower, so being liquidated costs them the winning quote instead of whatever the auction happens to give.</p></details>
-      <details><summary>What happens if no provider has enough capital?</summary><p>The vault refuses with <span class="mono">NoCapacity</span> and the auction carries on as a normal Blend auction. The coverage ratio exists to show that risk ahead of time.</p></details>
-      <details><summary>Does Blend need to change anything?</summary><p>No. Everything on testnet runs against unmodified Blend v2 contracts built from the public repository.</p></details>
+      <details><summary>What happens if no provider has enough capital?</summary><p>The vault refuses with <span class="mono">NoCapacity</span>, moves nothing, and the auction carries on as a normal Blend auction. The stress tool on the Overview screen shows that risk ahead of time.</p></details>
+      <details><summary>Does Blend need to change anything?</summary><p>No. The current testnet market runs new instances of the exact Blend v2 code deployed on mainnet, matched by hash.</p></details>
+      <details><summary>Why would a provider keep capital idle?</summary><p>Two payments: a standby fee while it waits, and its quoted discount when it settles. Anyone can fund the fee, typically the lending pool's operator. It streams to eligible capital by the ledger and stops for capital under notice.</p></details>
       <details><summary>Is TBENJI a real asset?</summary><p>No. It's a test token on testnet that mimics a restricted tokenized fund. Its issuer account and NAV oracle are both test fixtures.</p></details>
     </div>
   </div>
@@ -433,7 +434,7 @@
   <div class="wrap docs">
     <nav>
       <div class="k">Overview</div><a href="#/docs" data-anchor="d-what">What Standby is</a><a href="#/docs" data-anchor="d-flow">The fill flow</a>
-      <div class="k">Why it exists</div><a href="#/docs" data-anchor="d-cases">Use cases</a><a href="#/docs" data-anchor="d-stellar">Why Stellar</a><a href="#/docs" data-anchor="d-impact">What it unlocks</a><a href="#/docs" data-anchor="d-road">Road to mainnet</a><a href="#/docs" data-anchor="d-risks">Risks and open questions</a>
+      <div class="k">Why it exists</div><a href="#/docs" data-anchor="d-cases">Use cases</a><a href="#/docs" data-anchor="d-fees">Standby fees</a><a href="#/docs" data-anchor="d-stellar">Why Stellar</a><a href="#/docs" data-anchor="d-impact">What it unlocks</a><a href="#/docs" data-anchor="d-road">Road to mainnet</a><a href="#/docs" data-anchor="d-risks">Risks and open questions</a>
       <div class="k">Reference</div><a href="#/docs" data-anchor="d-api">Vault interface</a><a href="#/docs" data-anchor="d-errors">Errors</a><a href="#/docs" data-anchor="d-freeze">Issuer freezes</a><a href="#/docs" data-anchor="d-keeper">Keeper rules</a>
       <div class="k">Providers</div><a href="#/docs" data-anchor="d-wallet">Connect a wallet</a><a href="#/docs" data-anchor="d-demo">Live demo</a>
       <div class="k">Run it</div><a href="#/docs" data-anchor="d-run">Run locally</a><a href="#/docs" data-anchor="d-ids">Testnet addresses</a>
@@ -441,7 +442,7 @@
     <article class="prose">
       <span class="eyebrow">Documentation</span>
       <h1 id="d-what">Standby vault</h1>
-      <p>Standby is a Soroban contract that fills Blend v2 liquidation auctions for collateral whose issuer restricts who can hold it. Approved providers commit capital at a discount, and anyone can trigger a fill once the auction reaches the right ledger. The winning provider's quote is the price of the fill: it receives collateral worth the repaid debt at that discount, and the rest goes back to the borrower.</p>
+      <p>Standby is a Soroban contract that fills Blend v2 liquidation auctions for collateral whose issuer restricts who can hold it. Approved providers commit capital at a discount, and anyone can trigger settlement once the auction meets the quotes. A provider's quote is its price: it receives collateral worth the debt it repaid at that discount, and the rest goes back to the borrower.</p>
 
       <h2 id="d-cases">Use cases</h2>
       <p>Standby has one job: make sure a restricted fund token always has an approved buyer when a loan backed by it fails. Four kinds of user meet around that job.</p>
@@ -451,18 +452,22 @@
           <tr><td><b>Fund holders</b><br><span class="muted">treasuries, businesses, funds, DAOs</span></td><td>Deposit fund shares in a Blend pool that lists them and borrow stablecoins</td><td>Liquidity without redeeming or selling, while the shares keep earning</td></tr>
           <tr><td><b>Lending pools</b><br><span class="muted">Blend pool creators and curators</span></td><td>List the fund token as collateral and point Standby at the pool</td><td>A new collateral class with a live, visible exit, so lenders aren't left with bad debt</td></tr>
           <tr><td><b>Fund issuers</b></td><td>Approve the Standby vault and the provider desks on the token's allow-list</td><td>A new use for the fund without giving up who may hold it, or the ability to freeze</td></tr>
-          <tr><td><b>Capital providers</b><br><span class="muted">market makers, desks, the issuer itself</span></td><td>Commit stablecoins behind a quote such as "NAV minus 1.5%", with a notice period to withdraw</td><td>Fund shares at a discount whenever they fill, priced by the pool's own oracle</td></tr>
-          <tr><td><b>Keepers</b></td><td>Call <code>execute</code> once an auction reaches ledger +195</td><td>Nothing to trust or sign: the vault enforces timing, capacity and freezes itself</td></tr>
+          <tr><td><b>Capital providers</b><br><span class="muted">market makers, desks, the issuer itself</span></td><td>Commit stablecoins behind a quote such as "NAV minus 1.5%", with a notice period to withdraw</td><td>A standby fee while they wait, and fund shares at their quoted discount when they settle</td></tr>
+          <tr><td><b>Keepers</b></td><td>Call <code>execute</code> once the vault's <code>check</code> says ready</td><td>Nothing to trust or sign: the vault enforces timing, capacity and freezes itself</td></tr>
         </tbody>
       </table>
       <h3>An example</h3>
       <p>A small importer keeps its cash reserve in a tokenized Treasury fund on Stellar. A supplier wants paying in USDC on Friday. Without coverage, no pool will lend against the fund at any size, so the importer redeems through the issuer and waits, or sells. With a pool that lists the fund behind Standby, it borrows the USDC in one transaction and keeps earning on the reserve. If the fund's price falls and the loan goes underwater, an approved provider buys the shares out of the auction at its quote, the lenders are repaid, and the importer gets back whatever collateral is left over.</p>
 
+      <h2 id="d-fees">Who pays for capital that waits</h2>
+      <p>Capital on call has a cost whether or not a loan fails. In vault v6 a provider is paid twice: a <b>standby fee</b> while it waits, and its <b>quoted discount</b> when it settles. The first is funded by whoever needs the coverage, usually the lending pool's operator, with <code>fund_fees</code>. The second is paid by the borrower out of the collateral.</p>
+      <p>What it costs a pool is simple to work out: the share of debt covered, times the fee rate. As an illustration, covering 50% of a pool's debt at a 2% yearly fee adds 1% a year to the cost of that debt. Those rates are an example, not a market quote; no provider has priced this yet. The rate running on testnet is set high so the fee is visible within minutes.</p>
+
       <h2 id="d-stellar">Why Stellar</h2>
       <ul>
         <li><b>The funds are already here.</b> Stellar hosts tokenized money-market and Treasury funds; Franklin Templeton's BENJI was the first U.S.-registered money-market fund to use a public blockchain as its system of record (<a href="https://stellar.org/case-studies/franklin-templeton" target="_blank" rel="noopener">Stellar case study ↗</a>).</li>
         <li><b>Asset controls are part of the protocol.</b> <code>AUTH_REQUIRED</code>, <code>AUTH_REVOCABLE</code> and clawback are enforced by the network itself, and the Stellar Asset Contract carries them into Soroban. Standby reads the same <code>authorized</code> flag the network enforces, so it can never route collateral to someone who can't hold it.</li>
-        <li><b>Ledgers you can aim at.</b> About five seconds per ledger makes a Blend auction a schedule, not a race: Standby fills at +195, about sixteen minutes in.</li>
+        <li><b>Ledgers you can aim at.</b> About five seconds per ledger makes a Blend auction a schedule, not a race: Standby knows the ledger it will settle at, usually about sixteen minutes in.</li>
         <li><b>Cheap enough to be routine.</b> A whole fill, repay and withdraw is one Soroban transaction; the Iona fill on testnet cost 0.24 XLM in fees.</li>
         <li><b>Composable lending.</b> Blend's public <code>submit_with_allowance</code> lets a contract fill, repay and withdraw in one call. Standby needs no fork, no new pool and no special permissions from Blend.</li>
       </ul>
@@ -484,44 +489,56 @@
         <li><b>A written rule for freeze losses.</b> A pause that runs past +200 costs lenders bid decay (about 136 TUSDC in the Orin run). Who bears it has to be agreed before launch.</li>
         <li><b>Spread the capacity.</b> One provider holds most of today's testnet capacity. Mainnet needs several, ideally including the issuer.</li>
         <li><b>A keeper network.</b> Package the keeper as a small open-source bot so any operator can run it.</li>
-        <li><b>An audit.</b> The vault is tested against the real Blend contracts (17 tests) but has not been audited.</li>
+        <li><b>An audit.</b> The vault is tested against the real Blend contracts (30 tests) but has not been audited.</li>
       </ol>
 
       <h2 id="d-risks">Risks and open questions</h2>
       <ul>
-        <li><b>Concentration.</b> The guarantee is only as deep as the committed capital. The depth curve shows it live; today 1.03× the debt, mostly from one provider.</li>
+        <li><b>Concentration.</b> The guarantee is only as deep as the committed capital. The depth curve shows it live; the stress tool shows what is left if the largest provider goes.</li>
         <li><b>Freezes during an auction.</b> Standby never fails halfway, but a long pause still lets the auction decay.</li>
-        <li><b>Price.</b> Standby prices fills with the pool's own oracle. A wrong price is a wrong fill, for Standby and for the pool alike.</li>
+        <li><b>Price.</b> Standby prices fills with the pool's own oracle and refuses prices over 24 hours old. A wrong price that is recent is still a wrong fill, for Standby and for the pool alike.</li>
+        <li><b>All or nothing.</b> Standby settles an auction only if its capital covers the whole bid. With too little capital it refuses, and settles late if the bid shrinks enough to fit.</li>
         <li><b>Keeper liveness.</b> If nobody calls <code>execute</code> in the window, the auction runs like any other Blend auction.</li>
-        <li><b>Provider exits.</b> Capital under notice stops counting immediately, so a provider can't leave in the middle of a crisis without everyone seeing it.</li>
+        <li><b>Provider exits.</b> Capital under notice stops counting for new loans at once, but still settles any auction already open, and can't leave for 401 ledgers (about 33 minutes on testnet). A production market would set this in days.</li>
       </ul>
 
       <h2 id="d-flow">The fill flow</h2>
       <p>One call to <code>execute</code> works down the queue, cheapest quote first. Each provider fills the whole percent of what is left that its available capital covers (Blend v2 fills a percent of the remaining auction). For each share it runs three Blend requests in one <code>submit_with_allowance</code>, then splits the lot:</p>
       <pre><code><span class="c">// vault is `from`, `spender` and `to`; the issuer approves the vault like the pool</span>
 <span class="k">FillUserLiquidationAuction</span>(user, pct)   <span class="c">// this provider's share of what is left</span>
-<span class="k">Repay</span>(debt_asset, available)             <span class="c">// pay the debt from provider capital</span>
+<span class="k">Repay</span>(debt_asset, cost)                  <span class="c">// pay the debt from provider capital</span>
 <span class="k">WithdrawCollateral</span>(collateral, MAX)      <span class="c">// the lot comes to the vault</span>
 <span class="c">// then, at the pool oracle's prices:</span>
-provider  ← spent × price(debt) ÷ price(collateral) ÷ (1 − discount)   <span class="c">// capped at the lot</span>
+provider  ← spent × price(debt) ÷ price(collateral) ÷ (1 − discount)   <span class="c">// or the whole call reverts</span>
 borrower  ← lot − provider's share                               <span class="c">// held for claim_refund if frozen</span></code></pre>
       <p>Blend checks health once after all requests and only then moves tokens. If the issuer has frozen the borrower, the fill still goes through and their refund waits in the vault until <code>claim_refund</code> can deliver it.</p>
       <h2 id="d-api">Vault interface</h2>
-      <pre><code><span class="k">fn</span> <span class="t">__constructor</span>(debt_asset: Address, notice_ledgers: u32)
-<span class="k">fn</span> <span class="t">commit</span>(provider: Address, amount: i128, discount_bps: u32) -> Commitment   <span class="c">// provider auth</span>
-<span class="k">fn</span> <span class="t">request_withdraw</span>(provider: Address, amount: i128) -> Commitment        <span class="c">// starts notice</span>
-<span class="k">fn</span> <span class="t">withdraw</span>(provider: Address) -> i128                                     <span class="c">// after notice</span>
-<span class="k">fn</span> <span class="t">wait</span>(pool: Address, user: Address) -> u32                               <span class="c">// ledgers until fill</span>
-<span class="k">fn</span> <span class="t">execute</span>(pool: Address, user: Address, collateral: Address) -> Vec&lt;Address&gt;  <span class="c">// no auth; returns fillers</span>
-<span class="k">fn</span> <span class="t">market</span>(pool, collateral) -> Market                                <span class="c">// paused · eligible · frozen · capacity</span>
-<span class="k">fn</span> <span class="t">quote</span>(pool, collateral, spent: i128, discount_bps: u32) -> i128         <span class="c">// provider's share</span>
-<span class="k">fn</span> <span class="t">owed</span>(user, collateral) -> i128     <span class="k">fn</span> <span class="t">claim_refund</span>(user, collateral) -> i128   <span class="c">// anyone can call</span>
-<span class="k">fn</span> <span class="t">coverage</span>() -> Coverage     <span class="k">fn</span> <span class="t">providers</span>() -> Vec&lt;Address&gt;     <span class="k">fn</span> <span class="t">get_commitment</span>(p) -> Option&lt;Commitment&gt;</code></pre>
+      <pre><code><span class="k">fn</span> <span class="t">__constructor</span>(debt_asset, factory, notice: u32, max_price_age: u64, min_commit: i128)
+<span class="c">// providers (signed by the provider); every commitment is bound to one pool and one collateral asset</span>
+<span class="k">fn</span> <span class="t">commit</span>(provider, pool, collateral, amount: i128, discount_bps: u32) -> Commitment
+<span class="k">fn</span> <span class="t">request_withdraw</span>(provider, pool, collateral, amount: i128) -> Commitment   <span class="c">// starts notice</span>
+<span class="k">fn</span> <span class="t">withdraw</span>(provider, pool, collateral) -> i128   <span class="c">// after notice</span>
+<span class="k">fn</span> <span class="t">claim_fees</span>(provider, pool, collateral) -> i128
+<span class="c">// pool operator, or anyone</span>
+<span class="k">fn</span> <span class="t">fund_fees</span>(from, pool, collateral, amount: i128, ledgers: u32) -> i128
+<span class="c">// settlement: no signature needed</span>
+<span class="k">fn</span> <span class="t">check</span>(pool, user, collateral) -> Check   <span class="c">// code (0 = ready) · offset · settle_at · debt · capacity · providers</span>
+<span class="k">fn</span> <span class="t">execute</span>(pool, user, collateral) -> Vec&lt;Address&gt;   <span class="c">// returns the providers used</span>
+<span class="k">fn</span> <span class="t">claim_refund</span>(user, collateral) -> i128
+<span class="c">// views</span>
+<span class="k">fn</span> <span class="t">market</span>(pool, collateral) -> Market   <span class="c">// paused · eligible · frozen · capacity · largest</span>
+<span class="k">fn</span> <span class="t">coverage</span>(pool, collateral) -> Coverage
+<span class="k">fn</span> <span class="t">providers</span>(pool, collateral) -> Vec&lt;Address&gt;
+<span class="k">fn</span> <span class="t">get_commitment</span>(provider, pool, collateral) -> Option&lt;Commitment&gt;
+<span class="k">fn</span> <span class="t">fee_stream</span>(pool, collateral) -> Stream
+<span class="k">fn</span> <span class="t">quote</span>(pool, collateral, spent: i128, discount_bps: u32) -> i128
+<span class="k">fn</span> <span class="t">owed</span>(user, collateral) -> i128
+<span class="k">fn</span> <span class="t">config</span>() -> Config</code></pre>
       <h2 id="d-errors">Errors</h2>
       <div class="tbl"><table><thead><tr><th>Code</th><th>Name</th><th>When</th></tr></thead><tbody>
-        <tr><td class="mono">1</td><td class="mono">TooEarly</td><td>Fewer than 195 ledgers since the auction started</td></tr>
-        <tr><td class="mono">2</td><td class="mono">NoCapacity</td><td>All available capital together can't cover the debt</td></tr>
-        <tr><td class="mono">3</td><td class="mono">BadAmount</td><td>Zero, negative, or more than available</td></tr>
+        <tr><td class="mono">1</td><td class="mono">TooEarly</td><td>The auction does not meet every quote it would use yet</td></tr>
+        <tr><td class="mono">2</td><td class="mono">NoCapacity</td><td>Eligible capital can't cover the whole auction</td></tr>
+        <tr><td class="mono">3</td><td class="mono">BadAmount</td><td>Zero, below the minimum commitment, or more than available</td></tr>
         <tr><td class="mono">4</td><td class="mono">BadDiscount</td><td>Discount above 10%</td></tr>
         <tr><td class="mono">5</td><td class="mono">NoticeNotOver</td><td>Withdrawing before the notice period ends</td></tr>
         <tr><td class="mono">6</td><td class="mono">NothingPending</td><td>Withdrawing with nothing under notice</td></tr>
@@ -529,6 +546,14 @@ borrower  ← lot − provider's share                               <span class
         <tr><td class="mono">8</td><td class="mono">NoPrice</td><td>The pool oracle has no price for the debt or collateral asset</td></tr>
         <tr><td class="mono">9</td><td class="mono">NothingOwed</td><td><code>claim_refund</code> with no refund held</td></tr>
         <tr><td class="mono">10</td><td class="mono">MarketPaused</td><td>The issuer froze the vault or the pool on this collateral</td></tr>
+        <tr><td class="mono">11</td><td class="mono">StalePrice</td><td>The oracle price is older than the vault accepts (24 hours on testnet)</td></tr>
+        <tr><td class="mono">12</td><td class="mono">QuoteNotMet</td><td>A fill paid a provider less than its quote; everything reverts</td></tr>
+        <tr><td class="mono">13</td><td class="mono">UnknownPool</td><td>The pool was not deployed by the vault's Blend factory</td></tr>
+        <tr><td class="mono">14</td><td class="mono">NotApproved</td><td>The issuer has not authorized this provider on the collateral</td></tr>
+        <tr><td class="mono">15</td><td class="mono">MarketFull</td><td>The market already has 8 providers</td></tr>
+        <tr><td class="mono">16</td><td class="mono">UnsupportedAuction</td><td>The auction holds more than one debt or collateral asset</td></tr>
+        <tr><td class="mono">17</td><td class="mono">NoAuction</td><td>No open liquidation for this user</td></tr>
+        <tr><td class="mono">18</td><td class="mono">BadConfig</td><td>The notice is shorter than an auction, or the price age is over a day</td></tr>
       </tbody></table></div>
       <h2 id="d-freeze">Issuer freezes</h2>
       <p>Assets like TBENJI are <code>AUTH_REVOCABLE</code>: the issuer can freeze any holder at any time. Before every fill the vault reads authorization from the collateral's Stellar Asset Contract:</p>
@@ -538,11 +563,11 @@ borrower  ← lot − provider's share                               <span class
         <tr><td>The Blend pool</td><td>Pauses the market the same way. Nobody can withdraw the collateral, so filling would only strand it.</td></tr>
         <tr><td>The borrower</td><td>Fills anyway. The borrower's refund is held and delivered by <code>claim_refund</code> once unfrozen.</td></tr>
       </tbody></table></div>
-      <p>Without this, freezing a single provider made the transfer to it fail and the whole liquidation revert, so one frozen liquidator could block every fill. The keeper reads <code>market()</code> first and holds instead of sending a transaction that would fail.</p>
+      <p>Without this, freezing a single provider made the transfer to it fail and the whole liquidation revert, so one frozen liquidator could block every fill. The keeper reads <code>check()</code> first and holds instead of sending a transaction that would fail.</p>
       <h2 id="d-keeper">Keeper rules</h2>
       <p>Three rules learned running this on testnet:</p>
       <ol>
-        <li><b>Simulate only after <code>wait() == 0</code>.</b> A transaction simulated while the vault returns <code>TooEarly</code> gets a truncated footprint and fails on-chain.</li>
+        <li><b>Simulate only after <code>check()</code> returns code 0.</b> A transaction simulated while the vault returns <code>TooEarly</code> gets a truncated footprint and fails on-chain.</li>
         <li><b>Search for a valid liquidation size.</b> Blend rejects liquidations that leave health outside 1.03–1.15, so mild markdowns need a partial auction (80% for Iona).</li>
         <li><b>Check the final status, not just the simulation.</b> An expected contract error can come back as a result value instead of a thrown error.</li>
       </ol>
@@ -559,18 +584,19 @@ borrower  ← lot − provider's share                               <span class
       <p><b>Start a live liquidation</b> on the auction desk runs the whole story on testnet with a fresh test borrower:</p>
       <ol>
         <li>The issuer approves the borrower and sends 10,000 TBENJI.</li>
-        <li>NAV is reset to $1.00 and the borrower takes 7,800 TUSDC.</li>
+        <li>NAV is reset to $1.00 and the borrower takes 8,000 TUSDC.</li>
         <li>NAV is marked down to $0.85.</li>
         <li>Blend opens an auction for the smallest valid share of the position.</li>
       </ol>
-      <p>A keeper in the local server checks <code>wait()</code> every 10 seconds and calls <code>execute</code> as soon as it reaches 0. Like any keeper, it holds no provider keys. Only one run can be active at a time, and a run that a restart cuts off is marked failed.</p>
+      <p>A keeper in the local server calls <code>check()</code> every 10 seconds and <code>execute</code> as soon as it says ready. Like any keeper, it holds no provider keys. Only one run can be active at a time, and a run that a restart cuts off is marked failed.</p>
       <h2 id="d-run">Run locally</h2>
       <pre><code><span class="c"># contracts (Rust 1.81, soroban-sdk 22)</span>
-cd spike/standby-vault && cargo build --target wasm32-unknown-unknown --release
+cd contracts/standby-vault && cargo build --target wasm32-unknown-unknown --release
 <span class="c"># tests against real Blend contracts</span>
-cd spike/blend-contracts-v2 && cargo test -p test-suites --test test_standby_spike
+./blend-tests/setup.sh
+cd blend-tests/blend-contracts-v2 && cargo test -p test-suites --test test_standby_spike
 <span class="c"># this app, reading testnet</span>
-cd spike/testnet && npm install && node server.js   <span class="c"># → http://localhost:4173</span></code></pre>
+cd app && npm install && node server.js   <span class="c"># → http://localhost:4173</span></code></pre>
       <h2 id="d-ids">Testnet addresses</h2>
       <div class="grid" style="gap:10px" id="docs-ids"></div>
     </article>
@@ -607,7 +633,7 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
 <section class="view" id="v-auctions">
   <div class="wrap">
     <div class="page-head"><div><h1>Live liquidations</h1>
-      <p>Blend v2 Dutch auctions on testnet. The collateral lot grows 0.5% per ledger, and after ledger 200 the debt bid starts to decay. Standby fills where the lot first covers the debt.</p></div></div>
+      <p>Blend v2 Dutch auctions on testnet. The collateral lot grows 0.5% per ledger, and after ledger 200 the debt bid starts to decay. Standby settles at the first ledger where the auction pays every quote it uses.</p></div></div>
     <div id="auc-body"></div>
   </div>
 </section>
