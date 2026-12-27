@@ -85,7 +85,7 @@ function status(b) {
   if (b.health != null && b.health < 1) return ['bad', 'Liquidatable'];
   return ['good', 'Healthy'];
 }
-const roleOf = (name) => (S?.borrowers?.some((b) => b.demo && b.who === name) ? 'Borrower' : 0) || ({ meridian: 'Provider', northwind: 'Provider', atlas: 'Provider', asha: 'Borrower', bela: 'Borrower', vulture: 'Liquidator', ivy: 'Borrower', ivan: 'Borrower', iris: 'Borrower', iona: 'Borrower' }[name] || 'Holder');
+const roleOf = (name) => (S?.borrowers?.some((b) => b.demo && b.who === name) ? 'Borrower' : 0) || ({ meridian: 'Provider', northwind: 'Provider', atlas: 'Provider', cora: 'Borrower', dario: 'Borrower', asha: 'Borrower', bela: 'Borrower', vulture: 'Liquidator', ivy: 'Borrower', ivan: 'Borrower', iris: 'Borrower', iona: 'Borrower' }[name] || 'Holder');
 
 /* ---------- charts -------------------------------------------------------------------------- */
 /* ---------- exit depth: TUSDC you can exit, against discount ---------------------------------- */
@@ -788,7 +788,7 @@ function renderIssuer() {
 }
 
 const PHASES = [
-  [/^bela adds|^asha adds/, 'Two identical loans'], [/^atlas adds/, 'Vault v6 · second market, on mainnet Blend code'],
+  [/^asha adds|^bela adds|^(asha|bela): 10,000/, 'First pair of loans · our script crashed, both settled late'], [/^cora adds|^dario adds|^(cora|dario): 10,000/, 'Two identical loans, one difference'], [/^atlas adds/, 'Vault v6 · second market, on mainnet Blend code'],
   [/NAV markdown TBENJI 0\.75 -> 0\.55/, 'Round 3 · Iona via vault v2'], [/deploy StandbyVault v2|v2 providers|meridian \(provider\)/, 'Vault v2 · provider commitments'],
   [/NAV markdown TBENJI 0\.85 -> 0\.75/, 'Round 2 · Iris'], [/NAV markdown TBENJI 1\.00 -> 0\.85/, 'Round 1 · Ivy & Ivan'],
 ];

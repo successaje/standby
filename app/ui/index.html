@@ -498,6 +498,7 @@
         <li><b>Freezes during an auction.</b> Standby never fails halfway, but a long pause still lets the auction decay.</li>
         <li><b>Price.</b> Standby prices fills with the pool's own oracle and refuses prices over 24 hours old. A wrong price that is recent is still a wrong fill, for Standby and for the pool alike.</li>
         <li><b>All or nothing.</b> Standby settles an auction only if its capital covers the whole bid. With too little capital it refuses, and settles late if the bid shrinks enough to fit.</li>
+        <li><b>Late settlements favour the borrower.</b> After +200 Blend writes off part of the debt, but the vault still returns all leftover collateral to the borrower. In our late run Bela got 2,300 TBENJI back while lenders lost 1,560 TUSDC. That collateral should go to lenders first; how to do it with Blend is an open question.</li>
         <li><b>Keeper liveness.</b> If nobody calls <code>execute</code> in the window, the auction runs like any other Blend auction.</li>
         <li><b>Provider exits.</b> Capital under notice stops counting for new loans at once, but still settles any auction already open, and can't leave for 401 ledgers (about 33 minutes on testnet). A production market would set this in days.</li>
       </ul>

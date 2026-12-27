@@ -1,5 +1,5 @@
 {
- "summary": "30 tests run the vault against Blend's real contracts, in Blend's own test suite. All pass on vault v6.",
+ "summary": "30 tests run the vault inside Blend's own test suite, against its source and again against its compiled contracts. All pass on vault v6.",
  "source": "https://github.com/successaje/standby/blob/main/blend-tests/test_standby_spike.rs",
  "rows": [
   {
@@ -69,8 +69,12 @@
    "hash": "012169ec947268f2ab6f3d1dd2e3ad83f32adb75445a3e714636ac4d586f3070"
   },
   {
-   "text": "Two providers' first commits, simulated at the same moment, conflicted: each changes the size of the same provider list. One failed and worked when sent again.",
+   "text": "Two providers' first commits were simulated at the same moment. The first to land made the shared provider list longer, so the second ran out of resources and had to be sent again.",
    "hash": "5becc873fe8a81fb1665b919e0801bd9e289a09e0ad25c0f77f9ec76afc4acad"
+  },
+  {
+   "text": "Our first run of the two-loan comparison settled late. The vault said ready at +196, but our own script crashed on a changed SDK type before sending. Bela's loan settled at +239 instead: 6,440 of 8,000 repaid, and 1,560 lost by lenders. Coverage needs more than one keeper.",
+   "hash": "1623e26258bee8dc096f16078bc47c8f3c4c4a3a701952972612d55f4e58f001"
   },
   {
    "text": "Vault v5 let anyone name the pool, so a contract posing as a pool could have taken providers' capital. It only ever held test tokens. Capital in v5 should not be treated as safe."

@@ -180,3 +180,43 @@ Keeper note: partial liquidations are the normal case for mild markdowns, so the
   1. I inserted new reads into `Promise.all` without matching the destructuring order, twice: market, then authorization.
   2. The first freeze-demo script sampled the slow /api/state and missed the +190..+195 window. The second reads the ledger from RPC and demo.json directly.
 - The repo needs `rust-toolchain.toml` (1.81): newer Rust fails on soroban-sdk 22's ethnum for wasm.
+
+## Vault v6: making the coverage enforceable (27 December 2026)
+
+Review of v5 against "is this coverage a promise the contract keeps?" found five gaps:
+
+1. `execute(pool, …)` took any address as the pool, from anyone, and approved it to pull a provider's whole available capital. A contract that imitates a pool could take it all. Confirmed by `v6_fake_pool_drains_v5_but_is_refused_by_v6`: v5 loses 10,000 of 10,000. v5 only ever held test tokens; treat its capital as unsafe.
+2. A provider's share was `min(quote, lot)`, so a fill could pay less than quoted.
+3. Notice (60 ledgers) was shorter than an auction, so cover could leave during a liquidation.
+4. Committing more at a higher discount re-priced auctions that were already open.
+5. No check on the age of the price, and a fixed +195.
+
+What v6 does instead:
+
+- Commitments are keyed by (pool, collateral). The pool must be one the configured Blend factory deployed (`is_pool`), and the provider must be authorized by the issuer.
+- `plan()` computes everything and is shared by `check` and `execute`, so `check` can't disagree with `execute`. Tests assert that on every refusal.
+- Settlement ledger: binary search for the first offset where the lot pays the worst quote used, plus 0.01% for rounding. Quotes of 0, 1.50 and 3.00% at NAV 0.85 give +189, +192 and +195. A 10% quote gives +209, past the point where the debt starts to shrink.
+- Notice is at least 401 ledgers. Capital under notice covers auctions with block <= notice ledger + 1 (Blend stamps an auction with the next ledger).
+- The pool's allowance is the share's cost plus 10 units, and is cleared after each share.
+- Fee stream: one accumulator per market, with 12 decimals. A running stream can't be slowed, so nobody can dilute it with a tiny top-up.
+
+Found while testing v6:
+
+- Notice of exactly 400 let capital leave at offset 399, one ledger before the auction ends. The minimum is now 401.
+- A provider whose capital was fully spent kept its place in the 8-provider list. It is now removed; its fees stay claimable.
+- Blend's mock factory ignores the salt in tests, so a second pool has to be registered with `set_pool`.
+
+Testnet, second market:
+
+- Blend's deployed hashes are the same on testnet and mainnet: pool a41fc53d…, factory 31328050…, backstop c1f4502a…. Our first market used our own build of the source (pool f0e23a98…). The second one deploys new instances of the official hashes.
+- Commits simulated at the same time conflict on the provider list. The deploy script now sends them one at a time.
+- Failed receipts: an RPC won't prepare a transaction whose simulation fails. The script simulates the same calls for an approved account and swaps the account in the footprint, then sends it, so the rejection is recorded on-chain.
+
+First pair, Asha and Bela:
+
+- `check` said ready at +196. The script then crashed: this SDK version exposes XDR fields as properties, not methods, and that code path had never run. Bela settled at +239 and Asha at +241, by hand.
+- Bela: Northwind paid 5,989.21 for 7,153.43 TBENJI (1.50%), Meridian 450.80 for 546.76 (3.00%), 2,299.82 TBENJI back to Bela. 1,560 TUSDC written off.
+- The rejected buyer's receipt (764e30f9…) is `trapped` with the asset's own `BalanceDeauthorized` (#11). The script now refuses any other reason.
+- Design gap this exposed: on a late settlement the borrower gets collateral back while lenders take a loss.
+
+@@V6RUN@@
