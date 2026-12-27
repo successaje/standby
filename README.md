@@ -138,7 +138,7 @@ Every view works as is, reading the live deployment. Anything signed by the depl
 
 **Host it (Render).** `render.yaml` deploys a public, read-only copy with no secrets: in Render choose New > Blueprint, connect this repo and deploy. The server also forces read-only mode whenever other machines can reach it, even if keys are present.
 
-**Host it (Vercel).** `vercel.json` runs the same server as one function (`api/index.mjs`), always read-only, with the assets on the edge. Deploy from a clean clone with `vercel deploy --prod`.
+**Host it (Vercel).** `vercel.json` runs the same server as one function (`api/index.mjs`), always read-only, with the assets on the edge. Every push to `main` deploys it.
 
 **The contract tests** (Rust 1.81 with the `wasm32-unknown-unknown` target):
 
