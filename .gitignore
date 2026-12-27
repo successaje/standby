@@ -7,3 +7,6 @@ node_modules/
 target/
 blend-tests/blend-contracts-v2/
 .DS_Store
+# Vercel build output and local link
+public/
+.vercel/

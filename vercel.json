@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --omit=dev --prefix app",
+  "buildCommand": "mkdir -p public && cp -R app/ui/assets public/assets",
+  "outputDirectory": "public",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{app/*.json,app/ui/**,app/node_modules/@stellar/freighter-api/build/index.min.js,wasm/*.wasm}",
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ]
+}

@@ -9,10 +9,10 @@ const S = require('@stellar/stellar-sdk');
 const { contract, rpc, Networks } = S;
 
 const PORT = Number(process.env.PORT || 4173);
-const HOST = process.env.HOST || (process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
+const HOST = process.env.HOST || (process.env.RENDER || process.env.VERCEL ? '0.0.0.0' : '127.0.0.1');
 // Read-only when asked, when there are no keys, and whenever other machines can reach the server.
-const READ_ONLY = process.env.READ_ONLY === '1' || !['127.0.0.1', 'localhost', '::1'].includes(HOST) || !fs.existsSync(path.join(__dirname, 'state.json'));
-const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+const READ_ONLY = process.env.READ_ONLY === '1' || !!process.env.VERCEL || !['127.0.0.1', 'localhost', '::1'].includes(HOST) || !fs.existsSync(path.join(__dirname, 'state.json'));
+const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')).replace(/\/+$/, '');
 const RPC = 'https://soroban-testnet.stellar.org';
 const PASS = Networks.TESTNET;
 const server = new rpc.Server(RPC);
@@ -596,7 +596,7 @@ function refreshState() {
 async function stateBody() {
   const age = Date.now() - cache.at;
   if (cache.body && age < (READ_ONLY ? 10_000 : 4000)) return cache.body;
-  if (READ_ONLY && cache.body && age < 120_000) { refreshState().catch((e) => console.error('refresh failed:', e.message)); return cache.body; }
+  if (READ_ONLY && !process.env.VERCEL && cache.body && age < 120_000) { refreshState().catch((e) => console.error('refresh failed:', e.message)); return cache.body; }
   return refreshState();
 }
 let issuerReading = null;
@@ -607,7 +607,9 @@ const indexHtml = () => {
   if (PUBLIC_URL) h = h.replaceAll('content="/assets/brand/', `content="${PUBLIC_URL}/assets/brand/`);
   return h;
 };
-http.createServer(async (req, res) => {
+// On Vercel the edge keeps answers and refreshes them itself: a function is frozen once it has replied.
+const edge = (seconds) => (process.env.VERCEL ? { 'cache-control': `public, max-age=0, s-maxage=${seconds}, stale-while-revalidate=300` } : {});
+async function handler(req, res) {
   try {
     if (req.url === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
     if (READ_ONLY && req.method !== 'GET' && req.method !== 'HEAD') {
@@ -657,11 +659,11 @@ http.createServer(async (req, res) => {
     }
     if (req.url.startsWith('/api/issuer')) {
       const body = await issuerBody();
-      res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(body));
+      res.writeHead(200, { 'content-type': 'application/json', ...edge(30) }); return res.end(JSON.stringify(body));
     }
     if (req.url.startsWith('/api/state')) {
       const body = await stateBody();
-      res.writeHead(200, { 'content-type': 'application/json' });
+      res.writeHead(200, { 'content-type': 'application/json', ...edge(10) });
       return res.end(body);
     }
     const u = req.url.split('?')[0];
@@ -675,4 +677,6 @@ http.createServer(async (req, res) => {
     res.writeHead(500, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: String(e.message || e) }));
   }
-}).listen(PORT, HOST, () => console.log(`Standby UI on http://localhost:${PORT}${READ_ONLY ? ' (read-only)' : ''}`));
+}
+if (process.env.VERCEL) module.exports = handler;
+else http.createServer(handler).listen(PORT, HOST, () => console.log(`Standby UI on http://localhost:${PORT}${READ_ONLY ? ' (read-only)' : ''}`));
