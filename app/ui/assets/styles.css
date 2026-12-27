@@ -841,3 +841,4 @@ footer { margin-top: 70px; }
 [data-readonly] span.ro-only { display: inline; }
 .callout.ro-only { margin-bottom: 18px; }
 [data-readonly] #v-providers .g-main { grid-template-columns: minmax(0, 1fr); }
+.mb { margin-bottom: 18px; }

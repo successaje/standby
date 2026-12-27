@@ -11,13 +11,13 @@ Deadline: **29 December 2026, 21:00 UTC+1**. Check the hackathon page for its ex
 - [x] In-app docs: use cases, why Stellar, what it unlocks, road to mainnet, risks
 - [x] Brand kit: mark, app icon, colours, type, voice, social preview (`#/brand`, `docs/BRAND.md`)
 - [x] MIT licence
+- [x] Live site, read-only: https://standby-t1ly.onrender.com (Render, redeploys on every push to `main`)
 
 ## To do
 
 - [ ] **Make the GitHub repo public** (owner's decision). Links to it from the site 404 until then.
 - [ ] **Demo video**, about 3 minutes. Outline below.
-- [ ] **Deploy to Render.** `render.yaml` is ready: read-only, no secrets, free plan. In Render: New > Blueprint, connect this repo, Deploy Blueprint. Link-preview tags pick up the address by themselves.
-- [ ] After deploying, open the link shortly before judging: the free plan sleeps after 15 idle minutes and takes about a minute to wake.
+- [ ] Open the live link shortly before judging: the free plan sleeps after 15 idle minutes and takes about a minute to wake.
 - [ ] Test the provider console with the real Freighter extension (only the API path has been tested).
 - [ ] BUIDL page: title, the line, the two-sentence description, `standby-app-icon.png` as logo, `standby-og.png` as cover, repo link, video link, testnet addresses.
 
