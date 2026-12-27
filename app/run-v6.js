@@ -193,7 +193,7 @@ async function pair() {
     .map((e) => ({ t: e.body.v0.topics.map(S.scValToNative), d: S.scValToNative(e.body.v0.data) }));
   const shares = events.filter((e) => e.t[0] === 'sb_fill').map((e) => ({ name: names[e.t[2]], paid: n(e.d[0]), got: n(e.d[1]), bps: Number(e.d[3]) }));
   const p = client('pool', m.pool, 'admin'), rate = Number((await p.get_reserve({ asset: tusdc })).result.data.d_rate) / 1e12;
-  const debt = async (w) => [...(await p.get_positions({ address: pk(w) })).result.liabilities.values()].reduce((t, v) => t + n(v) * rate, 0);
+  const debt = async (w) => [...(await p.get_positions({ address: pk(w) })).result.liabilities].reduce((t, [, v]) => t + n(v) * rate, 0);
   const out = { date: '27 December 2026', collateral: 10_000, loan: 8_000, navFrom: 1, navTo: 0.85, pool: m.pool, vault: m.vault,
     ordinary: { name: 'Cora', hash: bad.hash, ledger: rb.ledger, offset: rb.ledger - m.auction_cora, auctionHash: find(/new_auction: liquidate cora/).hash, debtLeft: await debt('cora') },
     standby: { name: 'Dario', hash: good.hash, ledger: rg.ledger, offset: rg.ledger - m.auction_dario, auctionHash: find(/new_auction: liquidate dario/).hash, debtLeft: await debt('dario'),
