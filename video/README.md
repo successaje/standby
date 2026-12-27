@@ -18,4 +18,4 @@ Figures on screen: tokenized assets on Stellar from about $785 million in Januar
 
 The Stellar logo belongs to the Stellar Development Foundation. It is used to show what Standby is built on and doesn't imply endorsement.
 
-The narration in the film is an AI voice made with ElevenLabs. The music is from Pixabay: "Tech" by [Kulakovka](https://pixabay.com/music/ambient-tech-620590/) or "Business Technology" by [MiroMaxMusic](https://pixabay.com/music/corporate-business-technology-no-copyright-636611/), under the Pixabay Content License. The tracks themselves aren't in this repo.
+The narration in the film is an AI voice made with ElevenLabs. The music is "Tech" by [Kulakovka](https://pixabay.com/music/ambient-tech-620590/), used under the Pixabay Content License. The track itself isn't in this repo.
