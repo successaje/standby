@@ -156,7 +156,7 @@ Regulated assets are `AUTH_REVOCABLE`: the issuer can freeze any holder at any t
 
 Open [Try it yourself](https://standby-phi.vercel.app/#/app/practice). In about a minute your browser makes a throwaway testnet key and you get your own Blend pool, covered by the same vault as the main market. You try to provide capital and get refused, get approved, commit, crash the price, and freeze yourself to watch the coverage disappear. The auction settles about 16 minutes later; the page remembers where you were.
 
-## Run it
+## How to run
 
 **The app** (Node 22.12+), reading the live testnet deployment:
 
