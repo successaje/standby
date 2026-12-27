@@ -223,3 +223,25 @@ Second pair, Cora and Dario, with the fixed script:
 
 - Cora: the unapproved buyer was rejected at +197, tx 728fc9a3…40cb. 8,000 TUSDC still owed.
 - Dario: settled at +197, tx ae871583…bf45. Northwind paid 5,920.01 for 7,070.78 TBENJI (1.50%); Meridian paid 2,080.00 for 2,522.74 TBENJI (3.00%); 256.48 TBENJI back to Dario. No debt left. Fee 0.005 XLM.
+
+## Vault v7, 27 December 2026
+
+Two gaps from an outside review: a late settlement returned collateral to the borrower while lenders took the write-off, and frozen providers kept earning the standby fee.
+
+- `make_whole` runs after the fills. The write-off is what the borrower owed less what was paid, and less whatever collateral they still have. Leftover lot is sold at the same quotes, cheapest first, from capital the fill didn't use, then given in kind. The tokens go to the pool and `gulp` credits `backstop_credit`.
+- `gulp` is Blend's public function for tokens a pool holds beyond its books. It is the only way in: `repay` needs a position with debt, and there is none left.
+- Fees are now shared out per provider at every call instead of through one accumulator. With at most 8 providers that is cheap, and it lets a frozen one be left out. If nobody can settle, the stream's end moves back.
+- Tests: 38, against Blend's source and its compiled contracts.
+
+Testnet:
+
+- Freeze: Northwind frozen for 27 ledgers earned 0.0000; Meridian earned 0.0260.
+- Elio: unapproved buyer rejected at +198, [`a217771f…`](https://stellar.expert/explorer/testnet/tx/a217771f65121bdc1d2564afc3413654130b4d43a7a7873afd3642ba7653ef54).
+- Femi: settled at +197, [`f5f69e2c…`](https://stellar.expert/explorer/testnet/tx/f5f69e2c08517035449c1b251da1ac42d13124f70492ebc814955d3d48e6278d). Northwind 5,920 at 1.50%, Meridian 2,080 at 3.00%. 256.48 TBENJI back.
+- Gala: held until +232 on purpose, [`34f5a80f…`](https://stellar.expert/explorer/testnet/tx/34f5a80f5e86fddbbf72b7304221afb4ea22a4fb821f756e71a765366069fda6). Bid 6,720.01, written off 1,279.99, repaid to the pool 1,280.00 TUSDC and 0.00 TBENJI, 407.95 TBENJI back. The pool's backstop credit rose by 1,280.00.
+
+Practice markets (`standby-sandbox`):
+
+- The pool's constructor asks for its admin's approval, so the sandbox has to pre-authorize a contract that doesn't exist yet. It derives the pool address the way Blend's factory does.
+- Salts must not be random: the simulated and the submitted transaction have to reach the same addresses.
+- Our first deployment lost its keys: two scripts shared `state.json`, and the one that finished last wrote its older copy back. Each script now has its own file.

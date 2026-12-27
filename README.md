@@ -40,36 +40,54 @@ The app's docs cover use cases, the road to mainnet and the open risks in full.
 
 Same collateral, same $8,000 loan, same fall in NAV from $1.00 to $0.85, neighbouring auctions in the same pool. The only difference is who tries to buy.
 
-| | Cora: ordinary liquidation | Dario: Standby |
+| | Elio: ordinary liquidation | Femi: Standby |
 |---|---|---|
-| Auction opened | [`86ca39e5…`](https://stellar.expert/explorer/testnet/tx/86ca39e55256d52a813209fffd55db85fa130e00491a003f7fd068667ce8c82c) | [`e554b318…`](https://stellar.expert/explorer/testnet/tx/e554b31879b4dae8026dcaf03a47603ba71731936406158880e2ed21e42f8215) |
-| Attempt | An unapproved buyer at +197, with enough money | Vault v6 at +197 |
+| Auction opened | [`fb53e17f…`](https://stellar.expert/explorer/testnet/tx/fb53e17f52a173306d8e3db5c787772d346cea01f85a816432f5d5cc7b1acb03) | [`61953b9f…`](https://stellar.expert/explorer/testnet/tx/61953b9f80f928c7df79adb9c8d3464d6bc41902dea0acb9a4cf54ee5cf95d74) |
+| Attempt | An unapproved buyer at +198, with enough money | Vault v7 at +197 |
 | Result | **Rejected on-chain** by the asset itself (`BalanceDeauthorized`) | **Settled** in one transaction |
 | Debt repaid | 0 | 8,000 TUSDC |
 | Debt still owed | 8,000 TUSDC | 0 |
 | Paid by | Nobody | Northwind 5,920 at 1.50%, Meridian 2,080 at 3.00% |
 | Returned to the borrower | 0 | 256 TBENJI |
-| Receipt | [`728fc9a3…`](https://stellar.expert/explorer/testnet/tx/728fc9a3404f17ed147034536c34f07b2a082c3459d1c8ec0b204815486d40cb) | [`ae871583…`](https://stellar.expert/explorer/testnet/tx/ae8715836915f4788795ce7621d9c85f662c46d8a6f6f428d27b1675a55bbf45) |
+| Receipt | [`a217771f…`](https://stellar.expert/explorer/testnet/tx/a217771f65121bdc1d2564afc3413654130b4d43a7a7873afd3642ba7653ef54) | [`f5f69e2c…`](https://stellar.expert/explorer/testnet/tx/f5f69e2c08517035449c1b251da1ac42d13124f70492ebc814955d3d48e6278d) |
 
 The app replays both side by side on its **Proof** page.
 
+## When settlement is late, lenders come first
+
+After ledger +200 a Blend auction writes off part of the debt, and lenders carry it. Up to v6 our vault still handed the leftover collateral to the borrower. v7 sells it to the same providers at the same quotes, repays the pool, and only then pays the borrower. If the committed capital runs out, the pool gets the collateral itself.
+
+| Same loan, NAV $0.85 | Vault v6, late by accident | Vault v7, late on purpose |
+|---|---|---|
+| Borrower, ledger | Bela, +239 | Gala, +232 |
+| Written off by Blend | 1,560 TUSDC | 1,280 TUSDC |
+| Recovered for lenders | **0** | **1,280 TUSDC** |
+| Returned to the borrower | 2,300 TBENJI | 408 TBENJI |
+| Receipt | [`1623e262…`](https://stellar.expert/explorer/testnet/tx/1623e26258bee8dc096f16078bc47c8f3c4c4a3a701952972612d55f4e58f001) | [`34f5a80f…`](https://stellar.expert/explorer/testnet/tx/34f5a80f5e86fddbbf72b7304221afb4ea22a4fb821f756e71a765366069fda6) |
+
+The recovered money goes in through Blend's own `gulp`, which credits the pool's backstop. That is the layer that absorbs bad debt before lenders do; Blend has no call that pays suppliers directly.
+
+**Fees go only to capital that can settle.** We froze Northwind for 27 ledgers with the standby fee running. It earned 0.0000 TUSDC. Meridian, still approved, earned all of it: 0.0260.
+
 ## Stress tests
 
-30 tests run the vault against Blend's real contracts inside Blend's own test suite, and all pass. They live in [`blend-tests/test_standby_spike.rs`](blend-tests/test_standby_spike.rs).
+38 tests run the vault against Blend's real contracts inside Blend's own test suite, and all pass. They live in [`blend-tests/test_standby_spike.rs`](blend-tests/test_standby_spike.rs).
 
-| Situation | What vault v6 does |
+| Situation | What vault v7 does |
 |---|---|
 | A fake pool asks for the capital | Refuses. The same attack takes a provider's whole 10,000 from v5 |
 | Three liquidations at once, capital for two | Settles two in full, refuses the third, settles it once new capital arrives |
+| Settlement comes 20, 160 or 50 ledgers late | Lenders are repaid in full from leftover collateral, in cash while capital lasts and then in kind |
 | NAV falls 50% | Settles at +277 instead of +192. Lenders recover 4,920 of 8,000: what the collateral is worth, less the quote |
 | NAV falls again during the auction | Moves its settlement ledger from +192 to +216 rather than underpay the provider |
 | A provider gives notice, or raises its quote, during an auction | That auction still settles from its capital, at the old quote |
 | The largest provider leaves first | Refuses: 6,000 can't settle 8,000. Nothing moves |
 | The issuer freezes a provider, the vault or the pool | Skips the provider, or pauses until the freeze lifts |
 | The price is over a day old | Refuses until the oracle updates |
-| 200 random commits, notices, withdrawals, fees and claims | Holds at least what it owes after every step |
+| A provider, the vault or the pool is frozen while fees run | A frozen provider earns nothing and the others share it. If nobody can settle, the stream pauses and the sponsor keeps the time |
+| 300 random actions, freezes included | Holds at least what it owes after every step |
 
-**What went wrong along the way.** The first vault's first settlement [failed on-chain](https://stellar.expert/explorer/testnet/tx/012169ec947268f2ab6f3d1dd2e3ad83f32adb75445a3e714636ac4d586f3070): it was simulated too early, so it asked for too few resources. Two first commits sent at the same moment [clashed](https://stellar.expert/explorer/testnet/tx/5becc873fe8a81fb1665b919e0801bd9e289a09e0ad25c0f77f9ec76afc4acad): the first made the shared provider list longer, so the second ran out of resources. Our first run of the two-loan comparison [settled late](https://stellar.expert/explorer/testnet/tx/1623e26258bee8dc096f16078bc47c8f3c4c4a3a701952972612d55f4e58f001): the vault said ready at +196, but our own script crashed before sending, and lenders lost 1,560 of 8,000. Coverage needs more than one keeper. And reviewing v5 turned up a real hole: `execute` accepted any contract as the pool, so a fake one could have taken providers' capital. v5 only ever held test tokens. v6 closes it.
+**What went wrong along the way.** The first vault's first settlement [failed on-chain](https://stellar.expert/explorer/testnet/tx/012169ec947268f2ab6f3d1dd2e3ad83f32adb75445a3e714636ac4d586f3070): it was simulated too early, so it asked for too few resources. Two first commits sent at the same moment [clashed](https://stellar.expert/explorer/testnet/tx/5becc873fe8a81fb1665b919e0801bd9e289a09e0ad25c0f77f9ec76afc4acad): the first made the shared provider list longer, so the second ran out of resources. Our first run of the two-loan comparison [settled late](https://stellar.expert/explorer/testnet/tx/1623e26258bee8dc096f16078bc47c8f3c4c4a3a701952972612d55f4e58f001): the vault said ready at +196, but our own script crashed before sending, and lenders lost 1,560 of 8,000. Coverage needs more than one keeper. And reviewing v5 turned up a real hole: `execute` accepted any contract as the pool, so a fake one could have taken providers' capital. v5 only ever held test tokens. v6 closed it. That late run also exposed the rule v7 changes: v6 gave Bela 2,300 TBENJI back while lenders took the loss.
 
 ## Earlier testnet runs (vaults v1 to v5)
 
@@ -85,7 +103,7 @@ The app replays both side by side on its **Proof** page.
 
 The app's **Proof** page lists every transaction from the run, grouped by scenario.
 
-## How settlement works (vault v6)
+## How settlement works (vault v7)
 
 1. A provider commits capital to **one market**: one Blend pool and one collateral asset. The pool must come from the Blend factory the vault was created with, and the issuer must already have approved the provider.
 2. A Blend liquidation auction opens. The collateral on offer grows 0.5% per ledger. After ledger 200 the debt asked for starts to shrink, which becomes bad debt for lenders.
@@ -94,13 +112,14 @@ The app's **Proof** page lists every transaction from the run, grouped by scenar
    - works down the queue from the cheapest quote; each provider takes the largest whole percent of what is left that its capital covers;
    - for each share, fills, repays and withdraws in one `submit_with_allowance`, letting the pool pull only what that share costs;
    - pays each provider exactly `spent × price(debt) ÷ price(collateral) ÷ (1 − discount)`. If the auction gives less, everything reverts;
+   - if the auction is past +200, uses the leftover collateral to repay what Blend wrote off;
    - sends the rest back to the **borrower**, or holds it for `claim_refund` if the issuer has frozen them.
 
 **What a provider can't do.** Notice takes 401 ledgers, longer than any Blend auction. Capital under notice stops counting for new loans at once but still settles auctions that are already open. A higher quote applies only to auctions that open later.
 
 **What it refuses.** Pools it doesn't know, prices more than a day old, auctions it can't cover in full, frozen markets, and auctions with more than one debt or collateral asset.
 
-**Standby fee.** `fund_fees` streams a fee, typically from the pool's operator, to eligible capital by the ledger. As an illustration, covering 50% of a pool's debt at a 2% yearly fee adds 1% a year to the cost of that debt. No provider has priced this yet.
+**Standby fee.** `fund_fees` streams a fee, typically from the pool's operator, by the ledger, to capital that could settle right now. Frozen providers and capital under notice earn nothing. As an illustration, covering 50% of a pool's debt at a 2% yearly fee adds 1% a year to the cost of that debt. No provider has priced this yet.
 
 ## Issuer freezes
 
@@ -108,7 +127,7 @@ Regulated assets are `AUTH_REVOCABLE`: the issuer can freeze any holder at any t
 
 | The issuer freezes | Standby |
 |---|---|
-| a provider | skips it; the fill routes to the next quote, and its capital stops counting as exit capacity |
+| a provider | skips it; the fill routes to the next quote, and its capital stops counting as exit capacity and stops earning fees |
 | the Standby vault | pauses the market: `execute` returns `MarketPaused`, nothing moves, fills resume when the freeze is lifted |
 | the Blend pool | pauses the market the same way |
 | the borrower | liquidates anyway and holds the borrower's refund until `claim_refund` can deliver it |
@@ -120,11 +139,16 @@ Regulated assets are `AUTH_REVOCABLE`: the issuer can freeze any holder at any t
 | Path | What |
 |---|---|
 | `contracts/standby-vault/` | The Soroban vault (Rust, soroban-sdk 22). Git history has every version since v2. |
-| `blend-tests/` | 30 tests against the real Blend v2 contracts. `setup.sh` clones Blend at a pinned commit and wires them in. |
-| `app/` | Node server + vanilla JS UI reading testnet: Overview with exit depth and stress tool, auction desk, provider console with Freighter, issuer controls, proof, one-click live demo. `run-v6.js` is the record of the current testnet deployment. |
+| `contracts/standby-sandbox/` | Practice markets for the public demo: one Blend pool, oracle and house provider per visitor. Testnet only. |
+| `blend-tests/` | 38 tests against the real Blend v2 contracts. `setup.sh` clones Blend at a pinned commit and wires them in. |
+| `app/` | Node server + vanilla JS UI reading testnet: Overview with exit depth and stress tool, auction desk, provider console with Freighter, issuer controls, proof, one-click live demo. `run-v6.js` (pool) and `run-v7.js` (vault) are the record of the current testnet deployment, `run-sandbox.js` of the practice markets. |
 | `wasm/` | Built wasm for the deployed contracts, so the app runs without Rust. |
 | `docs/` | Lab notes, the brand guide and the submission checklist. |
 | `app/ui/assets/brand/` | Logo, app icon and social preview (SVG and PNG). The brand kit page is at `#/brand` in the app. |
+
+## Try it, no wallet needed
+
+Open [Try it yourself](https://standby-phi.vercel.app/#/app/practice). In about a minute your browser makes a throwaway testnet key and you get your own Blend pool, covered by the same vault as the main market. You try to provide capital and get refused, get approved, commit, crash the price, and freeze yourself to watch the coverage disappear. The auction settles about 16 minutes later; the page remembers where you were.
 
 ## Run it
 
@@ -147,7 +171,7 @@ Every view works as is, reading the live deployment. Anything signed by the depl
 cd blend-tests/blend-contracts-v2 && cargo test -p test-suites --test test_standby_spike -- --nocapture
 ```
 
-Set `BLEND_WASM=1` to run the same 30 tests against Blend's compiled contracts instead of its Rust source. Both pass.
+Set `BLEND_WASM=1` to run the same 38 tests against Blend's compiled contracts instead of its Rust source. Both pass.
 
 **Build the vault:**
 
@@ -161,7 +185,9 @@ cd contracts/standby-vault && cargo build --target wasm32-unknown-unknown --rele
 |---|---|
 | Blend v2 pool (mainnet code, wasm `a41fc53d…`) | `CCQTH3QLJOMIECCGYN4WDNHIICWXWLLMXQBXELRXOQF7UPWUXQ2JPPCI` |
 | Blend pool factory (wasm `31328050…`) | `CBNU6E3FEUCSCK2C7LAQ2TDLP2XIKGTJ4TOSHLU3WXUMU7VE5WQTZKYT` |
-| Standby vault v6 (current) | `CDSW5EE34RPDQKQ7D7KGZOQXDWGW2M7PBLDUGCX55KFKSSJUNXIGC4GE` |
+| Standby vault v7 (current) | `CBRH7U4BJ4MPFKFEMCI3T6PNSQSOVEU2BCRUEJSGTO5XTMT3OEZ4U7VG` |
+| Practice markets (`standby-sandbox`) | `CDVB26SSNNSUC3NVKFSXBXMMRE2F5TENKS2ZVUM7AMDIUNRQKONKROAW` |
+| Standby vault v6 | `CDSW5EE34RPDQKQ7D7KGZOQXDWGW2M7PBLDUGCX55KFKSSJUNXIGC4GE` |
 | Oracle (mock SEP-40) | `CCH34RRHWMYCVVJ7UGQHPQGZBPSSRNEK2ANEY6S6FEOIVQWOAIII5726` |
 | First market's Blend pool (our build of the public source) | `CBHFTHH3LBPYN7X7RESZ6OMVETEBZH36S3RSMDSIHVCQM6VT7PHMSMPP` |
 | Standby vault v5 | `CB3SY4ZRLMS6FZPF5TBJPYTI6QSND5LSVZEI7IG2HC62SOQWFVTVTQMW` |
@@ -181,9 +207,11 @@ This is a hackathon build. Here is everything that isn't production-grade:
 - **Issuer approval is one `set_trust_line_flags` call by the test issuer.** A real fund would run KYC first.
 - **The keeper runs inside the demo server.** It holds no provider keys, since `execute` needs no auth, but it's one process on one machine.
 - **The demo providers' testnet keys live on the demo server** so the UI can act as them. Wallet-connected providers sign in Freighter, and the server only relays transactions it built.
-- **No audit.** No key can move vault funds, there is no upgrade path, and 30 tests cover it, but nobody independent has reviewed it.
+- **No audit.** No key can move vault funds, there is no upgrade path, and 38 tests cover it, but nobody independent has reviewed it.
 - **All or nothing.** The vault settles an auction only if its capital covers the whole bid. With too little it refuses, and settles late if the bid shrinks enough to fit.
-- **A late settlement favours the borrower over lenders.** After +200 Blend writes off part of the debt, but the vault still returns all leftover collateral to the borrower. In Bela's late run that was 2,300 TBENJI while lenders lost 1,560 TUSDC. That collateral should go to lenders first; Blend has no direct way to do that, so it is an open design question.
+- **Lender recovery has edges.** It is credited to the pool's backstop, not to suppliers directly. If the pool is frozen or paused at that moment, the tokens arrive but are credited later, when anyone calls `gulp`. A borrower with other collateral or debts in the pool is skipped, because the vault can't tell what is really lost.
+- **The vault can't see a freeze by itself.** Fees are shared out whenever someone calls it, and a provider earns for a stretch only if it was approved at both ends. `sync` is open to anyone and should be called right after a freeze.
+- **Practice markets hold a finite stock of test tokens**, enough for about 400 visitors, and nothing stops one person using many.
 - **One debt asset per vault, at most 8 providers per market.** Shares are whole percents of what's left.
 - **No real provider, issuer or pool has agreed to anything.** Northwind, Meridian and Atlas are test accounts, and no partnership is claimed.
 - **`app/run.js` is the step-cached record of the first testnet deployment**, not a clean deployer. It also deployed the v1 spike vault, whose wasm isn't in this repo.

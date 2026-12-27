@@ -1231,205 +1231,239 @@
   "step": "atlas adds TUSDC and TBENJI trustlines",
   "hash": "17fb3e90e22f0cbfd92fa44e84043986aca75ffd6a83b846d7dcdd06e2db7bcd",
   "note": "",
-  "at": "2026-12-27T20:06:31.676Z"
+  "at": "2026-12-27T20:06:31.676Z",
+  "status": "SUCCESS"
  },
  {
   "step": "issuer approves Atlas as a TBENJI holder",
   "hash": "157e7b81d7ec23124153d8e4894d3b70242f41e29a9f46199c5659fce3705f2c",
   "note": "",
-  "at": "2026-12-27T20:06:36.729Z"
+  "at": "2026-12-27T20:06:36.729Z",
+  "status": "SUCCESS"
  },
  {
   "step": "mint test tokens for the second market",
   "hash": "48993cb82cfdfd9f5931d3a2b5b6e0d88cdf9b6834a88dbf56ea2dc2684a0780",
   "note": "",
-  "at": "2026-12-27T20:06:41.872Z"
+  "at": "2026-12-27T20:06:41.872Z",
+  "status": "SUCCESS"
  },
  {
   "step": "join comet: 25,000 LP shares for the second backstop",
   "hash": "56af4ebd3ada69369b6e52a4372b3b28339452a2c72c097addf0c31c137242e9",
   "note": "",
-  "at": "2026-12-27T20:06:46.316Z"
+  "at": "2026-12-27T20:06:46.316Z",
+  "status": "SUCCESS"
  },
  {
   "step": "upload standby_vault_v6.wasm",
   "hash": "dc3c0486edbbb09d90e1d891b47fe05a02cccd5ca8a1d936e19da105a2cd5f0d",
   "note": "",
-  "at": "2026-12-27T20:06:53.271Z"
+  "at": "2026-12-27T20:06:53.271Z",
+  "status": "SUCCESS"
  },
  {
   "step": "deploy pool factory (Blend's deployed wasm 31328050…)",
   "hash": "75f87562f0c8836a52034074d781b0249c420acafa9a4a35601bc8a9b5c21b42",
   "note": "CBNU6E3FEUCSCK2C7LAQ2TDLP2XIKGTJ4TOSHLU3WXUMU7VE5WQTZKYT",
-  "at": "2026-12-27T20:06:56.883Z"
+  "at": "2026-12-27T20:06:56.883Z",
+  "status": "SUCCESS"
  },
  {
   "step": "deploy backstop (Blend's deployed wasm c1f4502a…)",
   "hash": "5fa7d8baca1411a6581ca895ac69ce4a437f423373f4d0e2076d2a23d3898272",
   "note": "CDN3GOJM74GUVOCKWPDGLWL4II5FXMNUQJ3DBMODF4G3VS5AWTLRYXAJ",
-  "at": "2026-12-27T20:07:03.355Z"
+  "at": "2026-12-27T20:07:03.355Z",
+  "status": "SUCCESS"
  },
  {
   "step": "deploy mock SEP-40 oracle for the second market",
   "hash": "8c5696aa9fdca013a0c3ac43b9f7565847982a0d0d491405f0a2a8649a9355ea",
   "note": "CCH34RRHWMYCVVJ7UGQHPQGZBPSSRNEK2ANEY6S6FEOIVQWOAIII5726",
-  "at": "2026-12-27T20:07:06.511Z"
+  "at": "2026-12-27T20:07:06.511Z",
+  "status": "SUCCESS"
  },
  {
   "step": "oracle set_data [TUSDC, TBENJI]",
   "hash": "eb9a230494be1e6cfb32620f11256f237f24d1c931dd820ee041697d27b5e25a",
   "note": "",
-  "at": "2026-12-27T20:07:12.392Z"
+  "at": "2026-12-27T20:07:12.392Z",
+  "status": "SUCCESS"
  },
  {
   "step": "oracle NAV: TUSDC 1.00, TBENJI 1.00",
   "hash": "8dd1ec9e71df99835de7755984b2dddd5e82250354ffe527d62d63f720e24028",
   "note": "",
-  "at": "2026-12-27T20:07:17.467Z"
+  "at": "2026-12-27T20:07:17.467Z",
+  "status": "SUCCESS"
  },
  {
   "step": "factory.deploy pool (Blend's deployed wasm a41fc53d…)",
   "hash": "8920d33aeda3c197c7297aecb4509e6fc27adcb0ce6081235e63ecc476bf03d5",
   "note": "CCQTH3QLJOMIECCGYN4WDNHIICWXWLLMXQBXELRXOQF7UPWUXQ2JPPCI",
-  "at": "2026-12-27T20:07:20.912Z"
+  "at": "2026-12-27T20:07:20.912Z",
+  "status": "SUCCESS"
  },
  {
   "step": "queue_set_reserve TUSDC (market 2)",
   "hash": "0b082a83aed897154e93906a01fd8dc4aa004a2d7a8c3092c54a8e5e76e1a029",
   "note": "",
-  "at": "2026-12-27T20:07:26.328Z"
+  "at": "2026-12-27T20:07:26.328Z",
+  "status": "SUCCESS"
  },
  {
   "step": "set_reserve TUSDC (market 2)",
   "hash": "2a52ab32f3463622a76e5c38f59968e0138abca78dc09179692a8fc1171179f7",
   "note": "",
-  "at": "2026-12-27T20:07:32.217Z"
+  "at": "2026-12-27T20:07:32.217Z",
+  "status": "SUCCESS"
  },
  {
   "step": "queue_set_reserve TBENJI (market 2)",
   "hash": "bb922efc4ec43789e22487142af80e56f3e95f33086bf1221e16d9b9cb3840a8",
   "note": "",
-  "at": "2026-12-27T20:07:36.207Z"
+  "at": "2026-12-27T20:07:36.207Z",
+  "status": "SUCCESS"
  },
  {
   "step": "set_reserve TBENJI (market 2)",
   "hash": "10f5ceb003f13d73069b5c9f058eb1dedba517edacc8cb5d79fa54c812a62a91",
   "note": "",
-  "at": "2026-12-27T20:07:41.374Z"
+  "at": "2026-12-27T20:07:41.374Z",
+  "status": "SUCCESS"
  },
  {
   "step": "backstop.deposit 25,000 LP for the second pool",
   "hash": "fad785da37588187d2f347a92d0b3f828b16bf7b1eaed39cfbc461012d572e61",
   "note": "",
-  "at": "2026-12-27T20:07:46.490Z"
+  "at": "2026-12-27T20:07:46.490Z",
+  "status": "SUCCESS"
  },
  {
   "step": "pool.set_status(0) active (market 2)",
   "hash": "e4e00c0dd2b07ed2e358012bc6b28fe3146a6771350aa43009f4d98bdd5eb1a8",
   "note": "",
-  "at": "2026-12-27T20:07:54.264Z"
+  "at": "2026-12-27T20:07:54.264Z",
+  "status": "SUCCESS"
  },
  {
   "step": "admin supplies 50,000 TUSDC (market 2)",
   "hash": "6d318f32958d4c65de413f0ef817af07b273715f51e619804466144a376c41d9",
   "note": "",
-  "at": "2026-12-27T20:08:02.908Z"
+  "at": "2026-12-27T20:08:02.908Z",
+  "status": "SUCCESS"
  },
  {
   "step": "deploy StandbyVault v6 (notice 401 ledgers, prices up to 24h old)",
   "hash": "c914d11ee1af9a285083c6cb0889108e81ee82c9c15588ec99f060619ede6b4a",
   "note": "CDSW5EE34RPDQKQ7D7KGZOQXDWGW2M7PBLDUGCX55KFKSSJUNXIGC4GE",
-  "at": "2026-12-27T20:08:12.723Z"
+  "at": "2026-12-27T20:08:12.723Z",
+  "status": "SUCCESS"
  },
  {
   "step": "issuer set_authorized(second pool) on TBENJI",
   "hash": "31c5c62d22eb9d83e55c1dc8f3568a4caa1709108a07d8f934417dce4d5a0e91",
   "note": "",
-  "at": "2026-12-27T20:08:17.406Z"
+  "at": "2026-12-27T20:08:17.406Z",
+  "status": "SUCCESS"
  },
  {
   "step": "issuer set_authorized(vault v6) on TBENJI",
   "hash": "2cf7974a25f6aa77fcb6bdbe9c90a5795128a96e48a6a0fbb5d529d78c34e638",
   "note": "",
-  "at": "2026-12-27T20:08:21.951Z"
+  "at": "2026-12-27T20:08:21.951Z",
+  "status": "SUCCESS"
  },
  {
   "step": "Meridian commits 9,000 TUSDC at 3.00% (v6)",
   "hash": "9a3d5b442e1e068f5452d0c02b33e8e3934bbd293179029cad6664552c715919",
   "note": "",
-  "at": "2026-12-27T20:08:48.329Z"
+  "at": "2026-12-27T20:08:48.329Z",
+  "status": "SUCCESS"
  },
  {
   "step": "Atlas commits 5,000 TUSDC at 2.00% (v6)",
   "hash": "dedee14b2c233271c16aa34bc9cd0078d012afb930fff833be23e11726b0090b",
   "note": "",
-  "at": "2026-12-27T20:08:57.933Z"
+  "at": "2026-12-27T20:08:57.933Z",
+  "status": "SUCCESS"
  },
  {
   "step": "Atlas gives notice on 5,000 TUSDC (v6)",
   "hash": "1a576ec2cc2f4145c7163a3619824aad4026a54308b6b89ce937b795c9dc1bfe",
   "note": "",
-  "at": "2026-12-27T20:09:01.144Z"
+  "at": "2026-12-27T20:09:01.144Z",
+  "status": "SUCCESS"
  },
  {
   "step": "pool operator funds a 500 TUSDC standby fee over 30 days (v6)",
   "hash": "0081d93dd0ba159ff1b4f542654d473f421edfa7e038f438d6dae1c2c357d56c",
   "note": "",
-  "at": "2026-12-27T20:09:07.184Z"
+  "at": "2026-12-27T20:09:07.184Z",
+  "status": "SUCCESS"
  },
  {
   "step": "bela adds TUSDC and TBENJI trustlines",
   "hash": "1de1c4666c10138c0e776b190f8947312ef27a06f33737878bbcde34ac11ac88",
   "note": "",
-  "at": "2026-12-27T20:09:18.669Z"
+  "at": "2026-12-27T20:09:18.669Z",
+  "status": "SUCCESS"
  },
  {
   "step": "asha adds TUSDC and TBENJI trustlines",
   "hash": "3b740bd822b814966bdacb1d1d1fd63ca8569e7394edf9b51ffe466d0aecadcd",
   "note": "",
-  "at": "2026-12-27T20:09:21.227Z"
+  "at": "2026-12-27T20:09:21.227Z",
+  "status": "SUCCESS"
  },
  {
   "step": "issuer approves Asha and Bela, 10,000 TBENJI each",
   "hash": "220230d884531a828c408783266babb7b459b6623c45f275c11129fe03502a3d",
   "note": "",
-  "at": "2026-12-27T20:09:26.376Z"
+  "at": "2026-12-27T20:09:26.376Z",
+  "status": "SUCCESS"
  },
  {
   "step": "NAV TBENJI 1.00 (market 2)",
   "hash": "4b0cd32ff9d1e6c597db49d7490a05b0953a39b6f2f04eaea3029d2d3c48c1c2",
   "note": "",
-  "at": "2026-12-27T20:09:30.934Z"
+  "at": "2026-12-27T20:09:30.934Z",
+  "status": "SUCCESS"
  },
  {
   "step": "asha: 10,000 TBENJI collateral, borrows 8,000 TUSDC (market 2)",
   "hash": "a4c594f31a49bcdc99a52803e78f115b6c919316d291b721a19084e071313394",
   "note": "",
-  "at": "2026-12-27T20:09:36.063Z"
+  "at": "2026-12-27T20:09:36.063Z",
+  "status": "SUCCESS"
  },
  {
   "step": "bela: 10,000 TBENJI collateral, borrows 8,000 TUSDC (market 2)",
   "hash": "c408dee90f7a093dfb160bbb5258a8758bb188eeb8343c74db2c3c011e61707c",
   "note": "",
-  "at": "2026-12-27T20:09:36.914Z"
+  "at": "2026-12-27T20:09:36.914Z",
+  "status": "SUCCESS"
  },
  {
   "step": "NAV markdown TBENJI 1.00 -> 0.85 (market 2)",
   "hash": "a32f3ca393826714854218f47505923091d3a4ff1b0eb00858ba5c8cb3fa8831",
   "note": "",
-  "at": "2026-12-27T20:09:42.439Z"
+  "at": "2026-12-27T20:09:42.439Z",
+  "status": "SUCCESS"
  },
  {
   "step": "new_auction: liquidate asha (100%, market 2)",
   "hash": "2cf7aee31887a727ddc457ca5d8a39c395f82c165998e9a946dfe7db4cc5f62e",
   "note": "",
-  "at": "2026-12-27T20:09:47.045Z"
+  "at": "2026-12-27T20:09:47.045Z",
+  "status": "SUCCESS"
  },
  {
   "step": "new_auction: liquidate bela (100%, market 2)",
   "hash": "9cb6dad20508ac3a49d2c8306c67bec3c634a996fcee9982844c28c6145fe98c",
   "note": "",
-  "at": "2026-12-27T20:09:51.121Z"
+  "at": "2026-12-27T20:09:51.121Z",
+  "status": "SUCCESS"
  },
  {
   "step": "vault v6 check on bela while the auction is young",
@@ -1453,85 +1487,99 @@
   "step": "unapproved liquidator on asha's auction, after our script had crashed",
   "hash": "764e30f9a1b119d7179a5c84db6a59286624eddf5e4c7898f202ae28007139d4",
   "note": "FAILED",
-  "at": "2026-12-27T20:29:46.821Z"
+  "at": "2026-12-27T20:29:46.821Z",
+  "status": "FAILED"
  },
  {
   "step": "StandbyVault v6.execute on bela: late, after our script crashed at +195",
   "hash": "1623e26258bee8dc096f16078bc47c8f3c4c4a3a701952972612d55f4e58f001",
   "note": "",
-  "at": "2026-12-27T20:29:52.406Z"
+  "at": "2026-12-27T20:29:52.406Z",
+  "status": "SUCCESS"
  },
  {
   "step": "StandbyVault v6.execute on asha: late, after our script crashed at +195",
   "hash": "7cfe7d5ea1a7b8ac72a22092de8756ec8cb8c084318b055602cd8065a21809e9",
   "note": "",
-  "at": "2026-12-27T20:29:57.506Z"
+  "at": "2026-12-27T20:29:57.506Z",
+  "status": "SUCCESS"
  },
  {
   "step": "Northwind commits 5,989.21 TUSDC at 1.50% (v6)",
   "hash": "fb8a3b50e0ff5aefbc85a9ad693b7fafae4f73834b180ef20b0269953c4c6a41",
   "note": "",
-  "at": "2026-12-27T20:30:17.866Z"
+  "at": "2026-12-27T20:30:17.866Z",
+  "status": "SUCCESS"
  },
  {
   "step": "Meridian commits 6,810.81 TUSDC at 3.00% (v6)",
   "hash": "78d07d07e4e8de4ee38e9ff823795fd99c8985d4b0a8fd8ce108b5b4dc9e8779",
   "note": "",
-  "at": "2026-12-27T20:30:21.902Z"
+  "at": "2026-12-27T20:30:21.902Z",
+  "status": "SUCCESS"
  },
  {
   "step": "dario adds TUSDC and TBENJI trustlines",
   "hash": "ee8ac12169150e4ec65b750ef6f005f7f1fa66d674b85c8d9f95b12d88e6016b",
   "note": "",
-  "at": "2026-12-27T20:30:57.152Z"
+  "at": "2026-12-27T20:30:57.152Z",
+  "status": "SUCCESS"
  },
  {
   "step": "cora adds TUSDC and TBENJI trustlines",
   "hash": "ec64529935bc5951fa34cc6b23791ed8c795cf9169b57d155339406887d0467b",
   "note": "",
-  "at": "2026-12-27T20:31:01.545Z"
+  "at": "2026-12-27T20:31:01.545Z",
+  "status": "SUCCESS"
  },
  {
   "step": "issuer approves Cora and Dario, 10,000 TBENJI each",
   "hash": "0c558417925197dff9f10202c68bf0cb9c95a4b5e0bd058ac055384916256779",
   "note": "",
-  "at": "2026-12-27T20:31:06.656Z"
+  "at": "2026-12-27T20:31:06.656Z",
+  "status": "SUCCESS"
  },
  {
   "step": "NAV TBENJI 1.00 (market 2)",
   "hash": "f500ede7a4f83c77810dd603b639ceed336693c6db639b2a4c5cd837329b021a",
   "note": "",
-  "at": "2026-12-27T20:31:12.115Z"
+  "at": "2026-12-27T20:31:12.115Z",
+  "status": "SUCCESS"
  },
  {
   "step": "dario: 10,000 TBENJI collateral, borrows 8,000 TUSDC (market 2)",
   "hash": "dc55eef9da44e8b7a5152d012718bc169ff73dc5fc930de48ed56ebadfe19f3c",
   "note": "",
-  "at": "2026-12-27T20:31:16.504Z"
+  "at": "2026-12-27T20:31:16.504Z",
+  "status": "SUCCESS"
  },
  {
   "step": "cora: 10,000 TBENJI collateral, borrows 8,000 TUSDC (market 2)",
   "hash": "4e312a07d9f9dfcf5e9856431ecc6cc942146df76916f7e2d1f8939f79df027a",
   "note": "",
-  "at": "2026-12-27T20:31:17.192Z"
+  "at": "2026-12-27T20:31:17.192Z",
+  "status": "SUCCESS"
  },
  {
   "step": "NAV markdown TBENJI 1.00 -> 0.85 (market 2)",
   "hash": "5e0228b2514e03617d2cf6f90c948bb1ee8f601f37929dd15620b92f724a0cc9",
   "note": "",
-  "at": "2026-12-27T20:31:22.215Z"
+  "at": "2026-12-27T20:31:22.215Z",
+  "status": "SUCCESS"
  },
  {
   "step": "new_auction: liquidate cora (100%, market 2)",
   "hash": "86ca39e55256d52a813209fffd55db85fa130e00491a003f7fd068667ce8c82c",
   "note": "",
-  "at": "2026-12-27T20:31:27.329Z"
+  "at": "2026-12-27T20:31:27.329Z",
+  "status": "SUCCESS"
  },
  {
   "step": "new_auction: liquidate dario (100%, market 2)",
   "hash": "e554b31879b4dae8026dcaf03a47603ba71731936406158880e2ed21e42f8215",
   "note": "",
-  "at": "2026-12-27T20:31:31.318Z"
+  "at": "2026-12-27T20:31:31.318Z",
+  "status": "SUCCESS"
  },
  {
   "step": "vault v6 check on dario while the auction is young",
@@ -1549,13 +1597,15 @@
   "step": "ordinary liquidator fills, repays and withdraws cora's collateral (not approved by the issuer)",
   "hash": "728fc9a3404f17ed147034536c34f07b2a082c3459d1c8ec0b204815486d40cb",
   "note": "FAILED",
-  "at": "2026-12-27T20:47:57.704Z"
+  "at": "2026-12-27T20:47:57.704Z",
+  "status": "FAILED"
  },
  {
   "step": "StandbyVault v6.execute on dario: debt repaid, each provider paid its quote, the rest back to the borrower",
   "hash": "ae8715836915f4788795ce7621d9c85f662c46d8a6f6f428d27b1675a55bbf45",
   "note": "",
-  "at": "2026-12-27T20:48:03.125Z"
+  "at": "2026-12-27T20:48:03.125Z",
+  "status": "SUCCESS"
  },
  {
   "step": "vault v6 check on cora after dario settled",
@@ -1567,299 +1617,270 @@
   "step": "Northwind commits 5,920.01 TUSDC at 1.50% (v6)",
   "hash": "e73fe5557ce1566a4d8047677c98986adbefb172a10ba9ca805baf8d8cad1574",
   "note": "",
-  "at": "2026-12-27T20:48:33.517Z"
+  "at": "2026-12-27T20:48:33.517Z",
+  "status": "SUCCESS"
  },
  {
   "step": "Meridian commits 2,080 TUSDC at 3.00% (v6)",
   "hash": "2d20e9a9d68eaa8644c5748f4a643680a29162de52d7e49b0c663a0e229ac3ba",
   "note": "",
-  "at": "2026-12-27T20:48:42.041Z"
+  "at": "2026-12-27T20:48:42.041Z",
+  "status": "SUCCESS"
  },
  {
   "step": "Demo · Pia: Friendbot creates the borrower account",
   "hash": "ca0d8125ddd136d63af9a90fcecfb18157c789a6f1539f6affe033d674921035",
   "note": "",
   "at": "2026-12-27T21:21:56.827Z",
-  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV"
+  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV",
+  "status": "SUCCESS"
  },
  {
   "step": "Demo · Pia: borrower trustlines",
   "hash": "b1c922d7656ad1e40ddd6941192e2c873ec920d39af9f33704e04d0e85f4ca95",
   "note": "",
   "at": "2026-12-27T21:22:01.856Z",
-  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV"
+  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV",
+  "status": "SUCCESS"
  },
  {
   "step": "Demo · Pia: issuer approves the borrower and sends 10,000 TBENJI",
   "hash": "ddf5b5b3011750a3064d1fa424c4f0e036c5dd04c8195ee81cc37075e78b0064",
   "note": "",
   "at": "2026-12-27T21:22:05.893Z",
-  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV"
+  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV",
+  "status": "SUCCESS"
  },
  {
   "step": "NAV reset TBENJI 0.85 -> 1.00",
   "hash": "3822a76452eac805674f303c3079a9dab68bddf9d0e109cf43296109dc635e24",
   "note": "",
-  "at": "2026-12-27T21:22:11.672Z"
+  "at": "2026-12-27T21:22:11.672Z",
+  "status": "SUCCESS"
  },
  {
   "step": "Demo · Pia: 10,000 TBENJI collateral, borrows 8,000 TUSDC",
   "hash": "2619507b1a2e8c72ae26f103a49ed8bcfce14378a7e4b49b0708834bca2f6c9a",
   "note": "",
   "at": "2026-12-27T21:22:17.189Z",
-  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV"
+  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV",
+  "status": "SUCCESS"
  },
  {
   "step": "NAV markdown TBENJI 1.00 -> 0.85",
   "hash": "7085b309089801b0894b609a99e769ea1ea1ce00722c0bea39d4bb15b8941720",
   "note": "",
-  "at": "2026-12-27T21:22:22.689Z"
+  "at": "2026-12-27T21:22:22.689Z",
+  "status": "SUCCESS"
  },
  {
   "step": "Demo · Pia: new_auction liquidates 96% of the position",
   "hash": "a82a9a1373a93ae09f3b3a58e7bd32939ed64e1352447ec0d59671c23722e4c6",
   "note": "",
   "at": "2026-12-27T21:22:48.215Z",
-  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV"
+  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV",
+  "status": "SUCCESS"
  },
  {
   "step": "upload standby_vault_v7.wasm",
   "hash": "08d4d330157d879a8457f9138a03ce5aa0c0774d0fc1293de7c450319dd4999d",
   "note": "",
-  "at": "2026-12-27T21:25:12.962Z"
+  "at": "2026-12-27T21:25:12.962Z",
+  "status": "SUCCESS"
  },
  {
   "step": "deploy StandbyVault v7 (notice 401 ledgers, prices up to 24h old)",
   "hash": "4e88bceffa085316eeaab399760c64650f52707d2b95f83277e0161831eb6d74",
   "note": "CBRH7U4BJ4MPFKFEMCI3T6PNSQSOVEU2BCRUEJSGTO5XTMT3OEZ4U7VG",
-  "at": "2026-12-27T21:25:22.857Z"
+  "at": "2026-12-27T21:25:22.857Z",
+  "status": "SUCCESS"
  },
  {
   "step": "issuer set_authorized(vault v7) on TBENJI",
   "hash": "e3082febbd5c6a7e0d9c8c69b39aeadc497abdea3cc36dbb90e176ec99538875",
   "note": "",
-  "at": "2026-12-27T21:25:28.215Z"
+  "at": "2026-12-27T21:25:28.215Z",
+  "status": "SUCCESS"
  },
  {
   "step": "mint test tokens for vault v7",
   "hash": "b8e97cbb3822f86d4070c0b60228da41d569175d00b35116a812fd4e1d3ffbf3",
   "note": "",
-  "at": "2026-12-27T21:25:31.421Z"
+  "at": "2026-12-27T21:25:31.421Z",
+  "status": "SUCCESS"
  },
  {
   "step": "Northwind commits 6,000 TUSDC at 1.50% (v7)",
   "hash": "1065e7c5187d450034a799a569a61784f1c96ddafff42190a1a3556bc40e334d",
   "note": "",
-  "at": "2026-12-27T21:25:38.242Z"
+  "at": "2026-12-27T21:25:38.242Z",
+  "status": "SUCCESS"
  },
  {
   "step": "Meridian commits 9,000 TUSDC at 3.00% (v7)",
   "hash": "124f9e95e53e6c8f2bfd6f7eaf5ec26257a7e69b684afc305f285355a73133ed",
   "note": "",
-  "at": "2026-12-27T21:25:47.842Z"
+  "at": "2026-12-27T21:25:47.842Z",
+  "status": "SUCCESS"
  },
  {
   "step": "Atlas commits 5,000 TUSDC at 2.00% (v7)",
   "hash": "0a1574b75437d08b287cef3eb70e20b4bce29d1765bc10668080af47f64aea85",
   "note": "",
-  "at": "2026-12-27T21:25:58.110Z"
+  "at": "2026-12-27T21:25:58.110Z",
+  "status": "SUCCESS"
  },
  {
   "step": "Atlas gives notice on 5,000 TUSDC (v7)",
   "hash": "955570b489dfe5aa6f58b078d13cb1e0fffc0962ea2eb8d7f81e7fd1d4ffabed",
   "note": "",
-  "at": "2026-12-27T21:26:01.808Z"
+  "at": "2026-12-27T21:26:01.808Z",
+  "status": "SUCCESS"
  },
  {
   "step": "pool operator funds a 500 TUSDC standby fee over 30 days (v7)",
   "hash": "62e8154f0a7917b6fa67dfe715f117ddf359bee5514b24dc5c5da4059765f0a1",
   "note": "",
-  "at": "2026-12-27T21:26:07.673Z"
+  "at": "2026-12-27T21:26:07.673Z",
+  "status": "SUCCESS"
  },
  {
   "step": "gala adds TUSDC and TBENJI trustlines",
   "hash": "fda911691a7d13499781bf0b5ba06cd82eda7b92bc2136e9ec6af914fd1dd620",
   "note": "",
-  "at": "2026-12-27T21:26:31.183Z"
+  "at": "2026-12-27T21:26:31.183Z",
+  "status": "SUCCESS"
  },
  {
   "step": "femi adds TUSDC and TBENJI trustlines",
   "hash": "2c88b5ce2aa86b535540835b85be316d3e445eff948a305a1c5da24ccc38ba06",
   "note": "",
-  "at": "2026-12-27T21:26:32.211Z"
+  "at": "2026-12-27T21:26:32.211Z",
+  "status": "SUCCESS"
  },
  {
   "step": "elio adds TUSDC and TBENJI trustlines",
   "hash": "acc2a9783de95dd45b939d990b61e8f93bd64539086400ef6421ec390f8095ca",
   "note": "",
-  "at": "2026-12-27T21:26:32.416Z"
+  "at": "2026-12-27T21:26:32.416Z",
+  "status": "SUCCESS"
  },
  {
   "step": "issuer approves Elio, Femi and Gala, 10,000 TBENJI each",
   "hash": "8b38c7a1a5deec66d08f680e6c73932305c95ea967eb9cf7ddeb4303ef26aefc",
   "note": "",
-  "at": "2026-12-27T21:26:37.427Z"
+  "at": "2026-12-27T21:26:37.427Z",
+  "status": "SUCCESS"
  },
  {
   "step": "admin supplies 30,000 TUSDC (market 2)",
   "hash": "be0f41ce6feed38e021978ee5bca25d7aee6ad9e3dba6e96525d5f666b4ac96a",
   "note": "",
-  "at": "2026-12-27T21:26:40.939Z"
+  "at": "2026-12-27T21:26:40.939Z",
+  "status": "SUCCESS"
  },
  {
   "step": "NAV TBENJI 1.00 (market 2)",
   "hash": "5bdefc89d01354cca3f70c7757c035c09146e50c7af145a0fc1db67a2561752c",
   "note": "",
-  "at": "2026-12-27T21:26:46.285Z"
+  "at": "2026-12-27T21:26:46.285Z",
+  "status": "SUCCESS"
  },
  {
   "step": "elio: 10,000 TBENJI collateral, borrows 8,000 TUSDC (market 2)",
   "hash": "51a72911fec0401267576c8daf9e867dee1e557a134085b39a86f297d854a8cb",
   "note": "",
-  "at": "2026-12-27T21:26:51.283Z"
+  "at": "2026-12-27T21:26:51.283Z",
+  "status": "SUCCESS"
  },
  {
   "step": "femi: 10,000 TBENJI collateral, borrows 8,000 TUSDC (market 2)",
   "hash": "d1a07904277f02335059224cca303b6553b43d9b870c9638bd3556868c870a52",
   "note": "",
-  "at": "2026-12-27T21:26:52.186Z"
+  "at": "2026-12-27T21:26:52.186Z",
+  "status": "SUCCESS"
  },
  {
   "step": "gala: 10,000 TBENJI collateral, borrows 8,000 TUSDC (market 2)",
   "hash": "5c72db5481ac7303f62fcd1ad40925c5035c7781413aff18183adc989ab76a3a",
   "note": "",
-  "at": "2026-12-27T21:26:52.568Z"
+  "at": "2026-12-27T21:26:52.568Z",
+  "status": "SUCCESS"
  },
  {
   "step": "NAV markdown TBENJI 1.00 -> 0.85 (market 2)",
   "hash": "43338641bd33f65147a8036b121e233e75544bc011e2ce221a3aa68a94f0ce20",
   "note": "",
-  "at": "2026-12-27T21:26:57.478Z"
+  "at": "2026-12-27T21:26:57.478Z",
+  "status": "SUCCESS"
  },
  {
   "step": "new_auction: liquidate elio (100%, market 2)",
   "hash": "fb53e17f52a173306d8e3db5c787772d346cea01f85a816432f5d5cc7b1acb03",
   "note": "",
-  "at": "2026-12-27T21:27:06.786Z"
+  "at": "2026-12-27T21:27:06.786Z",
+  "status": "SUCCESS"
  },
  {
   "step": "new_auction: liquidate femi (100%, market 2)",
   "hash": "61953b9f80f928c7df79adb9c8d3464d6bc41902dea0acb9a4cf54ee5cf95d74",
   "note": "",
-  "at": "2026-12-27T21:27:12.530Z"
+  "at": "2026-12-27T21:27:12.530Z",
+  "status": "SUCCESS"
  },
  {
   "step": "new_auction: liquidate gala (100%, market 2)",
   "hash": "4744e77f61f89848fcbd69dbf6813b32b077eabf454883b9feedafd166e3a062",
   "note": "",
-  "at": "2026-12-27T21:27:17.555Z"
+  "at": "2026-12-27T21:27:17.555Z",
+  "status": "SUCCESS"
  },
  {
   "step": "sync standby fees: before a freeze (v7)",
   "hash": "731b07e822c5b7ca225f09cdd4d65a23d657f884db0c8dfa3c151834ca8bd633",
   "note": "",
-  "at": "2026-12-27T21:27:22.634Z"
+  "at": "2026-12-27T21:27:22.634Z",
+  "status": "SUCCESS"
  },
  {
   "step": "issuer freezes Northwind (v7)",
   "hash": "d6e04efa5fb6218dd06ba8d50809e3597b7be398c4a199245a22c1a79887350c",
   "note": "",
-  "at": "2026-12-27T21:27:26.538Z"
+  "at": "2026-12-27T21:27:26.538Z",
+  "status": "SUCCESS"
  },
  {
   "step": "sync standby fees: Northwind is frozen (v7)",
   "hash": "4e7d9e92b29d9149d1641b066bbbd2aa5749b734def891d4423c0280772f0e60",
   "note": "",
-  "at": "2026-12-27T21:27:32.119Z"
- },
- {
-  "step": "practice issuer requires approval to hold its token",
-  "hash": "cc46a82de66d6981d73330aab792134162a610f8d647ce5ea5b64af664359a22",
-  "note": "",
-  "at": "2026-12-27T21:28:32.222Z"
- },
- {
-  "step": "sandbox deployer adds trustlines",
-  "hash": "a1c8ce4eaea84b419e282fedd041377fb991b5bf89fedf8c664bc650f040e422",
-  "note": "",
-  "at": "2026-12-27T21:28:37.279Z"
- },
- {
-  "step": "deploy the practice fund token contract",
-  "hash": "83f75d128445afe53632e29cbe47e22ba812d96b8cf0ecd9b3867db1d4e4eec5",
-  "note": "",
-  "at": "2026-12-27T21:28:42.708Z"
- },
- {
-  "step": "upload standby_sandbox.wasm",
-  "hash": "045ad3c784877318f6e6d45ca2954e2dcae547956d483cf184bcfcafd513c137",
-  "note": "",
-  "at": "2026-12-27T21:28:52.571Z"
- },
- {
-  "step": "deploy the practice-market contract",
-  "hash": "a0429e497705f92a5b46340ac9f6f5a15f368ad53886a5c2e33eca38bc5c7069",
-  "note": "CAFUJCL3YI4LDVT33ROMZU3I56ULPHNY4IMSCHZREEI3FJAXP4E64ACR",
-  "at": "2026-12-27T21:28:56.133Z"
- },
- {
-  "step": "practice issuer hands its token to the practice-market contract",
-  "hash": "394576b5b15531222d3cb1fecd983732d832d6bd8b11e27934920e87c78881bb",
-  "note": "",
-  "at": "2026-12-27T21:29:01.693Z"
- },
- {
-  "step": "practice market: approve itself and vault v7",
-  "hash": "2fc6467dad20ae73fd4cb9f7936884653a648cf5b539bea9bdc05eaca84c9613",
-  "note": "",
-  "at": "2026-12-27T21:29:06.655Z"
- },
- {
-  "step": "mint test tokens for the practice markets",
-  "hash": "fe5e68fe3c2ba1b2f7cc292b8160c6e13acbf0d357b005e4fdcd4d39a2391007",
-  "note": "",
-  "at": "2026-12-27T21:29:11.716Z"
- },
- {
-  "step": "join comet: LP shares for 400 practice pools",
-  "hash": "d6b2c19a75c86c6ff3d83095a37c0f06dbadd18f82c616e25c8d68053240ccac",
-  "note": "",
-  "at": "2026-12-27T21:29:16.752Z"
- },
- {
-  "step": "stock the practice markets with LP shares",
-  "hash": "17f8de07656bf3a320c8cddb1ee91ad036d60637766947027c295de8b619d131",
-  "note": "",
-  "at": "2026-12-27T21:29:22.657Z"
- },
- {
-  "step": "stock the practice markets with TUSDC",
-  "hash": "1f4f07bb2060fb12e6c00a5146d7f50a793939ea0721178d1a45efd0e12a48c7",
-  "note": "",
-  "at": "2026-12-27T21:29:27.751Z"
+  "at": "2026-12-27T21:27:32.119Z",
+  "status": "SUCCESS"
  },
  {
   "step": "sync standby fees: two minutes into the freeze (v7)",
   "hash": "645a801573569c381301a36275d8c30947380e8686ada32d52cf442e8a019c25",
   "note": "",
-  "at": "2026-12-27T21:29:46.113Z"
+  "at": "2026-12-27T21:29:46.113Z",
+  "status": "SUCCESS"
  },
  {
   "step": "issuer unfreezes Northwind (v7)",
   "hash": "2497bb869f5b7cf3c2f4e892179ff0dbfb7db636cc9b190d41b83ca7348eb558",
   "note": "",
-  "at": "2026-12-27T21:29:52.593Z"
+  "at": "2026-12-27T21:29:52.593Z",
+  "status": "SUCCESS"
  },
  {
   "step": "sync standby fees: the freeze is lifted (v7)",
   "hash": "256a752eeda2bc5b32c564c1e69b948da8ea7a80b72ab39561ca451b439f117b",
   "note": "",
-  "at": "2026-12-27T21:29:56.422Z"
+  "at": "2026-12-27T21:29:56.422Z",
+  "status": "SUCCESS"
  },
  {
-  "step": "fees while Northwind was frozen (v7)",
+  "step": "Northwind frozen for 27 ledgers: it earned 0.0000, Meridian 0.0260 TUSDC (v7)",
   "hash": "",
-  "note": "{\"off\":{\"status\":\"SUCCESS\",\"txHash\":\"d6e04efa5fb6218dd06ba8d50809e3597b7be398c4a199245a22c1a79887350c\",\"latestLedger\":6476637,\"latestLedgerCloseTime\":\"1798406845\",\"oldestLedger\":6355678,\"oldestLedgerCloseTime\":\"1797802046\",\"ledger\":6476637,\"createdAt\":\"1798406845\",\"applicationOrder\":20,\"feeBump\":false,\"envelopeXdr\":{\"tx\":{\"tx\":{\"source_account\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\",\"fee\":110322,\"seq_num\":\"27114605281017899\",\"cond\":{\"time\":{\"min_time\":\"0\",\"max_time\":\"1798406963\"}},\"memo\":\"none\",\"operations\":[{\"source_account\":null,\"body\":{\"invoke_host_function\":{\"host_function\":{\"invoke_contract\":{\"contract_address\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"function_name\":\"set_authorized\",\"args\":[{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"bool\":false}]}},\"auth\":[{\"credentials\":\"source_account\",\"root_invocation\":{\"function\":{\"contract_fn\":{\"contract_address\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"function_name\":\"set_authorized\",\"args\":[{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"bool\":false}]}},\"sub_invocations\":[]}}]}}}],\"ext\":{\"v1\":{\"ext\":\"v0\",\"resources\":{\"footprint\":{\"read_only\":[{\"account\":{\"account_id\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}},{\"contract_data\":{\"contract\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"key\":\"ledger_key_contract_instance\",\"durability\":\"persistent\"}}],\"read_write\":[{\"trustline\":{\"account_id\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\",\"asset\":{\"credit_alphanum12\":{\"asset_code\":\"TBENJI\",\"issuer\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}}}}]},\"instructions\":216792,\"disk_read_bytes\":268,\"write_bytes\":124},\"resource_fee\":\"10322\"}}},\"signatures\":[{\"hint\":\"8953a08f\",\"signature\":\"f0f3a263f48006b515c072cff0f602294335c19c9e75e9e6c72557772ab432b11a1781627fa2f0422e9fb61c8c77c070b4f3377120450882d43cedd25af92b08\"}]}},\"resultXdr\":{\"fee_charged\":\"5544\",\"result\":{\"tx_success\":[{\"op_inner\":{\"invoke_host_function\":{\"success\":\"d5bd2f6819513be432c60d9c47976a198d2e94fa1aa92b216640bb3fef6fabb7\"}}}]},\"ext\":\"v0\"},\"resultMetaXdr\":{\"v4\":{\"ext\":\"v0\",\"tx_changes_before\":[{\"state\":{\"last_modified_ledger_seq\":6476637,\"data\":{\"account\":{\"account_id\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\",\"balance\":\"99996005049\",\"seq_num\":\"27114605281017898\",\"num_sub_entries\":0,\"inflation_dest\":null,\"flags\":3,\"home_domain\":\"\",\"thresholds\":\"01000000\",\"signers\":[],\"ext\":{\"v1\":{\"liabilities\":{\"buying\":\"0\",\"selling\":\"0\"},\"ext\":{\"v2\":{\"num_sponsored\":0,\"num_sponsoring\":0,\"signer_sponsoring_i_ds\":[],\"ext\":{\"v3\":{\"ext\":\"v0\",\"seq_ledger\":6476627,\"seq_time\":\"1798406795\"}}}}}}}},\"ext\":\"v0\"}},{\"updated\":{\"last_modified_ledger_seq\":6476637,\"data\":{\"account\":{\"account_id\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\",\"balance\":\"99996005049\",\"seq_num\":\"27114605281017899\",\"num_sub_entries\":0,\"inflation_dest\":null,\"flags\":3,\"home_domain\":\"\",\"thresholds\":\"01000000\",\"signers\":[],\"ext\":{\"v1\":{\"liabilities\":{\"buying\":\"0\",\"selling\":\"0\"},\"ext\":{\"v2\":{\"num_sponsored\":0,\"num_sponsoring\":0,\"signer_sponsoring_i_ds\":[],\"ext\":{\"v3\":{\"ext\":\"v0\",\"seq_ledger\":6476637,\"seq_time\":\"1798406845\"}}}}}}}},\"ext\":\"v0\"}}],\"operations\":[{\"ext\":\"v0\",\"changes\":[{\"state\":{\"last_modified_ledger_seq\":6476164,\"data\":{\"trustline\":{\"account_id\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\",\"asset\":{\"credit_alphanum12\":{\"asset_code\":\"TBENJI\",\"issuer\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}},\"balance\":\"448264668743\",\"limit\":\"9223372036854775807\",\"flags\":1,\"ext\":\"v0\"}},\"ext\":\"v0\"}},{\"updated\":{\"last_modified_ledger_seq\":6476637,\"data\":{\"trustline\":{\"account_id\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\",\"asset\":{\"credit_alphanum12\":{\"asset_code\":\"TBENJI\",\"issuer\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}},\"balance\":\"448264668743\",\"limit\":\"9223372036854775807\",\"flags\":2,\"ext\":\"v0\"}},\"ext\":\"v0\"}}],\"events\":[{\"ext\":\"v0\",\"contract_id\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"set_authorized\"},{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"string\":\"TBENJI:GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"bool\":false}}}}]}],\"tx_changes_after\":[],\"soroban_meta\":{\"ext\":{\"v1\":{\"ext\":\"v0\",\"total_non_refundable_resource_fee_charged\":\"4945\",\"total_refundable_resource_fee_charged\":\"499\",\"rent_fee_charged\":\"0\"}},\"return_value\":\"void\"},\"events\":[{\"stage\":\"before_all_txs\",\"event\":{\"ext\":\"v0\",\"contract_id\":\"CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fee\"},{\"address\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"i128\":\"10422\"}}}}},{\"stage\":\"after_all_txs\",\"event\":{\"ext\":\"v0\",\"contract_id\":\"CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fee\"},{\"address\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"i128\":\"-4878\"}}}}}],\"diagnostic_events\":[{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fn_call\"},{\"bytes\":\"2627c49f8c831a67a9a6e1eaba1442e93865cc7e842a690aa7666f407ae4b60d\"},{\"symbol\":\"set_authorized\"}],\"data\":{\"vec\":[{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"bool\":false}]}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"set_authorized\"},{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"string\":\"TBENJI:GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"bool\":false}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fn_return\"},{\"symbol\":\"set_authorized\"}],\"data\":\"void\"}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_entry\"}],\"data\":{\"u64\":\"3\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_entry\"}],\"data\":{\"u64\":\"1\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"ledger_read_byte\"}],\"data\":{\"u64\":\"268\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"ledger_write_byte\"}],\"data\":{\"u64\":\"124\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_key_byte\"}],\"data\":{\"u64\":\"132\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_key_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_data_byte\"}],\"data\":{\"u64\":\"268\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_data_byte\"}],\"data\":{\"u64\":\"124\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_code_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_code_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"emit_event\"}],\"data\":{\"u64\":\"1\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"emit_event_byte\"}],\"data\":{\"u64\":\"204\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"cpu_insn\"}],\"data\":{\"u64\":\"163542\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"mem_byte\"}],\"data\":{\"u64\":\"33465\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"invoke_time_nsecs\"}],\"data\":{\"u64\":\"145724\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_rw_key_byte\"}],\"data\":{\"u64\":\"92\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_rw_data_byte\"}],\"data\":{\"u64\":\"144\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_rw_code_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_emit_event_byte\"}],\"data\":{\"u64\":\"200\"}}}}}]}},\"events\":{\"contractEventsXdr\":[[{\"ext\":\"v0\",\"contract_id\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"set_authorized\"},{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"string\":\"TBENJI:GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"bool\":false}}}}]],\"transactionEventsXdr\":[{\"stage\":\"before_all_txs\",\"event\":{\"ext\":\"v0\",\"contract_id\":\"CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fee\"},{\"address\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"i128\":\"10422\"}}}}},{\"stage\":\"after_all_txs\",\"event\":{\"ext\":\"v0\",\"contract_id\":\"CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fee\"},{\"address\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"i128\":\"-4878\"}}}}}]},\"returnValue\":\"void\",\"diagnosticEventsXdr\":[{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fn_call\"},{\"bytes\":\"2627c49f8c831a67a9a6e1eaba1442e93865cc7e842a690aa7666f407ae4b60d\"},{\"symbol\":\"set_authorized\"}],\"data\":{\"vec\":[{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"bool\":false}]}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"set_authorized\"},{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"string\":\"TBENJI:GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"bool\":false}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fn_return\"},{\"symbol\":\"set_authorized\"}],\"data\":\"void\"}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_entry\"}],\"data\":{\"u64\":\"3\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_entry\"}],\"data\":{\"u64\":\"1\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"ledger_read_byte\"}],\"data\":{\"u64\":\"268\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"ledger_write_byte\"}],\"data\":{\"u64\":\"124\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_key_byte\"}],\"data\":{\"u64\":\"132\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_key_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_data_byte\"}],\"data\":{\"u64\":\"268\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_data_byte\"}],\"data\":{\"u64\":\"124\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_code_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_code_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"emit_event\"}],\"data\":{\"u64\":\"1\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"emit_event_byte\"}],\"data\":{\"u64\":\"204\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"cpu_insn\"}],\"data\":{\"u64\":\"163542\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"mem_byte\"}],\"data\":{\"u64\":\"33465\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"invoke_time_nsecs\"}],\"data\":{\"u64\":\"145724\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_rw_key_byte\"}],\"data\":{\"u64\":\"92\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_rw_data_byte\"}],\"data\":{\"u64\":\"144\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_rw_code_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_emit_event_byte\"}],\"data\":{\"u64\":\"200\"}}}}}]},\"n0\":0.005787,\"m0\":0.0106095,\"from\":6476638,\"n1\":0.005787,\"m1\":0.036651,\"to\":6476665}",
+  "note": "",
   "at": "2026-12-27T21:29:56.428Z"
  },
  {
@@ -1867,42 +1888,70 @@
   "hash": "c9ffc7f92165fe1a5b30b10409ebce017a60e68a3ce887a445e1d674d9bf807b",
   "note": "",
   "at": "2026-12-27T21:39:23.273Z",
-  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV"
+  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV",
+  "status": "SUCCESS"
  },
  {
   "step": "del_auction: clear cora's expired auction",
   "hash": "8fa39efc467b1fe6deffff138e0d813d1f3b78bbb3f647524c97c1838cb44247",
   "note": "",
-  "at": "2026-12-27T21:41:38.080Z"
+  "at": "2026-12-27T21:41:38.080Z",
+  "status": "SUCCESS"
  },
  {
   "step": "new_auction: cora again (100%), for vault v7",
   "hash": "fcdfea6485f28618e330fbeeb9d4e8bec7ad48f33408afbadcc59b9c87a96c46",
   "note": "",
-  "at": "2026-12-27T21:41:41.228Z"
+  "at": "2026-12-27T21:41:41.228Z",
+  "status": "SUCCESS"
  },
  {
   "step": "StandbyVault v7.execute on femi: debt repaid, each provider paid its quote, the rest back to the borrower",
   "hash": "f5f69e2c08517035449c1b251da1ac42d13124f70492ebc814955d3d48e6278d",
   "note": "",
-  "at": "2026-12-27T21:43:42.529Z"
+  "at": "2026-12-27T21:43:42.529Z",
+  "status": "SUCCESS"
  },
  {
   "step": "ordinary liquidator fills, repays and withdraws elio's collateral (not approved by the issuer, v7 run)",
   "hash": "a217771f65121bdc1d2564afc3413654130b4d43a7a7873afd3642ba7653ef54",
   "note": "FAILED",
-  "at": "2026-12-27T21:43:42.546Z"
+  "at": "2026-12-27T21:43:42.546Z",
+  "status": "FAILED"
  },
  {
   "step": "Northwind commits 5,920.01 TUSDC at 1.50% (v7)",
   "hash": "f7cf847a06b8f7d7c73cc4721bd691aa2594d0898fd5f2baf90cef7ac9d9ef70",
   "note": "",
-  "at": "2026-12-27T21:43:46.968Z"
+  "at": "2026-12-27T21:43:46.968Z",
+  "status": "SUCCESS"
  },
  {
   "step": "Meridian commits 2,080 TUSDC at 3.00% (v7)",
   "hash": "acaee881efb0a9a634b19c9507cfc18ef4fef4a5648cbb92c8c3e436bc5ae8f5",
   "note": "",
-  "at": "2026-12-27T21:43:50.976Z"
+  "at": "2026-12-27T21:43:50.976Z",
+  "status": "SUCCESS"
+ },
+ {
+  "step": "StandbyVault v7.execute on gala: late on purpose, lenders repaid before the borrower",
+  "hash": "34f5a80f5e86fddbbf72b7304221afb4ea22a4fb821f756e71a765366069fda6",
+  "note": "",
+  "at": "2026-12-27T21:46:42.559Z",
+  "status": "SUCCESS"
+ },
+ {
+  "step": "Northwind commits 6,000 TUSDC at 1.50% (v7)",
+  "hash": "d4d11fbf4267c9772caad77029ca83fd850c8af6517f73f88c75565393b9590c",
+  "note": "",
+  "at": "2026-12-27T21:46:52.520Z",
+  "status": "SUCCESS"
+ },
+ {
+  "step": "Meridian commits 2,000.01 TUSDC at 3.00% (v7)",
+  "hash": "1ba1b023d7ee61f24bc3f3df91abfda57446ac854c210cf700dcda17bd3d825c",
+  "note": "",
+  "at": "2026-12-27T21:47:03.156Z",
+  "status": "SUCCESS"
  }
 ]

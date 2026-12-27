@@ -1,0 +1,89 @@
+{
+ "date": "27 December 2026",
+ "collateral": 10000,
+ "loan": 8000,
+ "navFrom": 1,
+ "navTo": 0.85,
+ "pool": "CCQTH3QLJOMIECCGYN4WDNHIICWXWLLMXQBXELRXOQF7UPWUXQ2JPPCI",
+ "vault": "CBRH7U4BJ4MPFKFEMCI3T6PNSQSOVEU2BCRUEJSGTO5XTMT3OEZ4U7VG",
+ "before": {
+  "name": "Bela",
+  "hash": "1623e26258bee8dc096f16078bc47c8f3c4c4a3a701952972612d55f4e58f001",
+  "ledger": 6475946,
+  "offset": 239,
+  "auctionHash": "9cb6dad20508ac3a49d2c8306c67bec3c634a996fcee9982844c28c6145fe98c",
+  "debtLeft": 0,
+  "repaid": 6440.0077745,
+  "shares": [
+   {
+    "name": "Northwind",
+    "paid": 5989.2072302,
+    "got": 7153.4275667,
+    "bps": 150
+   },
+   {
+    "name": "Meridian",
+    "paid": 450.8005443,
+    "got": 546.7562697,
+    "bps": 300
+   }
+  ],
+  "extra": [],
+  "toLenders": 0,
+  "inKind": 0,
+  "refund": 2299.8161636,
+  "fee": 0.0878046,
+  "writtenOff": 1559.9922255000001
+ },
+ "name": "Gala",
+ "hash": "34f5a80f5e86fddbbf72b7304221afb4ea22a4fb821f756e71a765366069fda6",
+ "ledger": 6476868,
+ "offset": 232,
+ "auctionHash": "4744e77f61f89848fcbd69dbf6813b32b077eabf454883b9feedafd166e3a062",
+ "debtLeft": 0,
+ "repaid": 6720.010736800001,
+ "shares": [
+  {
+   "name": "Northwind",
+   "paid": 5980.8095558,
+   "got": 7143.3974988,
+   "bps": 150
+  },
+  {
+   "name": "Meridian",
+   "paid": 739.201181,
+   "got": 896.544792,
+   "bps": 300
+  }
+ ],
+ "extra": [
+  {
+   "name": "Northwind",
+   "paid": 19.1904442,
+   "got": 22.9208053,
+   "bps": 150
+  },
+  {
+   "name": "Meridian",
+   "paid": 1260.8116007,
+   "got": 1529.1832635,
+   "bps": 300
+  }
+ ],
+ "toLenders": 1280.0020449,
+ "inKind": 0,
+ "refund": 407.9536404,
+ "fee": 0.006334,
+ "writtenOff": 1279.9892631999992,
+ "creditBefore": 0.0128448,
+ "creditAfter": 1280.0149189,
+ "freeze": {
+  "from": 6476638,
+  "to": 6476665,
+  "n0": 0.005787,
+  "n1": 0.005787,
+  "m0": 0.0106095,
+  "m1": 0.036651,
+  "hash": "d6e04efa5fb6218dd06ba8d50809e3597b7be398c4a199245a22c1a79887350c"
+ }
+}

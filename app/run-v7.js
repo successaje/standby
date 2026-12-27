@@ -82,13 +82,13 @@ async function proof() {
   });
   await step('freeze', async () => {
     const f = (m.freeze = {});
-    await sync('before a freeze'); f.off = await freeze('northwind', false); await sync('Northwind is frozen');
+    await sync('before a freeze'); f.hash = (await freeze('northwind', false)).txHash; await sync('Northwind is frozen');
     f.n0 = n7(await fees('northwind')); f.m0 = n7(await fees('provider')); f.from = (await server.getLatestLedger()).sequence;
     await sleep(120_000);
     await sync('two minutes into the freeze');
     f.n1 = n7(await fees('northwind')); f.m1 = n7(await fees('provider')); f.to = (await server.getLatestLedger()).sequence;
     await freeze('northwind', true); await sync('the freeze is lifted'); save();
-    log('fees while Northwind was frozen (v7)', '', JSON.stringify(f));
+    log(`Northwind frozen for ${f.to - f.from} ledgers: it earned ${(f.n1 - f.n0).toFixed(4)}, Meridian ${(f.m1 - f.m0).toFixed(4)} TUSDC (v7)`, '');
   });
   await step('on time', async () => {
     console.log('  ready', show(await until('femi', 195, 0)));
@@ -131,7 +131,7 @@ async function pair() {
   const out = { ...base, ordinary: { name: 'Elio', hash: bad.hash, ledger: rb.ledger, offset: rb.ledger - m.auction_elio, auctionHash: find(/new_auction: liquidate elio/).hash, debtLeft: await debt('elio') },
     standby: await settled('femi', /v7\.execute on femi/) };
   const wo = (x) => ({ ...x, writtenOff: base.loan - x.repaid });
-  const late = { ...base, before: wo(await settled('bela', /v6\.execute on bela/, m.vault)), ...wo(await settled('gala', /v7\.execute on gala/)), creditBefore: n7(m.credit0), creditAfter: n7(m.credit1), freeze: m.freeze };
+  const late = { ...base, before: wo(await settled('bela', /v6\.execute on bela/, m.vault)), ...wo(await settled('gala', /v7\.execute on gala/)), creditBefore: n7(m.credit0), creditAfter: n7(m.credit1), freeze: (({ from, to, n0, n1, m0, m1, hash, off }) => ({ from, to, n0, n1, m0, m1, hash: hash || off?.txHash }))(m.freeze) };
   fs.writeFileSync(__dirname + '/pair.json', JSON.stringify(out, null, 1));
   fs.writeFileSync(__dirname + '/late.json', JSON.stringify(late, null, 1));
   console.log(JSON.stringify({ out, late }, null, 1));

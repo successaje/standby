@@ -5,38 +5,41 @@
  "navFrom": 1,
  "navTo": 0.85,
  "pool": "CCQTH3QLJOMIECCGYN4WDNHIICWXWLLMXQBXELRXOQF7UPWUXQ2JPPCI",
- "vault": "CDSW5EE34RPDQKQ7D7KGZOQXDWGW2M7PBLDUGCX55KFKSSJUNXIGC4GE",
+ "vault": "CBRH7U4BJ4MPFKFEMCI3T6PNSQSOVEU2BCRUEJSGTO5XTMT3OEZ4U7VG",
  "ordinary": {
-  "name": "Cora",
-  "hash": "728fc9a3404f17ed147034536c34f07b2a082c3459d1c8ec0b204815486d40cb",
-  "ledger": 6476163,
-  "offset": 197,
-  "auctionHash": "86ca39e55256d52a813209fffd55db85fa130e00491a003f7fd068667ce8c82c",
-  "debtLeft": 8000.009160336139
+  "name": "Elio",
+  "hash": "a217771f65121bdc1d2564afc3413654130b4d43a7a7873afd3642ba7653ef54",
+  "ledger": 6476832,
+  "offset": 198,
+  "auctionHash": "fb53e17f52a173306d8e3db5c787772d346cea01f85a816432f5d5cc7b1acb03",
+  "debtLeft": 8000.013020831437
  },
  "standby": {
-  "name": "Dario",
-  "hash": "ae8715836915f4788795ce7621d9c85f662c46d8a6f6f428d27b1675a55bbf45",
-  "ledger": 6476164,
+  "name": "Femi",
+  "hash": "f5f69e2c08517035449c1b251da1ac42d13124f70492ebc814955d3d48e6278d",
+  "ledger": 6476832,
   "offset": 197,
-  "auctionHash": "e554b31879b4dae8026dcaf03a47603ba71731936406158880e2ed21e42f8215",
+  "auctionHash": "61953b9f80f928c7df79adb9c8d3464d6bc41902dea0acb9a4cf54ee5cf95d74",
   "debtLeft": 0,
-  "repaid": 8000.0090658,
+  "repaid": 8000.011297200001,
   "shares": [
    {
     "name": "Northwind",
-    "paid": 5920.0067087,
-    "got": 7070.7754061,
+    "paid": 5920.0083599,
+    "got": 7070.7773783,
     "bps": 150
    },
    {
     "name": "Meridian",
-    "paid": 2080.0023571,
-    "got": 2522.7439141,
+    "paid": 2080.0029373,
+    "got": 2522.7446178,
     "bps": 300
    }
   ],
-  "refund": 256.4806798,
-  "fee": 0.0051902
+  "extra": [],
+  "toLenders": 0,
+  "inKind": 0,
+  "refund": 256.4780039,
+  "fee": 0.0444005
  }
 }

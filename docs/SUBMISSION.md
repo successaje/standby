@@ -5,9 +5,11 @@ Deadline: **29 December 2026, 21:00 UTC+1**. Check the hackathon page for its ex
 ## Ready
 
 - [x] Contracts deployed on Stellar testnet, addresses in the README
-- [x] Vault v6: capital bound to a market, enforced quotes, cover that holds through an auction, price-based timing, stale prices refused, standby fees
-- [x] 30 tests, including stress tests, against the real Blend v2 contracts (`blend-tests/setup.sh`)
+- [x] Vault v7: lenders repaid before the borrower on late settlements, fees only for capital able to settle, capital bound to a market, enforced quotes, cover that holds through an auction, price-based timing, stale prices refused, standby fees
+- [x] 38 tests, including stress tests, against the real Blend v2 contracts (`blend-tests/setup.sh`)
 - [x] Two identical $8,000 loans on testnet, on mainnet's Blend code: the ordinary liquidator is rejected, Standby settles
+- [x] A loan settled late on purpose: lenders made whole, against v6's 1,560 TUSDC loss
+- [x] Try it yourself: a practice market in the browser, no wallet, on the public site
 - [x] Earlier testnet runs: on-time fill, late fill, stuck liquidator, split fill, frozen provider, frozen vault
 - [x] App: Overview with exit depth and stress tool, two-loan replay on Proof
 - [x] README: problem, why it matters, proof table, how a fill works, run steps, limits
@@ -32,4 +34,4 @@ Deadline: **29 December 2026, 21:00 UTC+1**. Check the hackathon page for its ex
 4. **1:25 · Break it.** In the stress tool, take away the largest provider, then drop NAV 30%. Show it saying plainly what is not covered.
 5. **1:55 · What the vault enforces.** Bound capital, quotes as minimums, cover that can't leave mid-auction. Show the fake-pool test: v5 loses 10,000, v6 refuses.
 6. **2:20 · Why anyone commits capital.** Standby fee while waiting, quoted discount when settling. Show fees earned on the provider table.
-7. **2:40 · Close.** Same Blend code as mainnet, the live link, the repo.
+7. **2:40 · Close.** Show `#/app/practice`: judges can run their own market. Same Blend code as mainnet, the live link, the repo.

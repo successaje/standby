@@ -1,10 +1,10 @@
 {
- "summary": "30 tests run the vault inside Blend's own test suite, against its source and again against its compiled contracts. All pass on vault v6.",
+ "summary": "38 tests run the vault inside Blend's own test suite, against its source and again against its compiled contracts. All pass on vault v7.",
  "source": "https://github.com/successaje/standby/blob/main/blend-tests/test_standby_spike.rs",
  "rows": [
   {
    "what": "A fake pool asks for the capital",
-   "result": "On v5 it took all 10,000 of a provider's TUSDC. v6 only serves pools its Blend factory deployed.",
+   "result": "On v5 it took all 10,000 of a provider's TUSDC. The current vault only serves pools its Blend factory deployed.",
    "outcome": "Refused",
    "tone": "good"
   },
@@ -12,6 +12,12 @@
    "what": "Three liquidations at once, capital for two",
    "result": "Two settle in full. The third is refused with NoCapacity, and settles when a new provider commits.",
    "outcome": "Refused, then settled",
+   "tone": "good"
+  },
+  {
+   "what": "Settlement comes late, after Blend has written off debt",
+   "result": "The leftover collateral repays lenders first: 6,400 of 6,400 recovered at +360. With too little capital, the rest is repaid in collateral. The borrower gets only what remains.",
+   "outcome": "Lenders made whole",
    "tone": "good"
   },
   {
@@ -46,7 +52,7 @@
   },
   {
    "what": "The issuer freezes a provider, the vault or the pool",
-   "result": "A frozen provider is skipped. A frozen vault or pool pauses settlement until the freeze is lifted.",
+   "result": "A frozen provider is skipped. A frozen vault or pool pauses settlement until the freeze is lifted. Fees go only to capital that could settle; if none can, the stream pauses.",
    "outcome": "Routed or paused",
    "tone": "good"
   },
@@ -57,7 +63,7 @@
    "tone": "good"
   },
   {
-   "what": "200 random actions in a row",
+   "what": "300 random actions in a row, freezes included",
    "result": "After every step the vault held at least what it owed in capital, earned fees and unpaid fees.",
    "outcome": "Solvent",
    "tone": "good"
@@ -73,7 +79,7 @@
    "hash": "5becc873fe8a81fb1665b919e0801bd9e289a09e0ad25c0f77f9ec76afc4acad"
   },
   {
-   "text": "Our first run of the two-loan comparison settled late. The vault said ready at +196, but our own script crashed on a changed SDK type before sending. Bela's loan settled at +239 instead: 6,440 of 8,000 repaid, and 1,560 lost by lenders. Coverage needs more than one keeper.",
+   "text": "Our first run of the two-loan comparison settled late. The vault said ready at +196, but our own script crashed on a changed SDK type before sending. Bela's loan settled at +239 instead: 6,440 of 8,000 repaid, and 1,560 lost by lenders. Coverage needs more than one keeper. It also exposed that v6 returned leftover collateral to the borrower while lenders lost money. v7 repays lenders first.",
    "hash": "1623e26258bee8dc096f16078bc47c8f3c4c4a3a701952972612d55f4e58f001"
   },
   {
