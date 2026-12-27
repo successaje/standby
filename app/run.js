@@ -34,7 +34,7 @@ async function waitTx(hash) {
   for (let i = 0; i < 60; i++) {
     const r = await server.getTransaction(hash);
     if (r.status === 'SUCCESS') return r;
-    if (r.status === 'FAILED') throw new Error(`tx ${hash} FAILED: ${JSON.stringify(r.resultXdr?.result()?.switch()?.name)}`);
+    if (r.status === 'FAILED') throw new Error(`tx ${hash} FAILED: ${JSON.stringify(r.resultXdr?.result)}`);
     await sleep(1500);
   }
   throw new Error('timeout ' + hash);
