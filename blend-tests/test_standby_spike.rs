@@ -442,7 +442,9 @@ impl<'a> V<'a> {
     fn paid_at_quote(&self, p: &Address, bps: u32) {
         let c = self.get(p);
         assert!(c.filled > 0);
-        assert_eq!(c.seized, self.c.quote(&self.ctx.pool, &self.ctx.tbenji, &c.filled, &bps));
+        // Never less. A late settlement buys twice, and each purchase rounds in the provider's favour.
+        let quote = self.c.quote(&self.ctx.pool, &self.ctx.tbenji, &c.filled, &bps);
+        assert!(c.seized >= quote && c.seized <= quote + 20, "got {}, quote {quote}", c.seized);
         assert_eq!(self.ctx.tbenji_bal(p), c.seized);
     }
 }
@@ -939,6 +941,158 @@ fn stress_largest_provider_leaves() {
     assert_eq!(v.refused(&ctx.ivy), Err6::NoCapacity as u32, "6,000 left cannot cover 8,000: visible in advance");
 }
 
+// ---- lenders before the borrower (v7)
+
+/// What a late settlement did, in debt-asset and collateral units.
+struct Late { written_off: i128, credited: i128, credited_kind: i128, refund: i128, filled: i128 }
+
+/// Settle ivy's auction at `offset` and compare the pool's backstop credit before and after.
+fn settle_late(ctx: &Ctx, v: &V, ps: &[&Address], offset: u32) -> Late {
+    go_to(ctx, &ctx.ivy, offset);
+    let credit = |a: &Address| ctx.pool().get_reserve(a).data.backstop_credit;
+    let ck = v.c.check(&ctx.pool, &ctx.ivy, &ctx.tbenji);
+    let full = ck.debt * 200 / (400 - offset as i128);
+    let (c0, k0, b0) = (credit(&ctx.stable), credit(&ctx.tbenji), ctx.tbenji_bal(&ctx.ivy));
+    let f0: i128 = ps.iter().map(|p| v.get(p).filled).sum();
+    v.run(&ctx.ivy);
+    let l = Late { written_off: full - ck.debt, credited: credit(&ctx.stable) - c0, credited_kind: credit(&ctx.tbenji) - k0,
+        refund: ctx.tbenji_bal(&ctx.ivy) - b0, filled: ps.iter().map(|p| v.get(p).filled).sum::<i128>() - f0 };
+    println!("late +{offset}: written off {}, paid to the pool {} STABLE and {} tBENJI, {} tBENJI back to the borrower",
+        l.written_off / STABLE_UNIT, l.credited / STABLE_UNIT, l.credited_kind / 10 / STABLE_UNIT, l.refund / 10 / STABLE_UNIT);
+    // The vault keeps nothing: no collateral, and exactly the capital it still owes.
+    assert_eq!(ctx.tbenji_bal(&v.c.address), 0);
+    assert_eq!(v.stable_bal(&v.c.address), ps.iter().map(|p| v.get(p).amount).sum::<i128>());
+    l
+}
+
+#[test]
+fn v7_a_late_settlement_repays_lenders_before_the_borrower() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let p = v.provider(20_000, 150);
+    markdown_and_open_auction(&ctx);
+    let l = settle_late(&ctx, &v, &[&p], 220); // 10% of the debt is written off
+    assert!(l.written_off > 700 * STABLE_UNIT);
+    // All of it comes back, out of collateral v6 would have handed to the borrower.
+    assert!((l.credited - l.written_off).abs() < STABLE_UNIT, "lenders made whole");
+    assert_eq!(l.credited_kind, 0);
+    assert!(l.refund > 0, "only then does the borrower get the rest");
+    let want = v.c.quote(&ctx.pool, &ctx.tbenji, &l.filled, &150);
+    assert!((v.get(&p).seized - want).abs() <= 1, "the provider bought everything at its quote");
+}
+
+#[test]
+fn v7_very_late_settlement_still_makes_lenders_whole() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let (a, b) = (v.provider(3_000, 150), v.provider(9_000, 300));
+    markdown_and_open_auction(&ctx);
+    let l = settle_late(&ctx, &v, &[&a, &b], 360); // 80% written off
+    assert!((l.credited - l.written_off).abs() < STABLE_UNIT && l.written_off > 5_000 * STABLE_UNIT);
+}
+
+#[test]
+fn v7_without_spare_capital_lenders_are_repaid_in_collateral() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let p = v.provider(6_500, 150); // enough for the shrunken bid, not for the write-off
+    markdown_and_open_auction(&ctx);
+    let l = settle_late(&ctx, &v, &[&p], 250);
+    let kind_value = l.credited_kind / 10 * 85 / 100; // tBENJI has 7 decimals, STABLE 6
+    assert!(l.credited > 0 && l.credited_kind > 0);
+    assert!((l.credited + kind_value - l.written_off).abs() < STABLE_UNIT, "cash plus collateral covers the write-off");
+}
+
+#[test]
+fn v7_collateral_worth_less_than_the_debt_all_goes_to_lenders() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let p = v.provider(20_000, 150);
+    markdown_to(&ctx, 0_5000000);
+    let l = settle_late(&ctx, &v, &[&p], 320); // well after the quote is met: v6 would refund the borrower here
+    assert!(l.refund <= 10, "nothing for the borrower while lenders are short, got {}", l.refund);
+    assert!(l.filled > 4_900 * STABLE_UNIT, "lenders recover the collateral's whole value less the quote");
+}
+
+#[test]
+fn v7_nothing_is_taken_when_the_borrower_still_covers_the_debt() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let p = v.provider(20_000, 150);
+    markdown_to(&ctx, 0_9300000); // only part of the loan is liquidated, the rest stays covered
+    let l = settle_late(&ctx, &v, &[&p], 230);
+    assert!(l.written_off > 0 && l.credited < STABLE_UNIT / 100 && l.refund > 0);
+    assert!(!v.cleared(&ctx.ivy), "the unpaid part is still the borrower's debt, not bad debt");
+}
+
+#[test]
+fn v7_on_time_settlement_is_unchanged() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let p = v.provider(20_000, 150);
+    markdown_and_open_auction(&ctx);
+    let l = settle_late(&ctx, &v, &[&p], 200);
+    assert_eq!(l.written_off, 0);
+    assert!(l.credited < STABLE_UNIT / 100 && l.credited_kind == 0 && l.refund > 0);
+    v.paid_at_quote(&p, 150);
+}
+
+// ---- fees only for capital able to settle (v7)
+
+#[test]
+fn v7_a_frozen_provider_earns_nothing() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let (pool, coll) = (&ctx.pool, &ctx.tbenji);
+    let (a, b) = (v.provider(5_000, 150), v.provider(5_000, 300));
+    let sponsor = Address::generate(ctx.env());
+    ctx.fund_stable(&sponsor, 2_000 * STABLE_UNIT);
+    v.c.fund_fees(&sponsor, pool, coll, &(1_000 * STABLE_UNIT), &1_000);
+    let near = |x: i128, y: i128| (x - y * STABLE_UNIT).abs() < 10;
+    advance_ledgers(&ctx, 100);
+    v.c.sync(pool, coll);
+    ctx.sac().set_authorized(&a, &false);
+    advance_ledgers(&ctx, 200);
+    assert!(near(v.get(&a).fees, 50) && near(v.get(&b).fees, 250), "the able provider earns the whole fee");
+    v.c.sync(pool, coll);
+    ctx.sac().set_authorized(&a, &true);
+    v.c.sync(pool, coll);
+    advance_ledgers(&ctx, 100);
+    assert!(near(v.get(&a).fees, 100) && near(v.get(&b).fees, 300), "both earn again once the freeze is lifted");
+    // Unfreezing without a sync does not win back time already found frozen.
+    v.c.sync(pool, coll);
+    ctx.sac().set_authorized(&a, &false);
+    v.c.sync(pool, coll);
+    advance_ledgers(&ctx, 100);
+    ctx.sac().set_authorized(&a, &true);
+    assert!(near(v.get(&a).fees, 100) && near(v.get(&b).fees, 400));
+}
+
+#[test]
+fn v7_fees_pause_while_nobody_can_settle() {
+    let (ctx, _) = setup(true);
+    let v = V::new(&ctx);
+    let (pool, coll) = (&ctx.pool, &ctx.tbenji);
+    let a = v.provider(5_000, 150);
+    let sponsor = Address::generate(ctx.env());
+    ctx.fund_stable(&sponsor, 2_000 * STABLE_UNIT);
+    v.c.fund_fees(&sponsor, pool, coll, &(1_000 * STABLE_UNIT), &1_000);
+    let near = |x: i128, y: i128| (x - y * STABLE_UNIT).abs() < 10;
+    for who in [v.c.address.clone(), ctx.pool.clone(), a.clone()] {
+        let (fees, left) = (v.get(&a).fees, v.c.fee_stream(pool, coll).end - ctx.env().ledger().sequence());
+        v.c.sync(pool, coll);
+        ctx.sac().set_authorized(&who, &false);
+        advance_ledgers(&ctx, 150);
+        v.c.sync(pool, coll);
+        assert_eq!(v.get(&a).fees, fees, "no settlement possible, no fee");
+        assert_eq!(v.c.fee_stream(pool, coll).end - ctx.env().ledger().sequence(), left, "the sponsor keeps the time");
+        ctx.sac().set_authorized(&who, &true);
+        v.c.sync(pool, coll);
+    }
+    advance_ledgers(&ctx, 2_000);
+    assert!(near(v.get(&a).fees, 1_000), "every unit funded is still paid, for capital that was able to settle");
+}
+
 // ---- standby fees
 
 #[test]
@@ -989,17 +1143,21 @@ fn stress_the_vault_always_holds_what_it_owes() {
     let (pool, coll) = (&ctx.pool, &ctx.tbenji);
     let mut x: u64 = 0x5eed_cafe;
     let mut rnd = |n: u64| { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x % n };
-    let mut done = [0u32; 6];
-    for _ in 0..200 {
+    let mut done = [0u32; 7];
+    for _ in 0..300 {
         let p = &ps[rnd(4) as usize];
         let amt = (100 + rnd(3_000)) as i128 * STABLE_UNIT + rnd(1_000_000) as i128;
-        let op = rnd(6) as usize;
+        // now and then the issuer freezes or unfreezes a provider or the vault
+        if rnd(5) == 0 { ctx.sac().set_authorized(p, &(rnd(2) == 0)); }
+        if rnd(12) == 0 { ctx.sac().set_authorized(&v.c.address, &(rnd(3) > 0)); }
+        let op = rnd(7) as usize;
         let ok = match op {
             0 => v.c.try_commit(p, pool, coll, &amt, &(rnd(1_001) as u32)).is_ok(),
             1 => v.c.try_request_withdraw(p, pool, coll, &amt).is_ok(),
             2 => v.c.try_withdraw(p, pool, coll).is_ok(),
             3 => v.c.try_fund_fees(&sponsor, pool, coll, &amt, &(1 + rnd(900) as u32)).is_ok(),
             4 => v.c.try_claim_fees(p, pool, coll).is_ok(),
+            5 => v.c.try_sync(pool, coll).is_ok(),
             _ => { advance_ledgers(&ctx, 1 + rnd(450)); true }
         };
         if ok { done[op] += 1; }
@@ -1009,8 +1167,7 @@ fn stress_the_vault_always_holds_what_it_owes() {
             + s.rate * s.end.saturating_sub(now) as i128;
         let held = v.stable_bal(&v.c.address);
         assert!(held >= owed, "holds {held}, owes {owed}");
-        assert_eq!(s.standby, v.c.coverage(pool, coll).available);
     }
-    println!("random run: commit {}, notice {}, withdraw {}, fund {}, claim {}, time {}", done[0], done[1], done[2], done[3], done[4], done[5]);
+    println!("random run: commit {}, notice {}, withdraw {}, fund {}, claim {}, sync {}, time {}", done[0], done[1], done[2], done[3], done[4], done[5], done[6]);
     assert!(done.iter().all(|n| *n > 3));
 }

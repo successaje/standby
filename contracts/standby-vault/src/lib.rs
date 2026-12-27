@@ -1,9 +1,10 @@
 #![no_std]
-//! Standby vault v6: committed liquidation capital for issuer-restricted collateral on Blend v2.
+//! Standby vault v7: committed liquidation capital for issuer-restricted collateral on Blend v2.
 //!
 //! Issuer-approved providers commit debt-asset capital to one market (a Blend pool and a collateral asset) at
 //! a discount they choose. `execute` (anyone may call it) settles a Blend liquidation auction from that
-//! capital, cheapest quote first, and returns collateral beyond the quotes to the borrower.
+//! capital, cheapest quote first. Collateral beyond the quotes covers any debt the auction wrote off, then goes to
+//! the borrower.
 //!
 //! What the contract enforces:
 //! - **Bound capital.** Capital only ever funds the market it was committed to, and a market's pool must have
@@ -14,10 +15,14 @@
 //!   open. The notice period is at least as long as a Blend auction, so that capital cannot leave first.
 //! - **Timing follows price.** Settlement opens at the first ledger where the auction meets every quote used,
 //!   computed from the oracle price, the auction and the reserve rates.
+//! - **Lenders before the borrower.** After ledger 200 Blend writes debt off. If that leaves lenders short, surplus
+//!   collateral is sold to the providers at their quotes and the proceeds go to the pool's backstop, the layer that
+//!   absorbs bad debt. The borrower only gets what is left after that.
 //! - **Refuse, don't guess.** Stale prices, insufficient cover, issuer freezes and unsupported auctions are all
 //!   refused. `check` returns the reason without sending a transaction.
 //! - **Standby fees.** Anyone (typically the lending pool's operator) can stream a fee to a market's providers,
-//!   shared by standby capital. Capital under notice stops earning.
+//!   shared by the capital able to settle. Capital under notice, and providers the issuer
+//!   froze, earn nothing; while the vault or the pool is frozen the stream pauses.
 //!
 //! The vault has no owner, no upgrade path and no way to move capital other than those above.
 //! Limits: one debt asset per vault; auctions with exactly one debt and one collateral asset; collateral must be a
@@ -125,11 +130,23 @@ pub trait Factory {
     fn is_pool(e: Env, pool_address: Address) -> bool;
 }
 
+/// A user's balances by reserve index: dTokens owed, bTokens held.
+#[contracttype]
+#[derive(Clone)]
+pub struct Positions {
+    pub collateral: Map<u32, i128>,
+    pub liabilities: Map<u32, i128>,
+    pub supply: Map<u32, i128>,
+}
+
 #[contractclient(name = "PoolClient")]
 pub trait Pool {
     fn get_auction(e: Env, auction_type: u32, user: Address) -> AuctionData;
     fn get_config(e: Env) -> PoolConfig;
     fn get_reserve(e: Env, asset: Address) -> Reserve;
+    fn get_positions(e: Env, address: Address) -> Positions;
+    /// Credits tokens the pool holds beyond its books to the pool's backstop.
+    fn gulp(e: Env, asset: Address) -> i128;
     fn submit_with_allowance(e: Env, from: Address, spender: Address, to: Address, requests: Vec<Request>) -> soroban_sdk::Val;
 }
 
@@ -199,18 +216,17 @@ pub struct Commitment {
     pub seized: i128,       // total collateral received from fills
     pub fills: u32,
     pub fees: i128,         // standby fees earned and not yet claimed
-    pub fee_index: i128,
+    pub earning: bool,      // the issuer authorized this provider when fees were last shared out
 }
 
-/// Fee stream of a market. `rate` is debt-asset units per ledger, shared by `standby`.
+/// Fee stream of a market. `rate` is debt-asset units per ledger, shared by the capital able to settle.
 #[contracttype]
 #[derive(Clone)]
 pub struct Stream {
-    pub standby: i128, // sum of (amount - pending)
     pub rate: i128,
     pub end: u32,
-    pub last: u32,
-    pub index: i128, // fees per unit of standby capital, scaled by SCALAR_12
+    pub last: u32,  // ledger fees were last shared out
+    pub open: bool, // neither the vault nor the pool was frozen then
 }
 
 #[contracttype]
@@ -293,33 +309,49 @@ fn delist(e: &Env, m: &MarketId, p: &Address) {
     if let Some(i) = ps.first_index_of(p) { ps.remove(i); put(e, &Key::Providers(m.clone()), &ps); }
 }
 
-/// The market's fee stream, brought up to the current ledger. With no standby capital the stream pauses.
-fn stream(e: &Env, m: &MarketId) -> Stream {
-    let now = e.ledger().sequence();
-    let mut s: Stream = e.storage().persistent().get(&Key::Stream(m.clone()))
-        .unwrap_or(Stream { standby: 0, rate: 0, end: now, last: now, index: 0 });
-    if s.last < s.end {
-        let to = now.min(s.end);
-        if s.standby > 0 {
-            s.index += s.rate * (to - s.last) as i128 * SCALAR_12 / s.standby;
-        } else {
-            s.end += now - s.last;
-        }
-    }
-    s.last = now;
-    s
+/// A market's fees shared out up to the current ledger, not yet stored.
+struct Accrued {
+    stream: Stream,
+    book: Vec<(Address, Commitment)>, // every listed provider
 }
 
-/// Credit fees earned so far, apply `change` to the commitment, and keep the market's standby total in step.
-fn update(e: &Env, m: &MarketId, p: &Address, c: &mut Commitment, change: impl FnOnce(&mut Commitment)) {
-    let mut s = stream(e, m);
-    let before = c.amount - c.pending;
-    c.fees += before * (s.index - c.fee_index) / SCALAR_12;
-    c.fee_index = s.index;
-    change(c);
-    s.standby += (c.amount - c.pending) - before;
-    put(e, &Key::Stream(m.clone()), &s);
-    store(e, m, p, c);
+/// Share the fees since the last ledger among the providers able to settle, by standby capital. A provider counts if the
+/// issuer authorized it both last time and now, so one found frozen earns nothing since then. If nobody can settle
+/// (all frozen, or the vault or pool is), the stream pauses and its end moves back.
+fn accrue(e: &Env, m: &MarketId) -> Accrued {
+    let now = e.ledger().sequence();
+    let mut s: Stream = e.storage().persistent().get(&Key::Stream(m.clone()))
+        .unwrap_or(Stream { rate: 0, end: now, last: now, open: true });
+    let open = authorized(e, &m.collateral, &e.current_contract_address()) && authorized(e, &m.collateral, &m.pool);
+    let mut raw: Vec<(Address, Commitment, bool)> = vec![e];
+    let mut able = 0i128;
+    for p in listed(e, m).iter() {
+        let c = match load(e, m, &p) { Some(c) => c, None => continue };
+        let ok = authorized(e, &m.collateral, &p);
+        if ok && c.earning { able += c.amount - c.pending; }
+        raw.push_back((p, c, ok));
+    }
+    let mut pay = 0i128;
+    if s.last < s.end {
+        if able > 0 && open && s.open { pay = s.rate * (now.min(s.end) - s.last) as i128; } else { s.end += now - s.last; }
+    }
+    let mut book: Vec<(Address, Commitment)> = vec![e];
+    for (p, mut c, ok) in raw.iter() {
+        if pay > 0 && ok && c.earning { c.fees += pay * (c.amount - c.pending) / able; }
+        c.earning = ok;
+        book.push_back((p, c));
+    }
+    s.last = now;
+    s.open = open;
+    Accrued { stream: s, book }
+}
+
+/// Share fees out and store the result. Runs before anything that changes a commitment or the stream.
+fn settle_fees(e: &Env, m: &MarketId) -> Stream {
+    let a = accrue(e, m);
+    for (p, c) in a.book.iter() { store(e, m, &p, &c); }
+    put(e, &Key::Stream(m.clone()), &a.stream);
+    a.stream
 }
 
 // ---------------------------------------------------------------- planning a settlement
@@ -388,6 +420,8 @@ struct Share {
 struct Plan {
     check: Check,
     shares: Vec<(Address, u32, u32, i128)>,
+    queue: Vec<(Address, u32, i128)>, // everyone able to settle: provider, quote, capital
+    full: i128,                       // the auction's debt before any was written off
     rates: Option<Rates>,
 }
 
@@ -398,6 +432,8 @@ fn plan(e: &Env, m: &MarketId, user: &Address) -> Plan {
     let mut out = Plan {
         check: Check { code: 0, offset: 0, settle_at: 0, debt: 0, capacity: 0, providers: 0 },
         shares: vec![e],
+        queue: vec![e],
+        full: 0,
         rates: None,
     };
     macro_rules! refuse { ($err:expr) => {{ out.check.code = $err as u32; return out; }}; }
@@ -416,6 +452,7 @@ fn plan(e: &Env, m: &MarketId, user: &Address) -> Plan {
     let cost = |d: i128, at: u32| div_ceil(div_ceil(d * bid_mod(at), 200) * d_rate, SCALAR_12);
     out.check.offset = offset;
     out.check.debt = cost(d_tokens, offset);
+    out.full = cost(d_tokens, 0);
 
     let me = e.current_contract_address();
     if !authorized(e, &m.collateral, &me) || !authorized(e, &m.collateral, &m.pool) {
@@ -469,8 +506,20 @@ fn plan(e: &Env, m: &MarketId, user: &Address) -> Plan {
     if !met(offset) { refuse!(StandbyError::TooEarly); }
     // At the very end of an auction Blend asks for no debt at all; there is nothing for Standby to pay.
     if out.check.debt == 0 { refuse!(StandbyError::NoAuction); }
+    out.queue = queue;
     out.rates = Some(r);
     out
+}
+
+/// The borrower's debt and collateral in this market, in underlying units. `None` if they also hold other collateral,
+/// which this vault cannot value.
+fn position(e: &Env, m: &MarketId, debt_asset: &Address, user: &Address) -> Option<(i128, i128)> {
+    let pool = PoolClient::new(e, &m.pool);
+    let (d, b) = (pool.get_reserve(debt_asset), pool.get_reserve(&m.collateral));
+    let p = pool.get_positions(user);
+    let coll = p.collateral.get(b.config.index).unwrap_or(0);
+    if p.collateral.len() > (coll > 0) as u32 { return None; }
+    Some((div_ceil(p.liabilities.get(d.config.index).unwrap_or(0) * d.data.d_rate, SCALAR_12), coll * b.data.b_rate / SCALAR_12))
 }
 
 /// Is `id` authorized to hold `token`, per its Stellar Asset Contract? If the read fails (no trustline, or a
@@ -481,6 +530,48 @@ fn authorized(e: &Env, token: &Address, id: &Address) -> bool {
 
 fn is_blend_pool(e: &Env, cfg: &Config, pool: &Address) -> bool {
     matches!(FactoryClient::new(e, &cfg.factory).try_is_pool(pool), Ok(Ok(true)))
+}
+
+/// Cover `short` debt from `surplus` collateral: sell it to the providers at their quotes, cheapest first, and pay the
+/// proceeds to the pool. If their capital runs out, the rest is paid in collateral at the oracle price. `gulp` credits
+/// both to the pool's backstop, which took on the written-off debt. Returns the collateral used.
+fn make_whole(
+    e: &Env, m: &MarketId, user: &Address, debt_asset: &Address, queue: &Vec<(Address, u32, i128)>, r: &Rates, short: i128, surplus: i128,
+) -> i128 {
+    let me = e.current_contract_address();
+    let (debt, coll) = (token::Client::new(e, debt_asset), token::Client::new(e, &m.collateral));
+    let mut left = short;
+    let mut unsold = surplus;
+    let mut cash = 0i128;
+    for (p, bps, have) in queue.iter() {
+        if left <= 0 || unsold <= 0 { break; }
+        let mut c = must_load(e, m, &p);
+        // `have` was measured before the fill; the commitment has since paid for its share.
+        let spare = have.min(c.amount);
+        let afford = unsold * r.coll_price * (10_000 - bps as i128) / 10_000 * r.debt_scale / (r.coll_scale * r.debt_price);
+        let mut pay = left.min(spare).min(afford);
+        while pay > 0 && r.owed(pay, bps) > unsold { pay -= 1; }
+        if pay <= 0 { continue; }
+        let get = r.owed(pay, bps);
+        coll.transfer(&me, &p, &get);
+        c.amount -= pay;
+        c.pending = c.pending.min(c.amount);
+        c.filled += pay;
+        c.seized += get;
+        store(e, m, &p, &c);
+        if c.amount == 0 { delist(e, m, &p); }
+        e.events().publish((symbol_short!("sb_extra"), user.clone(), p), (pay, get, bps));
+        unsold -= get;
+        left -= pay;
+        cash += pay;
+    }
+    let kind = unsold.min(r.owed(left.max(0), 0));
+    let pool = PoolClient::new(e, &m.pool);
+    // If the pool is not accepting it right now, the tokens wait in the pool and any later `gulp` credits them.
+    if cash > 0 { debt.transfer(&me, &m.pool, &cash); let _ = pool.try_gulp(debt_asset); }
+    if kind > 0 { coll.transfer(&me, &m.pool, &kind); let _ = pool.try_gulp(&m.collateral); }
+    e.events().publish((symbol_short!("sb_whole"), user.clone()), (cash, kind));
+    surplus - unsold + kind
 }
 
 // ---------------------------------------------------------------- contract
@@ -510,6 +601,7 @@ impl StandbyVault {
         if !authorized(&e, &collateral, &provider) { panic_with_error!(&e, StandbyError::NotApproved); }
         let m = MarketId { pool, collateral };
         let now = e.ledger().sequence();
+        settle_fees(&e, &m);
 
         let mut ps = listed(&e, &m);
         if !ps.contains(&provider) {
@@ -520,19 +612,19 @@ impl StandbyVault {
 
         let mut c = load(&e, &m, &provider).unwrap_or(Commitment {
             amount: 0, discount_bps, pending: 0, unlock: 0, noticed_at: 0, prior_bps: discount_bps, quoted_at: now,
-            filled: 0, seized: 0, fills: 0, fees: 0, fee_index: 0,
+            filled: 0, seized: 0, fills: 0, fees: 0, earning: true,
         });
         token::Client::new(&e, &cfg.debt_asset).transfer(&provider, &e.current_contract_address(), &amount);
-        update(&e, &m, &provider, &mut c, |c| {
-            if discount_bps != c.discount_bps {
-                // While an older quote may still bind an open auction, keep the better of the two.
-                let recent = now <= c.quoted_at + MIN_NOTICE + 1;
-                c.prior_bps = if recent { c.prior_bps.min(c.discount_bps) } else { c.discount_bps };
-                c.discount_bps = discount_bps;
-                c.quoted_at = now;
-            }
-            c.amount += amount;
-        });
+        if discount_bps != c.discount_bps {
+            // While an older quote may still bind an open auction, keep the better of the two.
+            let recent = now <= c.quoted_at + MIN_NOTICE + 1;
+            c.prior_bps = if recent { c.prior_bps.min(c.discount_bps) } else { c.discount_bps };
+            c.discount_bps = discount_bps;
+            c.quoted_at = now;
+        }
+        c.amount += amount;
+        c.earning = true; // authorized, checked above
+        store(&e, &m, &provider, &c);
         bump(&e);
         e.events().publish((symbol_short!("sb_commit"), provider, m.pool, m.collateral), (amount, discount_bps));
         c
@@ -543,15 +635,15 @@ impl StandbyVault {
     pub fn request_withdraw(e: Env, provider: Address, pool: Address, collateral: Address, amount: i128) -> Commitment {
         provider.require_auth();
         let m = MarketId { pool, collateral };
+        settle_fees(&e, &m);
         let mut c = must_load(&e, &m, &provider);
         if amount <= 0 || amount > c.amount - c.pending { panic_with_error!(&e, StandbyError::BadAmount); }
         let now = e.ledger().sequence();
         let notice = config(&e).notice;
-        update(&e, &m, &provider, &mut c, |c| {
-            c.pending += amount;
-            c.noticed_at = now;
-            c.unlock = now + notice;
-        });
+        c.pending += amount;
+        c.noticed_at = now;
+        c.unlock = now + notice;
+        store(&e, &m, &provider, &c);
         e.events().publish((symbol_short!("sb_notice"), provider, m.pool, m.collateral), (amount, c.unlock));
         c
     }
@@ -559,11 +651,14 @@ impl StandbyVault {
     pub fn withdraw(e: Env, provider: Address, pool: Address, collateral: Address) -> i128 {
         provider.require_auth();
         let m = MarketId { pool, collateral };
+        settle_fees(&e, &m);
         let mut c = must_load(&e, &m, &provider);
         if c.pending == 0 { panic_with_error!(&e, StandbyError::NothingPending); }
         if e.ledger().sequence() < c.unlock { panic_with_error!(&e, StandbyError::NoticeNotOver); }
         let out = c.pending;
-        update(&e, &m, &provider, &mut c, |c| { c.amount -= out; c.pending = 0; });
+        c.amount -= out;
+        c.pending = 0;
+        store(&e, &m, &provider, &c);
         if c.amount == 0 { delist(&e, &m, &provider); }
         token::Client::new(&e, &config(&e).debt_asset).transfer(&e.current_contract_address(), &provider, &out);
         e.events().publish((symbol_short!("sb_out"), provider, m.pool, m.collateral), out);
@@ -580,7 +675,7 @@ impl StandbyVault {
         if amount <= 0 || ledgers == 0 { panic_with_error!(&e, StandbyError::BadAmount); }
         if !is_blend_pool(&e, &cfg, &pool) { panic_with_error!(&e, StandbyError::UnknownPool); }
         let m = MarketId { pool, collateral };
-        let mut s = stream(&e, &m);
+        let mut s = settle_fees(&e, &m);
         let now = e.ledger().sequence();
         let live = s.end > now;
         let left = if live { s.rate * (s.end - now) as i128 } else { 0 };
@@ -600,15 +695,20 @@ impl StandbyVault {
     pub fn claim_fees(e: Env, provider: Address, pool: Address, collateral: Address) -> i128 {
         provider.require_auth();
         let m = MarketId { pool, collateral };
+        settle_fees(&e, &m);
         let mut c = must_load(&e, &m, &provider);
-        let mut out = 0;
-        update(&e, &m, &provider, &mut c, |c| { out = c.fees; c.fees = 0; });
-        // `update` credits before it runs the change, so `out` includes everything earned up to this ledger.
+        let out = c.fees;
         if out == 0 { panic_with_error!(&e, StandbyError::NothingOwed); }
+        c.fees = 0;
+        store(&e, &m, &provider, &c);
         token::Client::new(&e, &config(&e).debt_asset).transfer(&e.current_contract_address(), &provider, &out);
         e.events().publish((symbol_short!("sb_fees"), provider, m.pool, m.collateral), out);
         out
     }
+
+    /// Share fees out now. Anyone may call it, and should right after a freeze: a provider found frozen earns nothing
+    /// for the time since the last call.
+    pub fn sync(e: Env, pool: Address, collateral: Address) -> Stream { settle_fees(&e, &MarketId { pool, collateral }) }
 
     // ---- settlement
 
@@ -631,7 +731,12 @@ impl StandbyVault {
         let coll = token::Client::new(&e, &m.collateral);
         let blend = PoolClient::new(&e, &m.pool);
         let mut filled: Vec<Address> = vec![&e];
-        let mut refund = 0i128;
+        let mut surplus = 0i128;
+        let mut repaid = 0i128;
+        settle_fees(&e, &m);
+        // Only a late auction writes debt off; then see what the borrower owes and holds before the fill.
+        let before = if p.full > p.check.debt { position(&e, &m, &debt_asset, &user) } else { None };
+        let mut seized = 0i128;
 
         for (provider, percent, bps, cost) in p.shares.iter() {
             let s = Share { provider, percent, bps, cost };
@@ -656,29 +761,38 @@ impl StandbyVault {
             let owed = r.owed(spent, s.bps);
             if spent <= 0 || spent > cap || lot < owed { panic_with_error!(&e, StandbyError::QuoteNotMet); }
             coll.transfer(&me, &s.provider, &owed);
-            refund += lot - owed;
+            surplus += lot - owed;
+            repaid += spent;
+            seized += lot;
 
-            update(&e, &m, &s.provider, &mut c, |c| {
-                c.amount -= spent;
-                c.pending = c.pending.min(c.amount); // standby capital is spent before capital under notice
-                c.filled += spent;
-                c.seized += owed;
-                c.fills += 1;
-            });
+            c.amount -= spent;
+            c.pending = c.pending.min(c.amount); // standby capital is spent before capital under notice
+            c.filled += spent;
+            c.seized += owed;
+            c.fills += 1;
+            store(&e, &m, &s.provider, &c);
             if c.amount == 0 { delist(&e, &m, &s.provider); }
             e.events().publish((symbol_short!("sb_fill"), user.clone(), s.provider.clone()), (spent, owed, s.percent, s.bps));
             filled.push_back(s.provider);
         }
 
-        // 3. The rest goes back to the borrower. If they cannot receive it right now (for example the issuer
+        // 3. Lenders before the borrower. If the auction wrote debt off and what the borrower still holds does not cover what
+        //    is still owed, the surplus makes up the difference.
+        if let Some((owes, holds)) = before {
+            let covered = (holds - seized).max(0) * r.coll_price * r.debt_scale / (r.coll_scale * r.debt_price);
+            let short = (owes - repaid - covered).min(p.full - repaid);
+            if short > 0 && surplus > 0 { surplus -= make_whole(&e, &m, &user, &debt_asset, &p.queue, &r, short, surplus); }
+        }
+
+        // 4. The rest goes back to the borrower. If they cannot receive it right now (for example the issuer
         //    froze their trustline), it is held for them and `claim_refund` delivers it later.
-        if refund > 0 {
-            if !matches!(coll.try_transfer(&me, &user, &refund), Ok(Ok(_))) {
+        if surplus > 0 {
+            if !matches!(coll.try_transfer(&me, &user, &surplus), Ok(Ok(_))) {
                 let k = Key::Owed(user.clone(), m.collateral.clone());
                 let prev: i128 = e.storage().persistent().get(&k).unwrap_or(0);
-                put(&e, &k, &(prev + refund));
+                put(&e, &k, &(prev + surplus));
             }
-            e.events().publish((symbol_short!("sb_refund"), user), refund);
+            e.events().publish((symbol_short!("sb_refund"), user), surplus);
         }
         bump(&e);
         filled
@@ -703,14 +817,10 @@ impl StandbyVault {
     /// A provider's commitment, with fees credited up to this ledger.
     pub fn get_commitment(e: Env, provider: Address, pool: Address, collateral: Address) -> Option<Commitment> {
         let m = MarketId { pool, collateral };
-        let mut c = load(&e, &m, &provider)?;
-        let s = stream(&e, &m);
-        c.fees += (c.amount - c.pending) * (s.index - c.fee_index) / SCALAR_12;
-        c.fee_index = s.index;
-        Some(c)
+        accrue(&e, &m).book.iter().find(|(p, _)| *p == provider).map(|(_, c)| c).or_else(|| load(&e, &m, &provider))
     }
 
-    pub fn fee_stream(e: Env, pool: Address, collateral: Address) -> Stream { stream(&e, &MarketId { pool, collateral }) }
+    pub fn fee_stream(e: Env, pool: Address, collateral: Address) -> Stream { accrue(&e, &MarketId { pool, collateral }).stream }
 
     pub fn coverage(e: Env, pool: Address, collateral: Address) -> Coverage {
         let m = MarketId { pool, collateral };
