@@ -49,7 +49,7 @@ const auctions = (s) => s.borrowers.filter((b) => b.auction);
 const providers = (s) => (s.v2?.providers || []).filter((p) => p.commitment);
 const queue = (s) => providers(s).slice().sort((a, b) => a.commitment.discountBps - b.commitment.discountBps);
 const nextFiller = (s, need = 0) => s.v2?.market?.paused ? null : queue(s).find((p) => !p.frozen && p.commitment.available > 0 && p.commitment.available >= need);
-// Mirrors vault v6's plan: cheapest first, each provider fills the whole percent of what is left its capital covers.
+// Mirrors the vault's plan: cheapest first, each provider fills the whole percent of what is left its capital covers.
 const fillPlan = (s, bid) => {
   if (s.v2?.market?.paused) return null;
   let left = bid; const plan = [];
@@ -85,7 +85,7 @@ function status(b) {
   if (b.health != null && b.health < 1) return ['bad', 'Liquidatable'];
   return ['good', 'Healthy'];
 }
-const roleOf = (name) => (S?.borrowers?.some((b) => b.demo && b.who === name) ? 'Borrower' : 0) || ({ meridian: 'Provider', northwind: 'Provider', atlas: 'Provider', cora: 'Borrower', dario: 'Borrower', asha: 'Borrower', bela: 'Borrower', vulture: 'Liquidator', ivy: 'Borrower', ivan: 'Borrower', iris: 'Borrower', iona: 'Borrower' }[name] || 'Holder');
+const roleOf = (name) => (S?.borrowers?.some((b) => b.demo && b.who === name) ? 'Borrower' : 0) || ({ meridian: 'Provider', northwind: 'Provider', atlas: 'Provider', cora: 'Borrower', dario: 'Borrower', asha: 'Borrower', bela: 'Borrower', vulture: 'Liquidator', elio: 'Borrower', femi: 'Borrower', gala: 'Borrower', ivy: 'Borrower', ivan: 'Borrower', iris: 'Borrower', iona: 'Borrower' }[name] || 'Holder');
 
 /* ---------- charts -------------------------------------------------------------------------- */
 /* ---------- exit depth: TUSDC you can exit, against discount ---------------------------------- */
@@ -327,15 +327,15 @@ function renderHome(s) {
 function renderIssuerArt() {
   const rows = I.holders.slice(0, 4).map((h) => `<div class="row">${avatar(h.name || '?', h.address, 34)}<div><b>${cap(h.name) || short(h.address)}</b><small>${roleOf(h.name)} · ${fmt(h.balance)} TBENJI</small></div>
       <span class="end pill ${h.authorized ? 'good' : 'bad'}">${h.authorized ? 'Approved' : 'Blocked'}</span></div>`).join('');
-  const v = I.contracts.find((c) => c.label.includes('v6'));
+  const v = I.contracts.find((c) => c.label.includes('v7'));
   setHTML($('art-issuers'), `<div class="muted mono" style="font-size:10.5px;letter-spacing:.14em">TBENJI ALLOW-LIST · LIVE</div>${rows}
-    ${v ? `<div class="row" style="border-color:var(--signal-line)"><span class="c-signal">${icon('shield', 'i')}</span><div><b>Standby vault v6</b><small>approved like the pool · holds ${fmt(v.balance)} TBENJI between fills</small></div><span class="end pill ${v.authorized ? 'good' : 'bad'}">${v.authorized ? 'Approved' : 'Frozen'}</span></div>` : ''}`);
+    ${v ? `<div class="row" style="border-color:var(--signal-line)"><span class="c-signal">${icon('shield', 'i')}</span><div><b>Standby vault v7</b><small>approved like the pool · holds ${fmt(v.balance)} TBENJI between fills</small></div><span class="end pill ${v.authorized ? 'good' : 'bad'}">${v.authorized ? 'Approved' : 'Frozen'}</span></div>` : ''}`);
   const maxFee = Math.max(...Object.values(I.fees || {}).filter((x) => x != null));
   if (Number.isFinite(maxFee)) $('fit-fee').textContent = `${fmt(I.fees.iona ?? maxFee, 2)} XLM`;
 }
 
 function renderDocs(s) {
-  setHTML($('docs-ids'), [['Blend pool', s.ids.pool], ['Standby vault v6', s.ids.vault2], ['TBENJI (restricted SAC)', s.ids.tbenji], ['TUSDC', s.ids.tusdc], ['Oracle (mock SEP-40)', s.ids.oracle]]
+  setHTML($('docs-ids'), [['Blend pool', s.ids.pool], ['Standby vault v7', s.ids.vault2], ['TBENJI (restricted SAC)', s.ids.tbenji], ['TUSDC', s.ids.tusdc], ['Oracle (mock SEP-40)', s.ids.oracle]]
     .filter(([, id]) => id).map(([n, id]) => `<div class="c-card"><span class="ic">${icon('cube')}</span><div><b>${n}</b><small class="mono">${id}</small></div><div class="acts"><button class="icon-btn" data-copy="${id}" title="Copy">${icon('copy')}</button><a class="icon-btn" href="${ctUrl(id)}" target="_blank">${icon('ext')}</a></div></div>`).join(''));
 }
 
@@ -576,7 +576,7 @@ function renderProviders(s) {
   const v = s.v2, p = me(s); if (!p) return;
   if (!p.isWallet) who = p.name;
   const c = p.commitment || emptyC();
-  $('v2-link').href = ctUrl(v.id); $('v2-link').textContent = `Vault v6 · ${short(v.id)} ↗`;
+  $('v2-link').href = ctUrl(v.id); $('v2-link').textContent = `Vault v7 · ${short(v.id)} ↗`;
   const st = W.status, wOn = who === 'wallet';
   const walletCard = W.address
     ? `<button class="id-card ${wOn ? 'on' : ''}" data-who="wallet">${avatar(W.address[1], W.address)}<div><b>Your wallet</b><small>${short(W.address)} · ${wrongNet() ? 'wrong network' : !st ? 'checking…' : st.ready ? 'issuer-approved' : 'setup needed'}</small></div><span class="check">${wOn ? icon('check') : ''}</span></button>`
@@ -616,7 +616,7 @@ function renderProviders(s) {
       <div><div style="display:flex;align-items:center;gap:10px">${avatar(x.name, x.address, 28)}<b style="font:600 14px var(--display)">${esc(cap(x.name))}</b>${x.address === p.address ? '<span class="pill dim">You</span>' : ''}${x.frozen ? '<span class="pill bad">Frozen by issuer</span>' : x === nf ? '<span class="pill good">Fills next</span>' : x.commitment.available === 0 ? '<span class="pill dim">Skipped</span>' : ''}</div>
         <div class="bar"><i class="a" style="width:${(x.commitment.available / maxAmt) * 100}%"></i><i class="p" style="width:${(x.commitment.pending / maxAmt) * 100}%"></i></div></div>
       <div style="text-align:right"><div class="num" style="font-size:16px;font-weight:600">${(x.commitment.discountBps / 100).toFixed(2)}%</div><div class="muted mono" style="font-size:11px">${fmt(x.commitment.available)} avail</div></div></div>`).join('') || '<div class="muted">No commitments yet.</div>');
-  const mine = !p.address ? [] : s.txlog.filter((t) => t.addr === p.address || (!p.isWallet && t.step.toLowerCase().startsWith(p.name)) || (c.fills > 0 && /v6\.execute/.test(t.step))).reverse();
+  const mine = !p.address ? [] : s.txlog.filter((t) => t.addr === p.address || (!p.isWallet && t.step.toLowerCase().startsWith(p.name)) || (c.fills > 0 && /v[67]\.execute/.test(t.step))).reverse();
   setHTML($('p-log'), mine.map((t) => `<tr><td class="mono muted">${t.at.slice(11, 19)}</td><td>${esc(t.step)}</td><td class="r">${hashLink(t.hash)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">No activity yet.</td></tr>');
 }
 function updatePreviews() {
@@ -695,7 +695,7 @@ function runAction(action, body, rows, title) {
       exec: (stage) => walletSign(action, body, stage) });
   }
   return runFlow({ title, rows, ok: 'Sign &amp; submit',
-    intro: `Signed with ${esc(cap(p.name))}'s testnet demo key and sent to vault v6.`,
+    intro: `Signed with ${esc(cap(p.name))}'s testnet demo key and sent to vault v7.`,
     stages: ['Simulating, signing and submitting to testnet', 'Confirmed in a ledger'],
     exec: async () => api(`/api/provider/${p.name}/${action}`, body) });
 }
@@ -779,7 +779,7 @@ function renderIssuer() {
   const m = S.v2?.market, prov = (n) => S.v2?.providers?.find((p) => p.name === n);
   const targets = [['northwind', 'Northwind', 'Provider · 1.50% quote', prov('northwind')?.frozen],
     ['meridian', 'Meridian', 'Provider · 3.00% quote', prov('meridian')?.frozen],
-    ['vault', 'Standby vault v6', 'Freezing it pauses the market', m?.paused === 1]];
+    ['vault', 'Standby vault v7', 'Freezing it pauses the market', m?.paused === 1]];
   setHTML($('iss-freeze'), `<div class="facts">${targets.map(([t, name, d, fz]) => `<div class="row"><span><span class="light ${fz ? 'red' : 'green'}"></span><b style="color:var(--ink)">${name}</b><br><small>${d}</small></span>
       <span style="display:flex;gap:8px;align-items:center"><span class="pill ${fz ? 'bad' : 'good'}">${fz ? 'Frozen' : 'Authorized'}</span><button class="btn sm ${fz ? '' : 'ghost'}" data-freeze="${t}" data-to="${fz ? 0 : 1}" ${busy ? 'disabled' : ''}>${fz ? 'Unfreeze' : 'Freeze'}</button></span></div>`).join('')}</div>
     <p class="muted" style="font-size:12.5px;margin-top:12px">${m ? `Market: <b class="${m.paused ? 'c-red' : 'c-signal'}">${m.paused ? 'paused' : 'open'}</b> · eligible exit capacity <b class="num">${fmt(m.capacity)} TUSDC</b> from ${m.eligible} provider${m.eligible === 1 ? '' : 's'}${m.frozen ? ` · ${m.frozen} frozen` : ''}` : ''}</p>`);
@@ -788,13 +788,14 @@ function renderIssuer() {
 }
 
 const PHASES = [
+  [/^upload standby_vault_v7/, 'Vault v7 · lenders before the borrower'], [/^elio adds|^femi adds|^gala adds/, 'Vault v7 · three identical loans, one settled late on purpose'],
   [/^asha adds|^bela adds|^(asha|bela): 10,000/, 'First pair of loans · our script crashed, both settled late'], [/^cora adds|^dario adds|^(cora|dario): 10,000/, 'Two identical loans, one difference'], [/^atlas adds/, 'Vault v6 · second market, on mainnet Blend code'],
   [/NAV markdown TBENJI 0\.75 -> 0\.55/, 'Round 3 · Iona via vault v2'], [/deploy StandbyVault v2|v2 providers|meridian \(provider\)/, 'Vault v2 · provider commitments'],
   [/NAV markdown TBENJI 0\.85 -> 0\.75/, 'Round 2 · Iris'], [/NAV markdown TBENJI 1\.00 -> 0\.85/, 'Round 1 · Ivy & Ivan'],
 ];
 let showSetup = false;
 function renderProof(s) {
-  renderDuo(s, $('proof-duo')); renderTests(s);
+  renderDuo(s, $('proof-duo')); renderLate(s, $('proof-late')); renderTests(s);
   setHTML($('cases'), s.cases.map((c) => `<div class="panel case ${c.tone}"><div class="bar-top"></div><div class="body">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${c.offset ? `<span class="pill ${c.tone}">filled at +${c.offset}</span>` : `<span class="pill ${c.tone}">${c.tone === 'bad' ? 'failure mode' : 'evidence'}</span>`}${c.vault ? `<span class="pill dim">vault ${c.vault}</span>` : ''}${I?.fees?.[c.id] != null ? `<span class="pill dim">fee ${fmt(I.fees[c.id], 3)} XLM</span>` : ''}</div>
       <h3>${esc(c.title)}</h3><p>${esc(c.story)}</p>
@@ -815,7 +816,7 @@ function renderProof(s) {
         <div class="meta">${t.hash ? hashLink(t.hash) : ''}${t.status === 'FAILED' ? '<span class="pill bad">failed on-chain</span>' : ''}${t.note && !/^C[A-Z0-9]{55}$/.test(t.note) ? `<span class="muted mono" style="font-size:11px">${esc(t.note.slice(0, 120))}</span>` : ''}</div></div>`).join('')}
       ${setup ? `<button class="btn ghost sm" data-setup style="margin:0 0 10px -2px">${showSetup ? 'Hide' : 'Show'} ${items.length} setup transactions</button>` : ''}`;
   }).join(''));
-  setHTML($('contracts'), [['Blend pool', s.ids.pool, 'Same code as mainnet'], ['Standby vault v6', s.ids.vault2, 'Bound capital, enforced quotes'], ['Blend pool, market 1', s.ids.pool1, 'Our build of Blend v2'], ['Standby vault v5', s.ids.vaultV5, 'Routes around issuer freezes'], ['Standby vault v4', s.ids.vaultV4, 'Split fills, each at its quote'], ['Standby vault v3', s.ids.vaultV3, 'Fills priced at the quote'], ['Standby vault v2', s.ids.vaultV2, 'Commitments + routing'], ['Standby vault v1', s.ids.vault, 'Spike vault'],
+  setHTML($('contracts'), [['Blend pool', s.ids.pool, 'Same code as mainnet'], ['Standby vault v7', s.ids.vault2, 'Lenders before the borrower'], ['Practice markets', s.ids.sandbox, 'One pool per visitor'], ['Standby vault v6', s.ids.vaultV6, 'Bound capital, enforced quotes'], ['Blend pool, market 1', s.ids.pool1, 'Our build of Blend v2'], ['Standby vault v5', s.ids.vaultV5, 'Routes around issuer freezes'], ['Standby vault v4', s.ids.vaultV4, 'Split fills, each at its quote'], ['Standby vault v3', s.ids.vaultV3, 'Fills priced at the quote'], ['Standby vault v2', s.ids.vaultV2, 'Commitments + routing'], ['Standby vault v1', s.ids.vault, 'Spike vault'],
     ['TBENJI', s.ids.tbenji, 'Restricted SAC'], ['TUSDC', s.ids.tusdc, 'Debt asset'], ['Oracle', s.ids.oracle, 'Mock SEP-40'], ['Backstop', s.ids.backstop, 'Blend backstop'], ['Pool factory', s.ids.factory, 'Blend factory']]
     .filter(([, id]) => id).map(([n, id, d]) => `<div class="c-card"><span class="ic">${icon('cube')}</span><div><b>${n}</b><small>${short(id, 6)} · ${d}</small></div>
       <div class="acts"><button class="icon-btn" data-copy="${id}" title="Copy">${icon('copy')}</button><a class="icon-btn" href="${ctUrl(id)}" target="_blank" title="Open">${icon('ext')}</a></div></div>`).join(''));

@@ -2,7 +2,7 @@
 // Loaded before app.js; everything here runs after app.js has set up its helpers and state.
 'use strict';
 
-/* ---------- settlement model: the same rules as `plan()` in vault v6 --------------------------- */
+/* ---------- settlement model: the same rules as `plan()` and `make_whole()` in vault v7 -------- */
 // One loan of `debt`, backed by collateral worth `value`, against a queue of { name, bps, left }.
 // Walks the auction ledger by ledger and stops at the first one where the queue covers the bid and the lot meets every quote used.
 function settleLoan(debt, value, queue) {
@@ -18,7 +18,17 @@ function settleLoan(debt, value, queue) {
     const met = lot >= (bid / (1 - worst / 1e4)) * 1.0001;
     if (need > 1e-6) { short = short || met; continue; } // cover is thin: the vault refuses, the auction runs on
     if (!met) continue;
-    return { t, repaid: bid, shares, short, cost: shares.reduce((s, x) => s + x.pay / (1 - x.p.bps / 1e4) - x.pay, 0), lost: debt - bid };
+    // Past +200 Blend writes part of the debt off. What's left of the collateral repays that first: sold at the same
+    // quotes while capital lasts, then handed over as it is. Only the rest goes back to the borrower.
+    let lost = debt - bid, surplus = value - shares.reduce((s, x) => s + x.pay / (1 - x.p.bps / 1e4), 0), cash = 0;
+    for (const p of queue) {
+      const used = shares.find((x) => x.p === p), rate = 1 - p.bps / 1e4, pay = Math.min(lost, p.left - (used?.pay || 0), surplus * rate);
+      if (pay <= 1e-6) continue;
+      if (used) used.pay += pay; else shares.push({ p, pay });
+      lost -= pay; cash += pay; surplus -= pay / rate;
+    }
+    const kind = Math.max(0, Math.min(lost, surplus));
+    return { t, repaid: bid + cash, kind, whole: cash + kind, shares, short, cost: shares.reduce((s, x) => s + x.pay / (1 - x.p.bps / 1e4) - x.pay, 0), lost: lost - kind };
   }
   return null;
 }
@@ -39,7 +49,7 @@ function stress(s, { nav, off }) {
   const under = loans.filter((l) => l.under), done = under.filter((l) => l.fill);
   const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
   return { d, loans, under, done, capital: d.total, need: sum(under, (l) => l.b.debt), cost: sum(done, (l) => l.fill.cost), repaid: sum(done, (l) => l.fill.repaid),
-    lost: sum(done, (l) => l.fill.lost), late: sum(done, (l) => l.late || 0), open: sum(under.filter((l) => !l.fill), (l) => l.b.debt), left: sum(queue, (q) => q.left) };
+    lost: sum(done, (l) => l.fill.lost), late: sum(done, (l) => l.late || 0), whole: sum(done, (l) => l.fill.whole), kind: sum(done, (l) => l.fill.kind), open: sum(under.filter((l) => !l.fill), (l) => l.b.debt), left: sum(queue, (q) => q.left) };
 }
 
 /* ---------- Overview --------------------------------------------------------------------------- */
@@ -117,6 +127,7 @@ function renderRisk(s) {
     : r.open > 0 ? ['bad', `${fmt(r.open)} TUSDC of debt has no buyer.`, `Eligible capital can settle ${fmt(r.repaid)} TUSDC. The vault refuses the rest, and those auctions run on as ordinary Blend auctions.`]
     : r.late > 1 ? ['bad', `Too little capital: ${fmt(r.late)} TUSDC lost by settling late.`, `The vault never fills part of an auction. It waits until the shrinking bid fits its capital, and lenders lose the difference.${r.lost - r.late > 1 ? ` A further ${fmt(r.lost - r.late)} TUSDC is lost because the collateral is worth less than the debt.` : ''}`]
     : r.lost > 1 ? ['warn', `Settled, but lenders lose ${fmt(r.lost)} TUSDC.`, 'The collateral is worth less than the debt at this NAV. No buyer can recover more than it is worth; Standby recovers its value less the quote.']
+    : r.whole > 1 ? ['good', `Settled late, but lenders are made whole: ${fmt(r.whole)} TUSDC recovered.`, `Capital was too thin to settle on time, so Blend wrote part of the debt off. The vault repays that from the leftover collateral${r.kind > 1 ? `, ${fmt(r.kind)} of it in collateral rather than cash,` : ''} before the borrower gets anything back.`]
     : ['good', 'Every liquidation settles in full.', `${fmt(r.left)} TUSDC of standby capital would be left.`];
   setHTML($('rk-verdict'), `<span class="light ${{ good: 'green', warn: 'amber', bad: 'red' }[verdict[0]]}"></span><div><b>${verdict[1]}</b><span>${verdict[2]}</span></div>`);
   setHTML($('rk-out'), kpi('Largest loan it can settle', `${fmt(r.capital)}`, 'TUSDC of debt', r.capital < r.need ? 'bad' : '') + kpi('Coverage', ratioText(ratio), 'of all debt outstanding', ratio != null && ratio < 1 ? 'bad' : '')
@@ -172,6 +183,17 @@ function duoFrame(ts) {
   requestAnimationFrame(duoFrame);
 }
 document.addEventListener('click', (e) => { if (!e.target.closest('[data-duo-play]') || !S?.pair) return; duo.t = 0; duo.on = true; duo.last = performance.now(); requestAnimationFrame(duoFrame); });
+
+/* ---------- late on purpose, and a freeze -------------------------------------------------------- */
+function renderLate(s, el) {
+  const g = s.late; if (!el || !g) return;
+  const f = g.freeze, col = (title, x, tone) => `<div><div class="duo-head"><div><span class="k">${title}</span><h3>${esc(x.name)}'s loan, settled at +${x.offset}</h3></div></div>
+    <dl><dt>Repaid by the bid</dt><dd>${fmt(x.repaid)} TUSDC</dd><dt>Written off by Blend</dt><dd class="c-red">${fmt(x.writtenOff)} TUSDC</dd><dt>Recovered for lenders</dt><dd class="${x.toLenders > 0 ? 'c-signal' : 'c-red'}">${fmt(x.toLenders)} TUSDC${x.inKind > 0.01 ? ` + ${fmt(x.inKind)} TBENJI` : ''}</dd>
+    <dt>Returned to borrower</dt><dd>${fmt(x.refund)} TBENJI</dd><dt>Receipt</dt><dd>${hashLink(x.hash)}</dd></dl></div>`;
+  setHTML(el, `<div class="panel duo-panel done mt"><div class="panel-head"><div><h2>When settlement is late, lenders come first</h2><p class="sub">After ledger +200 a Blend auction writes off part of the debt. Vault v6 still returned the leftover collateral to the borrower. Vault v7 sells it to the same providers, at the same quotes, and repays the pool before the borrower gets anything. Both receipts are real testnet settlements of an 8,000 loan at $0.85.</p></div></div>
+    <div class="late-cols">${col('Vault v6', g.before)}${col('Vault v7, late on purpose', g)}</div>
+    ${f ? `<h3 class="tests-h">Fees stop when capital can't settle</h3><p class="sub">The issuer froze Northwind for ${fmt(f.to - f.from)} ledgers while the standby fee kept running. Northwind earned <b class="num">${fmt(f.n1 - f.n0, 4)}</b> TUSDC. Meridian, still able to settle, earned all of it: <b class="num">${fmt(f.m1 - f.m0, 4)}</b> TUSDC.</p>` : ''}</div>`);
+}
 
 /* ---------- published test results ---------------------------------------------------------------- */
 function renderTests(s) {

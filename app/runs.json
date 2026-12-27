@@ -402,8 +402,8 @@
    "pool": "CCQTH3QLJOMIECCGYN4WDNHIICWXWLLMXQBXELRXOQF7UPWUXQ2JPPCI",
    "name": "Pia",
    "address": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV",
-   "status": "auction",
-   "step": 7,
+   "status": "filled",
+   "step": 8,
    "steps": [
     {
      "label": "Standby capital is enough (6,000 at 1.50% · 9,000 at 3.00%)",
@@ -442,13 +442,38 @@
     },
     {
      "label": "Standby settles when the auction meets every quote",
-     "status": "run"
+     "status": "done",
+     "hash": "c9ffc7f92165fe1a5b30b10409ebce017a60e68a3ce887a445e1d674d9bf807b"
     }
    ],
    "startedAt": "2026-12-27T21:21:49.001Z",
    "auctionBlock": 6476582,
    "percent": 96,
-   "held": null
+   "fillHash": "c9ffc7f92165fe1a5b30b10409ebce017a60e68a3ce887a445e1d674d9bf807b",
+   "filler": "northwind + meridian",
+   "fillLedger": 6476780,
+   "split": {
+    "shares": [
+     {
+      "name": "northwind",
+      "paid": 5920.0082614,
+      "got": 7070.7772606,
+      "bps": 150
+     },
+     {
+      "name": "meridian",
+      "paid": 2080.0029026,
+      "got": 2522.7445757,
+      "bps": 300
+     }
+    ],
+    "paid": 8000.0111640000005,
+    "got": 9593.5218363,
+    "bps": 150,
+    "refund": 306.4781637
+   },
+   "held": null,
+   "error": null
   }
  ]
 }

@@ -115,10 +115,10 @@ async function pair() {
   const p = client('pool', m.pool, 'admin'), rate = Number((await p.get_reserve({ asset: tusdc })).result.data.d_rate) / 1e12;
   const debt = async (w) => [...(await p.get_positions({ address: pk(w) })).result.liabilities].reduce((t, [, v]) => t + n7(v) * rate, 0);
   const receipt = async (t, want) => { const r = await server.getTransaction(t.hash); if (r.status !== want) throw new Error(`${t.step}: ${r.status}`); return r; };
-  const events = (r) => r.events.contractEventsXdr.flat().filter((e) => JSON.parse(JSON.stringify(e)).contract_id === m.vault7)
+  const events = (r, vault) => r.events.contractEventsXdr.flat().filter((e) => JSON.parse(JSON.stringify(e)).contract_id === vault)
     .map((e) => ({ t: e.body.v0.topics.map(S.scValToNative), d: S.scValToNative(e.body.v0.data) }));
-  const settled = async (who, re) => {
-    const t = find(re), r = await receipt(t, 'SUCCESS'), ev = events(r), of = (k) => ev.filter((e) => e.t[0] === k);
+  const settled = async (who, re, vault = m.vault7) => {
+    const t = find(re), r = await receipt(t, 'SUCCESS'), ev = events(r, vault), of = (k) => ev.filter((e) => e.t[0] === k);
     const shares = of('sb_fill').map((e) => ({ name: names[e.t[2]], paid: n7(e.d[0]), got: n7(e.d[1]), bps: Number(e.d[3]) }));
     return { name: who[0].toUpperCase() + who.slice(1), hash: t.hash, ledger: r.ledger, offset: r.ledger - m['auction_' + who], auctionHash: find(new RegExp(`new_auction: liquidate ${who}`)).hash,
       debtLeft: await debt(who), repaid: shares.reduce((a, x) => a + x.paid, 0), shares,
@@ -130,7 +130,8 @@ async function pair() {
   const base = { date: '27 December 2026', collateral: 10_000, loan: 8_000, navFrom: 1, navTo: 0.85, pool: m.pool, vault: m.vault7 };
   const out = { ...base, ordinary: { name: 'Elio', hash: bad.hash, ledger: rb.ledger, offset: rb.ledger - m.auction_elio, auctionHash: find(/new_auction: liquidate elio/).hash, debtLeft: await debt('elio') },
     standby: await settled('femi', /v7\.execute on femi/) };
-  const late = { ...base, ...(await settled('gala', /v7\.execute on gala/)), creditBefore: n7(m.credit0), creditAfter: n7(m.credit1), freeze: m.freeze };
+  const wo = (x) => ({ ...x, writtenOff: base.loan - x.repaid });
+  const late = { ...base, before: wo(await settled('bela', /v6\.execute on bela/, m.vault)), ...wo(await settled('gala', /v7\.execute on gala/)), creditBefore: n7(m.credit0), creditAfter: n7(m.credit1), freeze: m.freeze };
   fs.writeFileSync(__dirname + '/pair.json', JSON.stringify(out, null, 1));
   fs.writeFileSync(__dirname + '/late.json', JSON.stringify(late, null, 1));
   console.log(JSON.stringify({ out, late }, null, 1));

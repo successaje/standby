@@ -946,3 +946,8 @@ body.app .facts .row .pill { font: 500 12px/1 var(--body); color: inherit; } bod
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 1000px) { .pr { grid-template-columns: minmax(0, 1fr); } .pr-side { position: static; } .pr-steps { padding: 6px 18px; } }
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+
+.late-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 8px; }
+.late-cols dl { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 9px 16px; margin: 14px 0 0; font-size: 13.5px; }
+.late-cols dt { color: var(--muted); } .late-cols dd { margin: 0; text-align: right; font: 500 13px var(--mono); }
+@media (max-width: 720px) { .late-cols { grid-template-columns: 1fr; } }

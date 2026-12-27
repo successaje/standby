@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/styles.css?v=43">
+<link rel="stylesheet" href="/assets/styles.css?v=44">
 </head>
 <body class="site">
 
@@ -361,7 +361,7 @@
       <details><summary>Who keeps the extra collateral?</summary><p>The borrower. The winning provider receives collateral worth the repaid debt at its quoted discount to NAV, priced by the pool's own oracle. Anything left in the auction lot goes back to the borrower, so being liquidated costs them the winning quote instead of whatever the auction happens to give.</p></details>
       <details><summary>What happens if no provider has enough capital?</summary><p>The vault refuses with <span class="mono">NoCapacity</span>, moves nothing, and the auction carries on as a normal Blend auction. The stress tool on the Overview screen shows that risk ahead of time.</p></details>
       <details><summary>Does Blend need to change anything?</summary><p>No. The current testnet market runs new instances of the exact Blend v2 code deployed on mainnet, matched by hash.</p></details>
-      <details><summary>Why would a provider keep capital idle?</summary><p>Two payments: a standby fee while it waits, and its quoted discount when it settles. Anyone can fund the fee, typically the lending pool's operator. It streams to eligible capital by the ledger and stops for capital under notice.</p></details>
+      <details><summary>Why would a provider keep capital idle?</summary><p>Two payments: a standby fee while it waits, and its quoted discount when it settles. Anyone can fund the fee, typically the lending pool's operator. It streams by the ledger to capital that could settle right now, so frozen providers and capital under notice earn nothing.</p></details>
       <details><summary>Is TBENJI a real asset?</summary><p>No. It's a test token on testnet that mimics a restricted tokenized fund. Its issuer account and NAV oracle are both test fixtures.</p></details>
     </div>
   </div>
@@ -461,7 +461,7 @@
       <p>A small importer keeps its cash reserve in a tokenized Treasury fund on Stellar. A supplier wants paying in USDC on Friday. Without coverage, no pool will lend against the fund at any size, so the importer redeems through the issuer and waits, or sells. With a pool that lists the fund behind Standby, it borrows the USDC in one transaction and keeps earning on the reserve. If the fund's price falls and the loan goes underwater, an approved provider buys the shares out of the auction at its quote, the lenders are repaid, and the importer gets back whatever collateral is left over.</p>
 
       <h2 id="d-fees">Who pays for capital that waits</h2>
-      <p>Capital on call has a cost whether or not a loan fails. In vault v6 a provider is paid twice: a <b>standby fee</b> while it waits, and its <b>quoted discount</b> when it settles. The first is funded by whoever needs the coverage, usually the lending pool's operator, with <code>fund_fees</code>. The second is paid by the borrower out of the collateral.</p>
+      <p>Capital on call has a cost whether or not a loan fails. In vault v7 a provider is paid twice: a <b>standby fee</b> while it waits, and its <b>quoted discount</b> when it settles. The first is funded by whoever needs the coverage, usually the lending pool's operator, with <code>fund_fees</code>. The second is paid by the borrower out of the collateral.</p>
       <p>What it costs a pool is simple to work out: the share of debt covered, times the fee rate. As an illustration, covering 50% of a pool's debt at a 2% yearly fee adds 1% a year to the cost of that debt. Those rates are an example, not a market quote; no provider has priced this yet. The rate running on testnet is set high so the fee is visible within minutes.</p>
 
       <h2 id="d-stellar">Why Stellar</h2>
@@ -490,7 +490,7 @@
         <li><b>A written rule for freeze losses.</b> A pause that runs past +200 costs lenders bid decay (about 136 TUSDC in the Orin run). Who bears it has to be agreed before launch.</li>
         <li><b>Spread the capacity.</b> One provider holds most of today's testnet capacity. Mainnet needs several, ideally including the issuer.</li>
         <li><b>A keeper network.</b> Package the keeper as a small open-source bot so any operator can run it.</li>
-        <li><b>An audit.</b> The vault is tested against the real Blend contracts (30 tests) but has not been audited.</li>
+        <li><b>An audit.</b> The vault is tested against the real Blend contracts (38 tests) but has not been audited.</li>
       </ol>
 
       <h2 id="d-risks">Risks and open questions</h2>
@@ -499,7 +499,8 @@
         <li><b>Freezes during an auction.</b> Standby never fails halfway, but a long pause still lets the auction decay.</li>
         <li><b>Price.</b> Standby prices fills with the pool's own oracle and refuses prices over 24 hours old. A wrong price that is recent is still a wrong fill, for Standby and for the pool alike.</li>
         <li><b>All or nothing.</b> Standby settles an auction only if its capital covers the whole bid. With too little capital it refuses, and settles late if the bid shrinks enough to fit.</li>
-        <li><b>Late settlements favour the borrower.</b> After +200 Blend writes off part of the debt, but the vault still returns all leftover collateral to the borrower. In our late run Bela got 2,300 TBENJI back while lenders lost 1,560 TUSDC. That collateral should go to lenders first; how to do it with Blend is an open question.</li>
+        <li><b>Late settlements.</b> After +200 Blend writes off part of the debt. Leftover collateral now repays that before the borrower gets anything. The money is credited to the pool's backstop, the layer that absorbs bad debt first; Blend offers no way to pay suppliers directly. A borrower who also has other collateral or debts in the pool is not covered by this rule.</li>
+        <li><b>Freezes and fees.</b> The vault can't see a freeze until something calls it. Capital frozen between two calls stops earning from the last one, so fees are never paid to it, but they go to the others only once <code>sync</code> or any other call runs.</li>
         <li><b>Keeper liveness.</b> If nobody calls <code>execute</code> in the window, the auction runs like any other Blend auction.</li>
         <li><b>Provider exits.</b> Capital under notice stops counting for new loans at once, but still settles any auction already open, and can't leave for 401 ledgers (about 33 minutes on testnet). A production market would set this in days.</li>
       </ul>
@@ -512,7 +513,8 @@
 <span class="k">WithdrawCollateral</span>(collateral, MAX)      <span class="c">// the lot comes to the vault</span>
 <span class="c">// then, at the pool oracle's prices:</span>
 provider  ← spent × price(debt) ÷ price(collateral) ÷ (1 − discount)   <span class="c">// or the whole call reverts</span>
-borrower  ← lot − provider's share                               <span class="c">// held for claim_refund if frozen</span></code></pre>
+lenders   ← debt Blend wrote off after +200                      <span class="c">// leftover collateral sold at the same quotes, then in kind; pool.gulp()</span>
+borrower  ← whatever is left                                     <span class="c">// held for claim_refund if frozen</span></code></pre>
       <p>Blend checks health once after all requests and only then moves tokens. If the issuer has frozen the borrower, the fill still goes through and their refund waits in the vault until <code>claim_refund</code> can deliver it.</p>
       <h2 id="d-api">Vault interface</h2>
       <pre><code><span class="k">fn</span> <span class="t">__constructor</span>(debt_asset, factory, notice: u32, max_price_age: u64, min_commit: i128)
@@ -523,6 +525,7 @@ borrower  ← lot − provider's share                               <span class
 <span class="k">fn</span> <span class="t">claim_fees</span>(provider, pool, collateral) -> i128
 <span class="c">// pool operator, or anyone</span>
 <span class="k">fn</span> <span class="t">fund_fees</span>(from, pool, collateral, amount: i128, ledgers: u32) -> i128
+<span class="k">fn</span> <span class="t">sync</span>(pool, collateral) -> Stream   <span class="c">// share fees out now; call it after a freeze</span>
 <span class="c">// settlement: no signature needed</span>
 <span class="k">fn</span> <span class="t">check</span>(pool, user, collateral) -> Check   <span class="c">// code (0 = ready) · offset · settle_at · debt · capacity · providers</span>
 <span class="k">fn</span> <span class="t">execute</span>(pool, user, collateral) -> Vec&lt;Address&gt;   <span class="c">// returns the providers used</span>
@@ -560,8 +563,8 @@ borrower  ← lot − provider's share                               <span class
       <h2 id="d-freeze">Issuer freezes</h2>
       <p>Assets like TBENJI are <code>AUTH_REVOCABLE</code>: the issuer can freeze any holder at any time. Before every fill the vault reads authorization from the collateral's Stellar Asset Contract:</p>
       <div class="tbl"><table><thead><tr><th>Frozen</th><th>What Standby does</th></tr></thead><tbody>
-        <tr><td>A provider</td><td>Skips it and fills from the next quote. Its capital stops counting as exit capacity.</td></tr>
-        <tr><td>The Standby vault</td><td>Pauses the market: <code>execute</code> returns <code>MarketPaused</code>, no capital moves. Fills resume when the freeze is lifted.</td></tr>
+        <tr><td>A provider</td><td>Skips it and fills from the next quote. Its capital stops counting as exit capacity and stops earning the standby fee.</td></tr>
+        <tr><td>The Standby vault</td><td>Pauses the market: <code>execute</code> returns <code>MarketPaused</code>, no capital moves, and the standby fee pauses with it. Both resume when the freeze is lifted.</td></tr>
         <tr><td>The Blend pool</td><td>Pauses the market the same way. Nobody can withdraw the collateral, so filling would only strand it.</td></tr>
         <tr><td>The borrower</td><td>Fills anyway. The borrower's refund is held and delivered by <code>claim_refund</code> once unfrozen.</td></tr>
       </tbody></table></div>
@@ -580,8 +583,10 @@ borrower  ← lot − provider's share                               <span class
         <tr><td>Fund account</td><td>Friendbot</td><td>Creates the account with free test XLM for fees</td></tr>
         <tr><td>Trustlines</td><td>You</td><td><code>change_trust</code> for TUSDC (capital) and TBENJI (collateral)</td></tr>
         <tr><td>Issuer approval</td><td>Demo issuer</td><td><code>set_trust_line_flags</code> authorizes your TBENJI line and sends 25,000 test TUSDC. A real fund runs KYC here.</td></tr>
-        <tr><td>Commit, notice, withdraw</td><td>You</td><td>Soroban calls on vault v6, same as the demo providers</td></tr>
+        <tr><td>Commit, notice, withdraw</td><td>You</td><td>Soroban calls on vault v7, same as the demo providers</td></tr>
       </tbody></table></div>
+      <h2 id="d-try">Try it yourself</h2>
+      <p><a class="link" href="#/app/practice">The practice market</a> works on the public site with no wallet. Your browser makes a throwaway testnet key and a small contract, <code>standby-sandbox</code>, deploys a Blend pool, an oracle and a house provider for you alone. The pool comes from the same factory as the main market and is covered by the same vault, so every refusal and every settlement you see is the real one. Nothing you do there can touch the main market.</p>
       <h2 id="d-demo">Live demo</h2>
       <p><b>Start a live liquidation</b> on the auction desk runs the whole story on testnet with a fresh test borrower:</p>
       <ol>
@@ -644,8 +649,8 @@ cd app && npm install && node server.js   <span class="c"># → http://localhost
   <div class="wrap">
     <div class="page-head">
       <div><h1><span class="ro-hide">Your standby capital</span><span class="ro-only">Provider capital</span></h1>
-      <p><span class="ro-hide">Connect Freighter to commit your own testnet capital, or act as one of the demo providers. </span>Every action is a real Soroban transaction on vault v6.</p></div>
-      <div class="actions"><a class="chip mono" id="v2-link" target="_blank">Vault v6 ↗</a></div>
+      <p><span class="ro-hide">Connect Freighter to commit your own testnet capital, or act as one of the demo providers. </span>Every action is a real Soroban transaction on vault v7.</p></div>
+      <div class="actions"><a class="chip mono" id="v2-link" target="_blank">Vault v7 ↗</a></div>
     </div>
     <div class="callout mb ro-only"><svg><use href="#i-shield"/></svg><div><b>You're viewing the public copy, which is read-only.</b><span>Balances, quotes and the fill queue below are live from testnet. Committing and withdrawing need a signer, so those controls run only in a local copy. To commit capital yourself, <a class="link" href="#/app/practice">open a practice market</a>.</span></div></div>
     <div class="identity" id="identity"></div>
@@ -751,6 +756,7 @@ cd app && npm install && node server.js   <span class="c"># → http://localhost
     <div class="page-head"><div><h1>Everything happened on-chain</h1>
       <p>Decoded liquidations, the full transaction trail and every contract. Each link opens stellar.expert.</p></div></div>
     <div id="proof-duo"></div>
+    <div id="proof-late"></div>
     <div id="tests"></div>
     <h2 class="sec">Every liquidation, decoded</h2>
     <div class="grid g2" id="cases"></div>
@@ -790,8 +796,8 @@ cd app && npm install && node server.js   <span class="c"># → http://localhost
 </nav>
 <div class="toasts" id="toasts"></div>
 <script src="/vendor/freighter-api.js"></script>
-<script src="/assets/desk.js?v=3"></script>
-<script src="/assets/practice.js?v=1"></script>
-<script src="/assets/app.js?v=42"></script>
+<script src="/assets/desk.js?v=4"></script>
+<script src="/assets/practice.js?v=2"></script>
+<script src="/assets/app.js?v=43"></script>
 </body>
 </html>
