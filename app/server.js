@@ -5,7 +5,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const S = require('@stellar/stellar-sdk');
+const S = globalThis.STELLAR_SDK || require('@stellar/stellar-sdk'); // set by vercel.mjs on Vercel
 const { contract, rpc, Networks } = S;
 
 const PORT = Number(process.env.PORT || 4173);

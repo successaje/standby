@@ -5,7 +5,7 @@
   "buildCommand": "mkdir -p public && cp -R app/ui/assets public/assets",
   "outputDirectory": "public",
   "functions": {
-    "api/index.js": {
+    "api/index.mjs": {
       "includeFiles": "{app/*.json,app/ui/**,app/node_modules/@stellar/freighter-api/build/index.min.js,wasm/*.wasm}",
       "maxDuration": 60
     }
