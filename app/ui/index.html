@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/styles.css?v=40">
+<link rel="stylesheet" href="/assets/styles.css?v=41">
 </head>
 <body class="site">
 
@@ -52,6 +52,7 @@
   <symbol id="i-wallet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h11v4"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M16 13.5h4"/><circle cx="16.5" cy="13.5" r=".6" fill="currentColor"/></g></symbol>
   <symbol id="i-drop" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></g></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></g></symbol>
   <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></g></symbol>
   <!-- ecosystem marks: simple glyphs, not the projects' official logos -->
   <symbol id="m-stellar" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="10"/><path d="M3 20 29 10" stroke-linecap="round"/><path d="M5 25 27 16" stroke-linecap="round" opacity=".6"/></g></symbol>
@@ -76,29 +77,29 @@
     <div class="right">
       <span class="chip hide-sm"><span class="dot off live-dot"></span><span class="live-txt">TESTNET</span></span>
       <button class="theme-btn" data-theme-toggle title="Toggle theme" aria-label="Toggle light or dark theme"><svg class="sun"><use href="#i-sun"/></svg><svg class="moon"><use href="#i-moon"/></svg></button>
-      <a class="btn sm" href="#/app/auctions">Launch app <span class="arrow">→</span></a>
+      <a class="btn sm" href="#/app/overview">Launch app <span class="arrow">→</span></a>
     </div>
   </div>
 </header>
 
-<!-- APP HEADER -->
-<header class="topbar app-only">
-  <div class="wrap">
-    <a class="brand" href="#/"><span class="sb-mark" aria-hidden="true"><span class="light green"></span></span><div><b>Standby</b></div><span class="tag">APP</span></a>
-    <nav class="nav" id="nav">
-      <a href="#/app/auctions" data-r="auctions">Auctions</a>
-      <a href="#/app/providers" data-r="providers">Providers</a>
-      <a href="#/app/positions" data-r="positions">Positions</a>
-      <a href="#/app/issuer" data-r="issuer">Issuer</a>
-      <a href="#/app/proof" data-r="proof">Proof</a>
-    </nav>
-    <div class="right">
-      <span class="chip hide-sm"><span class="dot off live-dot"></span><span class="live-txt">CONNECTING</span></span>
-      <span class="chip hide-sm">LEDGER <span class="ledger-tick num" id="ledger">———</span></span>
-      <div class="wallet-wrap"><button class="btn sm wallet-btn" id="wallet-btn"><svg class="i"><use href="#i-wallet"/></svg><span>Connect wallet</span></button><div class="wallet-menu" id="wallet-menu" hidden></div></div>
-      <button class="theme-btn" data-theme-toggle title="Toggle theme" aria-label="Toggle light or dark theme"><svg class="sun"><use href="#i-sun"/></svg><svg class="moon"><use href="#i-moon"/></svg></button>
-    </div>
-  </div>
+<!-- APP SHELL -->
+<aside class="side app-only">
+  <a class="brand" href="#/"><span class="side-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>STANDBY</b></a>
+  <nav id="nav" aria-label="App">
+    <a href="#/app/overview" data-r="overview"><svg><use href="#i-grid"/></svg>Overview</a>
+    <a href="#/app/auctions" data-r="auctions"><svg><use href="#i-timer"/></svg>Auction desk</a>
+    <a href="#/app/providers" data-r="providers"><svg><use href="#i-coins"/></svg>Capital providers</a>
+    <a href="#/app/issuer" data-r="issuer"><svg><use href="#i-building"/></svg>Issuer controls</a>
+    <a href="#/app/proof" data-r="proof"><svg><use href="#i-shield"/></svg>Proof</a>
+  </nav>
+  <div class="side-foot"><a href="#/docs">Documentation</a><a href="#/">Back to site</a></div>
+</aside>
+<header class="appbar app-only">
+  <a class="brand" href="#/"><span class="side-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>STANDBY</b></a>
+  <span class="chip"><span class="dot off live-dot"></span><span class="live-txt">Connecting</span></span>
+  <span class="chip hide-sm">Ledger <span class="ledger-tick num" id="ledger">———</span></span>
+  <button class="theme-btn" data-theme-toggle title="Toggle theme" aria-label="Toggle light or dark theme"><svg class="sun"><use href="#i-sun"/></svg><svg class="moon"><use href="#i-moon"/></svg></button>
+  <div class="wallet-wrap"><button class="btn sm wallet-btn" id="wallet-btn"><svg class="i"><use href="#i-wallet"/></svg><span>Connect wallet</span></button><div class="wallet-menu" id="wallet-menu" hidden></div></div>
 </header>
 
 <main>
@@ -113,7 +114,7 @@
           <h1 class="reveal d1">A guaranteed exit for tokenized fund&nbsp;<em>collateral.</em></h1>
           <p class="lead reveal d2">Lenders only accept collateral they can sell when a loan fails. Fund tokens can only be held by wallets their issuer approves, so ordinary liquidators can't buy them. Standby is committed, issuer-approved capital that buys the collateral at a quoted discount, in one transaction, at the right ledger.</p>
           <div class="cta reveal d3">
-            <a class="btn lg" href="#/app/auctions">Open the desk <span class="arrow">→</span></a>
+            <a class="btn lg" href="#/app/overview">Open the desk <span class="arrow">→</span></a>
             <a class="link" href="#/" data-anchor="how">See how it works</a>
           </div>
           <a class="proof-line reveal d3" href="#/app/proof">Live on Stellar testnet against an unmodified Blend v2 pool <b>See the proof →</b></a>
@@ -342,21 +343,9 @@
   <div class="section wrap">
     <div class="section-title reveal">
       <span class="eyebrow">Proof</span>
-      <h2>Same pool. Different timing. Different outcome.</h2>
+      <h2>Same loan. Same pool. Different buyer.</h2>
     </div>
-    <div class="panel glow vs reveal">
-      <div class="side">
-        <span class="pill good">Iris · filled at +197</span>
-        <div class="big good mt">0</div><div class="muted">TUSDC of bad debt</div>
-        <dl class="kv"><dt>Debt repaid</dt><dd>7,000.00 TUSDC</dd><dt>Bid at fill</dt><dd>100%</dd><dt>Transaction</dt><dd id="vs-iris"></dd></dl>
-      </div>
-      <div class="mid">VS</div>
-      <div class="side">
-        <span class="pill bad">Ivy · filled at +225</span>
-        <div class="big bad mt">1,000</div><div class="muted">TUSDC written off to the backstop</div>
-        <dl class="kv"><dt>Debt repaid</dt><dd>7,000.01 of 8,000</dd><dt>Bid at fill</dt><dd>87.5%</dd><dt>Transaction</dt><dd id="vs-ivy"></dd></dl>
-      </div>
-    </div>
+    <div class="reveal" id="home-duo"></div>
     <div style="text-align:center" class="mt2"><a class="link" href="#/app/proof">All on-chain evidence <span class="arrow">→</span></a></div>
   </div>
 
@@ -564,7 +553,7 @@ borrower  ← lot − provider's share                               <span class
         <tr><td>Fund account</td><td>Friendbot</td><td>Creates the account with free test XLM for fees</td></tr>
         <tr><td>Trustlines</td><td>You</td><td><code>change_trust</code> for TUSDC (capital) and TBENJI (collateral)</td></tr>
         <tr><td>Issuer approval</td><td>Demo issuer</td><td><code>set_trust_line_flags</code> authorizes your TBENJI line and sends 25,000 test TUSDC. A real fund runs KYC here.</td></tr>
-        <tr><td>Commit, notice, withdraw</td><td>You</td><td>Soroban calls on vault v5, same as the demo providers</td></tr>
+        <tr><td>Commit, notice, withdraw</td><td>You</td><td>Soroban calls on vault v6, same as the demo providers</td></tr>
       </tbody></table></div>
       <h2 id="d-demo">Live demo</h2>
       <p><b>Start a live liquidation</b> on the auction desk runs the whole story on testnet with a fresh test borrower:</p>
@@ -589,9 +578,35 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
 </section>
 
 <!-- ============================== APP ============================== -->
+<section class="view" id="v-overview">
+  <div class="wrap">
+    <div class="page-head"><div><h1>Liquidation coverage</h1><p>Committed liquidity for permissioned assets.</p></div></div>
+    <div id="ov-freeze"></div>
+    <div class="kpis" id="ov-kpis"></div>
+    <div class="ov-main">
+      <div class="panel"><h2>Exit depth</h2><div id="ov-depth"></div><div class="legend"><span><i style="background:var(--signal)"></i>Eligible capital</span></div></div>
+      <div class="panel ov-auction" id="ov-auction"></div>
+    </div>
+    <div class="panel mt"><div class="panel-head"><h2>Capital providers</h2><div class="end muted" id="ov-fee"></div></div>
+      <table class="ov-table"><thead><tr><th>Provider</th><th>Discount to NAV</th><th>Committed capital</th><th class="hide-sm">Fees earned</th><th>Status</th></tr></thead><tbody id="ov-providers"></tbody></table></div>
+    <div class="panel mt" id="risk">
+      <div class="panel-head"><div><h2>Stress the coverage</h2><p class="sub">Uses today's loans, quotes and capital, and the vault's own settlement rules. Every loan below the liquidation line is assumed to be liquidated in full, at the same time.</p></div></div>
+      <div class="seg rk-presets" id="rk-presets"></div>
+      <div class="rk">
+        <div class="rk-in">
+          <div class="field"><label><span>Fund NAV</span><b class="num" id="rk-nav-l">—</b></label><input id="rk-nav" type="range" min="30" max="105" step="1" aria-label="Fund NAV in cents"></div>
+          <div class="rk-l">Capital available</div><div id="rk-providers"></div>
+        </div>
+        <div><div class="rk-verdict" id="rk-verdict"></div><div class="kpis rk-out" id="rk-out"></div></div>
+      </div>
+      <div id="rk-loans-wrap"><table class="ov-table"><thead><tr><th>Loan</th><th>Debt</th><th>Health</th><th>Result</th><th class="hide-sm">Paid by</th></tr></thead><tbody id="rk-loans"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
 <section class="view" id="v-auctions">
   <div class="wrap">
-    <div class="page-head"><div><span class="eyebrow">Auction desk</span><h1>Live liquidations</h1>
+    <div class="page-head"><div><h1>Live liquidations</h1>
       <p>Blend v2 Dutch auctions on testnet. The collateral lot grows 0.5% per ledger, and after ledger 200 the debt bid starts to decay. Standby fills where the lot first covers the debt.</p></div></div>
     <div id="auc-body"></div>
   </div>
@@ -600,9 +615,9 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
 <section class="view" id="v-providers">
   <div class="wrap">
     <div class="page-head">
-      <div><span class="eyebrow">Provider console</span><h1><span class="ro-hide">Your standby capital</span><span class="ro-only">Provider capital</span></h1>
-      <p><span class="ro-hide">Connect Freighter to commit your own testnet capital, or act as one of the demo providers. </span>Every action is a real Soroban transaction on vault v5.</p></div>
-      <div class="actions"><a class="chip mono" id="v2-link" target="_blank">VAULT V5 ↗</a></div>
+      <div><h1><span class="ro-hide">Your standby capital</span><span class="ro-only">Provider capital</span></h1>
+      <p><span class="ro-hide">Connect Freighter to commit your own testnet capital, or act as one of the demo providers. </span>Every action is a real Soroban transaction on vault v6.</p></div>
+      <div class="actions"><a class="chip mono" id="v2-link" target="_blank">Vault v6 ↗</a></div>
     </div>
     <div class="callout mb ro-only"><svg><use href="#i-shield"/></svg><div><b>You're viewing the public copy, which is read-only.</b><span>Balances, quotes and the fill queue below are live from testnet. Committing and withdrawing need a signer, so those controls run only in a local copy.</span></div></div>
     <div class="identity" id="identity"></div>
@@ -657,7 +672,7 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
 
 <section class="view" id="v-positions">
   <div class="wrap">
-    <div class="page-head"><div><span class="eyebrow">Pool positions</span><h1>Borrowers with restricted collateral</h1>
+    <div class="page-head"><div><h1>Borrowers with restricted collateral</h1>
       <p>Read straight from the Blend pool. Health = collateral × NAV × c-factor ÷ (debt ÷ l-factor). Below 1.0 the position can be liquidated.</p></div></div>
     <div class="grid g4 mb" id="pos-kpis"></div>
     <div class="mb" id="pos-depth"></div>
@@ -669,7 +684,7 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
 <section class="view" id="v-issuer">
   <div class="wrap">
     <div class="page-head">
-      <div class="asset-head"><span class="asset-logo">TB</span><div><span class="eyebrow">Issuer view</span><h1>TBENJI · restricted fund token</h1>
+      <div class="asset-head"><span class="asset-logo">TB</span><div><h1>TBENJI · restricted fund token</h1>
         <p>Who is allowed to hold the asset, where it sits, and how much liquidation coverage exists for loans against it. Read from Horizon and the asset's Stellar Asset Contract.</p></div></div>
       <div class="actions"><a class="chip mono" id="iss-link" target="_blank">ISSUER ↗</a></div>
     </div>
@@ -689,8 +704,11 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
 
 <section class="view" id="v-proof">
   <div class="wrap">
-    <div class="page-head"><div><span class="eyebrow">Evidence</span><h1>Everything happened on-chain</h1>
+    <div class="page-head"><div><h1>Everything happened on-chain</h1>
       <p>Decoded liquidations, the full transaction trail and every contract. Each link opens stellar.expert.</p></div></div>
+    <div id="proof-duo"></div>
+    <div id="tests"></div>
+    <h2 class="sec">Every liquidation, decoded</h2>
     <div class="grid g2" id="cases"></div>
     <div class="grid g-main mt2">
       <div class="panel"><h2>Transaction trail</h2><p class="sub">Every step of the testnet run, newest first.</p><div class="timeline" id="trail"></div></div>
@@ -714,19 +732,20 @@ cd spike/testnet && npm install && node server.js   <span class="c"># → http:/
     <div class="foot-bottom"><span>TBENJI is a test stand-in for a restricted tokenized fund, not any issuer's real asset. NAV comes from a mock SEP-40 oracle.</span><span>Built for Stellar Hacks: Full Orbit · MIT licence · Stellar testnet</span></div>
   </div>
   <div class="wrap app-only">
-    <div class="app-foot"><span>Standby prototype · Stellar testnet</span><span>Wallet actions are signed in Freighter. Demo providers are signed with testnet-only keys held by the local server.</span><span><a href="#/">← Back to site</a></span></div>
+    <div class="app-foot"><span>Testnet demonstration · No real funds</span><span>TBENJI is a test token, not a real fund.</span></div>
   </div>
 </footer>
 
 <nav class="tabbar" id="tabbar">
+  <a href="#/app/overview" data-r="overview"><svg><use href="#i-grid"/></svg>Overview</a>
   <a href="#/app/auctions" data-r="auctions"><svg><use href="#i-timer"/></svg>Auctions</a>
-  <a href="#/app/providers" data-r="providers"><svg><use href="#i-coins"/></svg>Providers</a>
-  <a href="#/app/positions" data-r="positions"><svg><use href="#i-gauge"/></svg>Positions</a>
+  <a href="#/app/providers" data-r="providers"><svg><use href="#i-coins"/></svg>Capital</a>
   <a href="#/app/issuer" data-r="issuer"><svg><use href="#i-building"/></svg>Issuer</a>
-  <a href="#/app/proof" data-r="proof"><svg><use href="#i-cube"/></svg>Proof</a>
+  <a href="#/app/proof" data-r="proof"><svg><use href="#i-shield"/></svg>Proof</a>
 </nav>
 <div class="toasts" id="toasts"></div>
 <script src="/vendor/freighter-api.js"></script>
-<script src="/assets/app.js?v=39"></script>
+<script src="/assets/desk.js?v=1"></script>
+<script src="/assets/app.js?v=40"></script>
 </body>
 </html>

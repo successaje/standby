@@ -31,7 +31,7 @@ let actTab = 'commit', busy = false;
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
   localStorage.setItem('standby.theme', t);
-  document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#f5f7fb' : '#060a12';
+  document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#f5f2ea' : '#121110';
 }
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-theme-toggle]')) setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
@@ -45,14 +45,14 @@ function avatar(name, addr, size = 40) {
 }
 
 /* ---------- derived data -------------------------------------------------------------------- */
-const auctions = (s) => s.borrowers.filter((b) => b.auction && b.who !== 'vulture');
+const auctions = (s) => s.borrowers.filter((b) => b.auction);
 const providers = (s) => (s.v2?.providers || []).filter((p) => p.commitment);
 const queue = (s) => providers(s).slice().sort((a, b) => a.commitment.discountBps - b.commitment.discountBps);
-const nextFiller = (s, need = 0) => s.v2?.market?.paused ? null : queue(s).find((p) => !p.frozen && p.commitment.available > 0 && p.commitment.available >= need * 1.1);
-// Mirrors vault v5's plan: cheapest first, each provider fills the whole percent of what is left its capital covers.
+const nextFiller = (s, need = 0) => s.v2?.market?.paused ? null : queue(s).find((p) => !p.frozen && p.commitment.available > 0 && p.commitment.available >= need);
+// Mirrors vault v6's plan: cheapest first, each provider fills the whole percent of what is left its capital covers.
 const fillPlan = (s, bid) => {
   if (s.v2?.market?.paused) return null;
-  let left = bid * 1.1; const plan = [];
+  let left = bid; const plan = [];
   for (const p of queue(s)) {
     if (left <= 0) break;
     const av = p.commitment.available; if (av <= 0 || p.frozen) continue;
@@ -85,15 +85,15 @@ function status(b) {
   if (b.health != null && b.health < 1) return ['bad', 'Liquidatable'];
   return ['good', 'Healthy'];
 }
-const roleOf = (name) => (S?.borrowers?.some((b) => b.demo && b.who === name) ? 'Borrower' : 0) || ({ meridian: 'Provider', northwind: 'Provider', vulture: 'Liquidator', ivy: 'Borrower', ivan: 'Borrower', iris: 'Borrower', iona: 'Borrower' }[name] || 'Holder');
+const roleOf = (name) => (S?.borrowers?.some((b) => b.demo && b.who === name) ? 'Borrower' : 0) || ({ meridian: 'Provider', northwind: 'Provider', atlas: 'Provider', asha: 'Borrower', bela: 'Borrower', vulture: 'Liquidator', ivy: 'Borrower', ivan: 'Borrower', iris: 'Borrower', iona: 'Borrower' }[name] || 'Holder');
 
 /* ---------- charts -------------------------------------------------------------------------- */
 /* ---------- exit depth: TUSDC you can exit, against discount ---------------------------------- */
 // Eligible = available capital (not under notice) from providers the issuer hasn't frozen, in an open market.
-function depth(s) {
+function depth(s, off) {
   const m = s.v2?.market, paused = !!m?.paused;
   const ps = providers(s).filter((p) => p.commitment.available > 0).sort((a, b) => a.commitment.discountBps - b.commitment.discountBps);
-  const ok = paused ? [] : ps.filter((p) => !p.frozen), frozen = paused ? ps : ps.filter((p) => p.frozen);
+  const ok = paused ? [] : ps.filter((p) => !p.frozen && !off?.has(p.name)), frozen = paused ? ps : ps.filter((p) => p.frozen);
   let cum = 0; const steps = ok.map((p) => ({ p, bps: p.commitment.discountBps, amt: p.commitment.available, from: cum, to: (cum += p.commitment.available) }));
   const within = (bps) => steps.filter((x) => x.bps <= bps).reduce((t, x) => t + x.amt, 0);
   return { steps, frozen, total: cum, paused, maxBps: steps.length ? steps[steps.length - 1].bps : 0, within, debt: s.coverage?.outstanding || 0 };
@@ -105,33 +105,29 @@ function depthHeadline(s) {
     <small>within <b class="num">${(d.maxBps / 100).toFixed(2)}%</b> of NAV · ${d.debt > 0 ? `<b class="num ${d.total >= d.debt ? 'c-signal' : 'c-amber'}">${fmt(d.total / d.debt, 2)}×</b> the TBENJI-backed debt · ` : ''}${d.steps.length} approved provider${d.steps.length === 1 ? '' : 's'}${d.within(200) && d.within(200) < d.total ? ` · ${fmt(d.within(200))} within 2.00%` : ''}${d.frozen.length ? ` · <span class="c-amber">${d.frozen.length} frozen, excluded</span>` : ''}</small></div>`;
 }
 function depthChart(s, o = {}) {
-  const d = depth(s), W = o.w || 760, H = o.h || 300, P = { l: 58, r: 18, t: 30, b: 36 };
+  const d = depth(s), W = o.w || 760, H = o.h || 300, sm = W < 500, P = { l: sm ? 46 : 74, r: 16, t: 40, b: 48 };
   const maxX = Math.max(400, Math.ceil((Math.max(d.maxBps, ...d.frozen.map((p) => p.commitment.discountBps)) + 100) / 100) * 100);
   const ghost = d.frozen.reduce((t, p) => t + p.commitment.available, 0);
-  const { top, ticks: yt } = niceTicks(Math.max(d.total + ghost, d.debt * 1.1, 1000) * 1.12);
+  const { top, ticks: yt } = niceTicks(Math.max(d.total + ghost, d.debt, 1000) * 1.05);
   const x = (bps) => P.l + (bps / maxX) * (W - P.l - P.r), y = (v) => H - P.b - (v / top) * (H - P.t - P.b);
   // stepped path: flat at the running total, rising at each provider's quote
   let path = `M${x(0)},${y(0)}`; for (const st of d.steps) path += ` H${x(st.bps)} V${y(st.to)}`; path += ` H${x(maxX)}`;
   const area = d.steps.length ? `${path} V${y(0)} Z` : '';
   const xt = []; for (let b = 0; b <= maxX; b += 100) xt.push(b);
-  const labels = d.steps.map((st, i) => {
-    // tall steps get their label just inside the shaded area, short ones above the step
-    const lx = x(st.bps), tall = y(st.from) - y(st.to) > 34, ly = tall ? y(st.to) + 19 : y(st.to) - 10, right = lx > W - (W < 500 ? 120 : 170);
-    return `<circle class="depth-dot" cx="${lx}" cy="${y(st.to)}" r="4"/>
-      <text class="lbl" x="${lx + (right ? -8 : 8)}" y="${ly}" text-anchor="${right ? 'end' : 'start'}">${esc(cap(st.p.name).toUpperCase())} · ${W < 500 ? `${fmt(st.amt / 1000, 1)}k` : fmt(st.amt)} @ ${(st.bps / 100).toFixed(2)}%</text>`;
-  }).join('');
+  const tag = (cx, ty, text, cls = '') => { const w = text.length * (sm ? 7.4 : 7) + 18, lx = Math.max(P.l + 4, Math.min(cx - w / 2, W - P.r - w));
+    return `<g class="tag ${cls}"><rect x="${lx}" y="${ty}" width="${w}" height="24" rx="4"/><text x="${lx + w / 2}" y="${ty + 16}" text-anchor="middle">${text}</text></g>`; };
+  const labels = d.steps.map((st) => `<circle class="depth-dot" cx="${x(st.bps)}" cy="${y(st.to)}" r="4"/>${tag(x(st.bps), Math.max(4, y(st.to) - 34), `${esc(cap(st.p.name))} ${(st.bps / 100).toFixed(2)}%`)}`).join('');
   // frozen capital: a ghost step on top, so you can see what the freeze took away
   let fz = '', base = d.total;
   for (const p of d.frozen) { const bps = p.commitment.discountBps, to = base + p.commitment.available;
-    fz += `<path class="depth-frozen" d="M${x(bps)},${y(base)} V${y(to)} H${x(maxX)}"/><text class="lbl amber" x="${Math.min(x(bps) + 8, W - 180)}" y="${y(to) - 8}">${esc(cap(p.name).toUpperCase())} · ${d.paused ? 'PAUSED' : 'FROZEN'} · ${fmt(p.commitment.available)}</text>`; base = to; }
-  const debt = d.debt > 0 ? `<line class="depth-debt" x1="${P.l}" x2="${W - P.r}" y1="${y(d.debt)}" y2="${y(d.debt)}"/>
-      <text class="lbl muted" x="${P.l + 8}" y="${y(d.debt) - 7}">${W < 500 ? 'DEBT' : 'TBENJI-BACKED DEBT'} ${fmt(d.debt)}</text>` : '';
+    fz += `<path class="depth-frozen" d="M${x(bps)},${y(base)} V${y(to)} H${x(maxX)}"/>${tag(x(bps), Math.max(4, y(to) - 34), `${esc(cap(p.name))} ${d.paused ? 'paused' : 'frozen'}`, 'amber')}`; base = to; }
+  const debt = d.debt > 0 ? `<line class="depth-debt" x1="${P.l}" x2="${W - P.r}" y1="${y(d.debt)}" y2="${y(d.debt)}"/><text class="depth-debt-l" x="${P.l + 10}" y="${y(d.debt) - 8}">Debt to cover · ${usd(d.debt)}</text>` : '';
   return `<svg class="chart depth" viewBox="0 0 ${W} ${H}" role="img" aria-label="Exit depth: ${fmt(d.total)} TUSDC within ${(d.maxBps / 100).toFixed(2)}% of NAV">
-    <g class="axis">${yt.map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${P.l - 10}" y="${y(v) + 4}" text-anchor="end">${kLabel(v)}</text>`).join('')}
-      ${xt.map((b) => `<text x="${x(b)}" y="${H - 12}" text-anchor="middle">${(b / 100).toFixed(0)}%</text>`).join('')}
-      ${W < 500 ? '' : `<text x="${W - P.r}" y="${H - 12}" text-anchor="end" dy="-14">DISCOUNT TO NAV →</text>`}</g>
+    <g class="axis">${yt.map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${P.l - 10}" y="${y(v) + 4}" text-anchor="end">${sm ? kLabel(v) : fmt(v)}</text>`).join('')}
+      ${xt.map((b) => `<line x1="${x(b)}" x2="${x(b)}" y1="${P.t}" y2="${H - P.b}"/><text x="${x(b)}" y="${H - P.b + 18}" text-anchor="middle">${(b / 100).toFixed(0)}%</text>`).join('')}
+      <text class="ax" x="${(P.l + W - P.r) / 2}" y="${H - 6}" text-anchor="middle">Discount to NAV</text>${sm ? '' : `<text class="ax" transform="translate(12 ${(P.t + H - P.b) / 2}) rotate(-90)" text-anchor="middle">Available TUSDC</text>`}</g>
     ${area ? `<path class="depth-area" d="${area}"/>` : ''}${debt}${fz}
-    ${d.steps.length ? `<path class="depth-line" d="${path}"/>` : `<text class="lbl ${d.paused ? 'red' : 'muted'}" x="${W / 2}" y="${H / 2}" text-anchor="middle">${d.paused ? 'MARKET PAUSED · NO ELIGIBLE EXIT' : 'NO COMMITTED CAPITAL'}</text>`}
+    ${d.steps.length ? `<path class="depth-line" d="${path}"/>` : `<text class="lbl ${d.paused ? 'red' : 'muted'}" x="${W / 2}" y="${H / 2}" text-anchor="middle">${d.paused ? 'Market paused: no eligible exit' : 'No committed capital'}</text>`}
     ${labels}</svg>`;
 }
 // hero certificate: the guarantee as a live document, numbered by ledger
@@ -152,13 +148,13 @@ function depthPanel(s) {
   return `<div class="panel depth-panel"><div class="panel-head"><div>${depthHeadline(s)}</div>
       <div class="end"><span class="muted mono" style="font-size:11px">as of ledger ${fmt(s.latestLedger)} · <a class="hash" href="${ctUrl(s.v2.id)}" target="_blank" rel="noopener">vault ${short(s.v2.id)}</a></span></div></div>
     ${depthChart(s, innerWidth < 720 ? { w: 400, h: 300 } : innerWidth >= 1100 ? { w: 1120, h: 320 } : {})}
-    <div class="legend"><span><i style="background:var(--signal)"></i>Committed exit capacity, cumulative</span><span><i style="background:var(--muted)"></i>TBENJI-backed debt</span>${depth(s).frozen.length ? '<span><i style="background:var(--amber)"></i>Frozen by issuer, excluded</span>' : ''}</div></div>`;
+    <div class="legend"><span><i style="background:var(--signal)"></i>Eligible capital</span><span><i style="background:var(--muted)"></i>Debt to cover</span>${depth(s).frozen.length ? '<span><i style="background:var(--amber)"></i>Frozen by issuer, excluded</span>' : ''}</div></div>`;
 }
 
 // round axis ticks: 0, 2k, 4k, 6k rather than 0, 1.7k, 3.4k
 function niceTicks(max, n = 4) {
   const raw = max / n, mag = 10 ** Math.floor(Math.log10(raw || 1));
-  const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((k) => k >= raw) || 10 * mag;
+  const step = [1, 2, 2.5, 4, 5, 10].map((k) => k * mag).find((k) => k >= raw) || 10 * mag;
   const top = Math.ceil(max / step) * step, out = [];
   for (let v = 0; v <= top + step / 2; v += step) out.push(v);
   return { top, ticks: out };
@@ -166,7 +162,7 @@ function niceTicks(max, n = 4) {
 const kLabel = (v) => (v === 0 ? '0' : v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : fmt(v));
 
 function auctionChart(a, nav, o = {}) {
-  const W = o.w || 760, H = o.h || 320, P = { l: 56, r: 16, t: 24, b: 34 };
+  const W = o.w || 760, H = o.h || 320, P = { l: 56, r: 16, t: 24, b: 34 }, AT = o.at ?? a.check?.settleAt ?? FILL_AT;
   const { top, ticks: yt } = niceTicks(Math.max(a.lotBase * nav, a.bidBase) * 1.08 || 1);
   const x = (t) => P.l + (t / 400) * (W - P.l - P.r);
   const y = (v) => H - P.b - (v / top) * (H - P.t - P.b);
@@ -188,9 +184,9 @@ function auctionChart(a, nav, o = {}) {
   const filled = o.filled ? `<circle class="core" cx="${x(o.filled)}" cy="${y(curve(a, nav, o.filled).lot)}" r="7" style="fill:var(--signal)"/><text class="lbl sig" x="${x(o.filled) + 12}" y="${y(curve(a, nav, o.filled).lot) + 4}">FILLED</text>` : '';
   return `<g class="axis">${yt.map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${P.l - 10}" y="${y(v) + 4}" text-anchor="end">${v ? '$' : ''}${kLabel(v)}</text>`).join('')}
       ${[0, 100, 200, 300, 400].map((t) => `<text x="${x(t)}" y="${H - 10}" text-anchor="middle">+${t}</text>`).join('')}</g>
-    <rect class="band" x="${x(FILL_AT - 5)}" y="${P.t}" width="${x(FILL_AT + 5) - x(FILL_AT - 5)}" height="${H - P.t - P.b}"/>
-    <line class="band-line" x1="${x(FILL_AT)}" x2="${x(FILL_AT)}" y1="${P.t}" y2="${H - P.b}"/>
-    <text class="lbl sig" x="${x(FILL_AT)}" y="${P.t - 8}" text-anchor="middle">STANDBY FILLS · +${FILL_AT}</text>
+    <rect class="band" x="${x(AT - 5)}" y="${P.t}" width="${x(AT + 5) - x(AT - 5)}" height="${H - P.t - P.b}"/>
+    <line class="band-line" x1="${x(AT)}" x2="${x(AT)}" y1="${P.t}" y2="${H - P.b}"/>
+    <text class="lbl sig" x="${x(AT)}" y="${P.t - 8}" text-anchor="middle">STANDBY SETTLES · +${AT}</text>
     ${profit}${loss}
     <polyline class="bid ${o.animate ? 'draw' : ''}" points="${bid.join(' ')}"/>
     <polyline class="lot ${o.animate ? 'draw' : ''}" points="${lot.join(' ')}"/>
@@ -223,7 +219,7 @@ function modal(html) {
 /* ---------- header live state --------------------------------------------------------------- */
 function renderTop(s) {
   $$('.live-dot').forEach((d) => d.classList.remove('off'));
-  $$('.live-txt').forEach((t) => (t.textContent = 'LIVE · TESTNET'));
+  $$('.live-txt').forEach((t) => (t.textContent = 'Stellar Testnet'));
   const l = $('ledger');
   if (l.textContent !== fmt(s.latestLedger)) { l.textContent = fmt(s.latestLedger); l.classList.add('bump'); setTimeout(() => l.classList.remove('bump'), 600); }
 }
@@ -236,12 +232,12 @@ function heroFrame(ts) {
   requestAnimationFrame(heroFrame);
   if (page !== 'home' || ts - heroLast < 33) return;
   const dt = heroLast ? (ts - heroLast) / 1000 : 0; heroLast = ts;
-  const live = S && auctions(S)[0];
+  const live = S && liveAuction(S);
   let a, nav, t, filled = 0, label;
   if (live) {
     a = live.auction; nav = S.nav; t = a.elapsed;
     $('hw-title').textContent = `Live auction · ${cap(live.who)}`;
-    $('hw-sub').textContent = `opened ledger ${fmt(a.block)} · Standby fills in ${Math.max(0, FILL_AT - t)} ledgers`;
+    $('hw-sub').textContent = `opened ledger ${fmt(a.block)} · settles in ${Math.max(0, (a.check?.settleAt || FILL_AT) - t)} ledgers`;
     $('hw-pill').innerHTML = '<span class="dot amber"></span>Live'; $('hw-pill').className = 'pill warn';
   } else {
     a = IONA; nav = IONA.nav;
@@ -309,16 +305,15 @@ function renderHome(s) {
   if (s.v2) setHTML($('home-depth'), depthPanel(s));
   if (s.v2) renderCert(s);
   setHTML($('live-stats'), [
-    ['Standby capital', `${fmt(s.v2?.coverage?.available)}<small>TUSDC</small>`, `${s.v2?.coverage?.providers ?? 0} approved providers on call`, 'good'],
+    ['Standby capital', `${fmt(s.coverage.committed)}<small>TUSDC</small>`, `${s.v2?.market?.eligible ?? 0} approved providers on call`, 'good'],
     ['Debt at risk', `${fmt(s.coverage.outstanding)}<small>TUSDC</small>`, 'backed by restricted collateral', ''],
-    ['Coverage', ratio == null ? '∞' : `${fmt(ratio, 2)}×`, 'standby capital ÷ debt at risk', ''],
+    ['Coverage', ratio == null ? '—' : `${fmt(ratio, 2)}×`, 'standby capital ÷ debt at risk', ''],
     ['Fills on testnet', fmt(fills(s).length), 'one transaction each', ''],
   ].map(([k, v, d, c]) => `<div class="stat ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join(''));
-  const ivy = s.cases.find((c) => c.id === 'ivy'), iris = s.cases.find((c) => c.id === 'iris');
-  setHTML($('vs-ivy'), hashLink(ivy?.hash)); setHTML($('vs-iris'), hashLink(iris?.hash));
+  renderDuo(s, $('home-duo'));
   // audience art
-  const q = queue(s), nf = nextFiller(s);
-  setHTML($('art-providers'), `<div class="muted mono" style="font-size:10.5px;letter-spacing:.14em">FILL QUEUE · VAULT V5</div>` + q.map((p, i) => `<div class="row">${avatar(p.name, p.address, 34)}<div><b>${cap(p.name)}</b><small>${fmt(p.commitment.available)} TUSDC available · ${p.commitment.fills} fills</small></div>
+  const q = queue(s).filter((p) => p.commitment.available > 0), nf = nextFiller(s);
+  setHTML($('art-providers'), `<div class="muted mono" style="font-size:10.5px;letter-spacing:.14em">FILL QUEUE · VAULT V6</div>` + q.map((p, i) => `<div class="row">${avatar(p.name, p.address, 34)}<div><b>${cap(p.name)}</b><small>${fmt(p.commitment.available)} TUSDC available · ${p.commitment.fills} fills</small></div>
       <div class="end" style="text-align:right"><div class="num" style="font-weight:600">${(p.commitment.discountBps / 100).toFixed(2)}%</div>${p === nf ? '<span class="pill good">Next</span>' : `<span class="muted mono" style="font-size:11px">#${i + 1}</span>`}</div></div>`).join('')
     + (q.find((p) => p.commitment.fills) ? `<div class="row" style="border-color:var(--signal-line)"><span class="c-signal">${icon('checkc', 'i')}</span><div><b>${cap(q.find((p) => p.commitment.fills).name)} received ${fmt(q.find((p) => p.commitment.fills).tbenji)} TBENJI</b><small>below NAV, delivered in one transaction</small></div></div>` : ''));
   const r = s.coverage.ratio, pct = r == null ? 100 : Math.min(100, (1 / Math.max(r, 1)) * 100);
@@ -332,15 +327,15 @@ function renderHome(s) {
 function renderIssuerArt() {
   const rows = I.holders.slice(0, 4).map((h) => `<div class="row">${avatar(h.name || '?', h.address, 34)}<div><b>${cap(h.name) || short(h.address)}</b><small>${roleOf(h.name)} · ${fmt(h.balance)} TBENJI</small></div>
       <span class="end pill ${h.authorized ? 'good' : 'bad'}">${h.authorized ? 'Approved' : 'Blocked'}</span></div>`).join('');
-  const v = I.contracts.find((c) => c.label.includes('v5'));
+  const v = I.contracts.find((c) => c.label.includes('v6'));
   setHTML($('art-issuers'), `<div class="muted mono" style="font-size:10.5px;letter-spacing:.14em">TBENJI ALLOW-LIST · LIVE</div>${rows}
-    ${v ? `<div class="row" style="border-color:var(--signal-line)"><span class="c-signal">${icon('shield', 'i')}</span><div><b>Standby vault v5</b><small>approved like the pool · holds ${fmt(v.balance)} TBENJI between fills</small></div><span class="end pill ${v.authorized ? 'good' : 'bad'}">${v.authorized ? 'Approved' : 'Frozen'}</span></div>` : ''}`);
+    ${v ? `<div class="row" style="border-color:var(--signal-line)"><span class="c-signal">${icon('shield', 'i')}</span><div><b>Standby vault v6</b><small>approved like the pool · holds ${fmt(v.balance)} TBENJI between fills</small></div><span class="end pill ${v.authorized ? 'good' : 'bad'}">${v.authorized ? 'Approved' : 'Frozen'}</span></div>` : ''}`);
   const maxFee = Math.max(...Object.values(I.fees || {}).filter((x) => x != null));
   if (Number.isFinite(maxFee)) $('fit-fee').textContent = `${fmt(I.fees.iona ?? maxFee, 2)} XLM`;
 }
 
 function renderDocs(s) {
-  setHTML($('docs-ids'), [['Blend pool', s.ids.pool], ['Standby vault v5', s.ids.vault2], ['TBENJI (restricted SAC)', s.ids.tbenji], ['TUSDC', s.ids.tusdc], ['Oracle (mock SEP-40)', s.ids.oracle]]
+  setHTML($('docs-ids'), [['Blend pool', s.ids.pool], ['Standby vault v6', s.ids.vault2], ['TBENJI (restricted SAC)', s.ids.tbenji], ['TUSDC', s.ids.tusdc], ['Oracle (mock SEP-40)', s.ids.oracle]]
     .filter(([, id]) => id).map(([n, id]) => `<div class="c-card"><span class="ic">${icon('cube')}</span><div><b>${n}</b><small class="mono">${id}</small></div><div class="acts"><button class="icon-btn" data-copy="${id}" title="Copy">${icon('copy')}</button><a class="icon-btn" href="${ctUrl(id)}" target="_blank">${icon('ext')}</a></div></div>`).join(''));
 }
 
@@ -365,13 +360,13 @@ function demoPanel(s) {
       <p class="sub">About a minute of real testnet transactions. The auction chart appears as soon as Blend opens it.</p></div><div class="end"><span class="pill warn"><span class="dot amber"></span>Step ${Math.min(d.step + 1, d.steps.length - 1)} of ${d.steps.length - 1}</span></div></div>${steps}</div>`;
   if (d.status === 'auction') {
     const b = s.borrowers.find((x) => x.address === d.address), el = b?.auction?.elapsed;
-    return `<div class="demo-strip"><span class="pill good"><span class="dot"></span>Live demo · ${esc(d.name)}</span><span>Liquidating ${d.percent}% of the position. A keeper on this server calls <span class="mono">execute</span> the moment the vault allows it${el != null ? `, in about ${Math.max(0, FILL_AT - el)} ledgers` : ''}. No one signs for the providers.</span>${d.paused ? `<span class="pill bad">Held: market paused</span>` : ''}${d.error ? `<span class="c-red mono" style="font-size:11.5px">last try: ${esc(d.error)}</span>` : ''}</div>`;
+    return `<div class="demo-strip"><span class="pill good"><span class="dot"></span>Live demo · ${esc(d.name)}</span><span>Liquidating ${d.percent}% of the position. A keeper on this server calls <span class="mono">execute</span> the moment the vault allows it${el != null ? `, in about ${Math.max(0, (b?.auction?.check?.settleAt || FILL_AT) - el)} ledgers` : ''}. No one signs for the providers.</span>${d.held ? `<span class="pill bad">Held: ${esc(d.held)}</span>` : ''}${d.error ? `<span class="c-red mono" style="font-size:11.5px">last try: ${esc(d.error)}</span>` : ''}</div>`;
   }
   if (d.status === 'filled') {
     const off = d.fillLedger && d.auctionBlock ? d.fillLedger - d.auctionBlock : null;
     return `<div class="panel demo-panel done"><div class="demo-result"><span class="big-ic">${icon('checkc')}</span><div><span class="eyebrow">Live demo · result</span>
       <h2 style="margin:8px 0 4px">${esc(d.name)}'s auction was filled${off != null ? ` at +${off}` : ''}</h2>
-      <p class="sub" style="margin:0">${d.split ? `${d.split.shares?.length > 1 ? `Split across ${d.split.shares.length} providers, each at its own quote: ${d.split.shares.map((x) => `${esc(cap(x.name))} paid ${fmt(x.paid)} TUSDC for ${fmt(x.got)} TBENJI at ${(x.bps / 100).toFixed(2)}%`).join('; ')}.` : `${esc(cap(d.filler))} paid ${fmt(d.split.paid)} TUSDC and received ${fmt(d.split.got)} TBENJI, priced at its ${(d.split.bps / 100).toFixed(2)}% quote.`} ${d.split.refund > 0 ? `The other ${fmt(d.split.refund)} TBENJI went back to ${esc(d.name)}.` : 'The lot was worth less than the quote, so nothing was left to return.'}` : `Routed to ${esc(cap(d.filler || 'a provider'))}, the cheapest approved provider with capacity. Debt repaid and collateral delivered in one transaction.`}</p></div>
+      <p class="sub" style="margin:0">${d.split ? `${d.split.shares?.length > 1 ? `Split across ${d.split.shares.length} providers, each at its own quote: ${d.split.shares.map((x) => `${esc(cap(x.name))} paid ${fmt(x.paid)} TUSDC for ${fmt(x.got)} TBENJI at ${(x.bps / 100).toFixed(2)}%`).join('; ')}.` : `${esc(cap(d.filler))} paid ${fmt(d.split.paid)} TUSDC and received ${fmt(d.split.got)} TBENJI, priced at its ${(d.split.bps / 100).toFixed(2)}% quote.`} ${d.split.refund > 0 ? `The other ${fmt(d.split.refund)} TBENJI went back to ${esc(d.name)}.` : 'The lot was worth less than the quote, so nothing was left to return.'}` : `Routed to ${esc(cap(d.filler || 'a provider'))}, the cheapest approved providers with capacity. Debt repaid and collateral delivered in one transaction.`}</p></div>
       <div class="end demo-actions">${hashLink(d.fillHash, 8)}<button class="btn sm" data-demo-start>Run another <span class="arrow">→</span></button></div></div></div>`;
   }
   if (d.status === 'failed') return `<div class="panel demo-panel"><div class="panel-head"><div><span class="eyebrow">Live demo</span><h2 style="margin-top:8px">${esc(d.name)}'s setup stopped</h2>
@@ -381,11 +376,11 @@ function demoPanel(s) {
 function startDemo() {
   const m = modal(`<h3>Start a live liquidation</h3><p>This runs a real liquidation on Stellar testnet, end to end. Nothing here is simulated.</p>
     <div class="summary facts"><div class="row"><span>Borrower</span><span>a new test account</span></div>
-      <div class="row"><span>Position</span><span>10,000 TBENJI → 7,800 TUSDC</span></div>
+      <div class="row"><span>Position</span><span>10,000 TBENJI → 8,000 TUSDC</span></div>
       <div class="row"><span>Trigger</span><span>NAV $1.00 → $0.85</span></div>
       <div class="row"><span>Setup</span><span>~1 min · up to 9 transactions</span></div>
-      <div class="row"><span>Capital</span><span>Northwind topped up if under 9,000</span></div>
-      <div class="row"><span>Standby fill</span><span>at +${FILL_AT} · ~16 min, automatic</span></div></div>
+      <div class="row"><span>Capital</span><span>providers topped up to 15,000 TUSDC</span></div>
+      <div class="row"><span>Settlement</span><span>when every quote is met · ~16 min</span></div></div>
     <div class="btns"><button class="btn ghost" data-x>Cancel</button><button class="btn" data-ok>Start <span class="arrow">→</span></button></div>`);
   m.el.querySelector('[data-x]').onclick = m.close;
   m.el.onclick = (e) => { if (e.target === m.el) m.close(); };
@@ -418,20 +413,20 @@ document.addEventListener('click', (e) => {
 
 let chartKey = '';
 function renderAuctions(s) {
-  const list = auctions(s), body = $('auc-body'), fb = freezeBanner(s), demo = fb + (fb && demoPanel(s) ? '<div class="mt"></div>' : '') + demoPanel(s), d = s.demo?.current;
+  const list = auctions(s).filter((b) => !b.auction.expired), stale = auctions(s).filter((b) => b.auction.expired), body = $('auc-body'), fb = freezeBanner(s), demo = fb + (fb && demoPanel(s) ? '<div class="mt"></div>' : '') + demoPanel(s), d = s.demo?.current;
   if (!list.length) {
     const last = fills(s).slice(-1)[0], setting = d?.status === 'setup';
     setHTML(body, demo + (setting ? '' : `<div class="panel glow ${demo ? 'mt' : ''}"><div class="empty"><div class="ic">${icon('moon')}</div><h3>All quiet. No auction is open.</h3>
-      <p>Every borrower is healthy or already liquidated. ${fmt(s.v2?.coverage?.available)} TUSDC is on standby for the next one.</p>
+      <p>${fmt(s.coverage.committed)} TUSDC is on standby for the next one.</p>${stale.map((b) => `<p>${esc(cap(b.who))}'s auction ran its full 400 ledgers without a buyer. ${fmt(b.debt)} TUSDC is still owed.</p>`).join('')}
       ${last ? `<p class="mono" style="margin-top:16px;font-size:12px">Last fill · ${esc(last.step.split(':')[0])} · ${hashLink(last.hash)}</p>` : ''}
       <div style="display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap"><a class="btn ghost" href="#/app/proof">Review past fills</a>${d?.status === 'filled' || d?.status === 'failed' ? '' : `<button class="btn" data-demo-start>Start a live liquidation <span class="arrow">→</span></button>`}</div>
       <p class="muted" style="margin-top:14px;font-size:12.5px">${RO ? 'This public copy is read-only. New auctions are started from a local copy.' : 'Opens a real Blend auction on testnet. Standby fills it about 16 minutes later.'}</p></div></div>`));
     chartKey = ''; return;
   }
-  const b = list[0], a = b.auction, nav = s.nav, left = Math.max(0, FILL_AT - a.elapsed);
-  const atFill = curve(a, nav, FILL_AT), now = curve(a, nav, a.elapsed);
+  const b = liveAuction(s), a = b.auction, nav = s.nav, ck = a.check || {}, AT = ck.settleAt || FILL_AT, left = Math.max(0, AT - a.elapsed);
+  const atFill = curve(a, nav, AT), now = curve(a, nav, a.elapsed);
   const edge = atFill.bid ? atFill.lot / atFill.bid - 1 : 0, nowEdge = now.bid ? now.lot / now.bid - 1 : 0;
-  const plan = fillPlan(s, a.bidBase), C = 2 * Math.PI * 92, prog = Math.min(1, a.elapsed / FILL_AT);
+  const plan = fillPlan(s, a.bidBase), C = 2 * Math.PI * 92, prog = Math.min(1, a.elapsed / AT);
   const key = `${b.who}:${a.block}`, animate = chartKey !== key; chartKey = key;
   body.innerHTML = `${demo}
     <div class="grid g-main ${demo ? 'mt' : ''}">
@@ -444,17 +439,18 @@ function renderAuctions(s) {
       </div>
       <div class="panel"><h2>Standby status</h2>
         <div class="ring-wrap"><svg viewBox="0 0 210 210"><circle class="track" cx="105" cy="105" r="92"/><circle class="prog" cx="105" cy="105" r="92" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - prog)}"/></svg>
-          <div class="center"><div>${left > 0 ? `<b class="num">${left}</b><small>ledgers to fill</small><small style="margin-top:2px">≈ ${Math.max(1, Math.ceil(left * 5 / 60))} min</small>` : `<b class="c-signal" style="font-size:34px">FILLING</b><small>window open</small>`}</div></div></div>
+          <div class="center"><div>${left > 0 ? `<b class="num">${left}</b><small>ledgers to settle</small><small style="margin-top:2px">≈ ${clock(left)}</small>` : `<b class="${ck.code ? 'c-red' : 'c-signal'}" style="font-size:30px">${ck.code ? 'Held' : 'Ready'}</b><small>${ck.code ? esc(ck.reason) : 'can settle now'}</small>`}</div></div></div>
         <div class="facts">
           <div class="row"><span>Collateral lot now</span><span>${fmt(a.lotNow)} / ${fmt(a.lotBase)} TBENJI</span></div>
+          <div class="row"><span>Vault check</span><span><span class="pill ${(CODE[ck.code] || ['dim'])[0]}">${(CODE[ck.code] || [0, '—'])[1]}</span></span></div>
           <div class="row"><span>Debt to repay</span><span>${fmt(a.bidNow)} TUSDC</span></div>
           <div class="row"><span>Filler edge now</span><span class="${nowEdge >= 0 ? 'c-signal' : 'c-red'}">${nowEdge >= 0 ? '+' : ''}${fmt(nowEdge * 100, 1)}%</span></div>
-          <div class="row"><span>Filler edge at +${FILL_AT}</span><span class="c-signal">+${fmt(edge * 100, 1)}%</span></div>
-          <div class="row"><span>Will be filled by</span><span>${planText(plan)}</span></div>
+          <div class="row"><span>Filler edge at +${AT}</span><span class="c-signal">+${fmt(edge * 100, 1)}%</span></div>
+          <div class="row"><span>Will be settled by</span><span>${planText(plan)}</span></div>
         </div></div>
     </div>
     <div class="grid g3 mt">
-      <div class="stat"><div class="k">${icon('timer')}Why wait?</div><div class="d" style="margin-top:10px">Fill too early and the lot is a fraction of the debt, so the filler loses money. At +${FILL_AT} the lot first covers the debt.</div></div>
+      <div class="stat"><div class="k">${icon('timer')}Why wait?</div><div class="d" style="margin-top:10px">Too early, the lot is worth less than the debt. At +${AT} it first pays every quote used. The vault works that ledger out from the oracle price, so it moves if NAV moves.</div></div>
       <div class="stat warn"><div class="k">Why not later?</div><div class="d" style="margin-top:10px">After +200 the debt bid decays. Whatever isn't repaid becomes bad debt: Ivy's +225 fill wrote off 1,000 TUSDC.</div></div>
       <div class="stat good"><div class="k">${icon('shield')}Who can fill</div><div class="d" style="margin-top:10px">TBENJI is AUTH_REQUIRED. Only an approved wallet can receive the lot, so the vault sends it straight to the provider.</div></div>
     </div>`;
@@ -574,13 +570,13 @@ function me(s) {
   const demo = (s.v2?.providers || []).filter((p) => p.demo);
   return demo.find((p) => p.name === who) || demo[0];
 }
-const emptyC = () => ({ amount: 0, available: 0, pending: 0, unlock: 0, discountBps: null, filled: 0, seized: 0, fills: 0 });
+const emptyC = () => ({ amount: 0, available: 0, pending: 0, unlock: 0, discountBps: null, filled: 0, seized: 0, fills: 0, fees: 0 });
 function renderProviders(s) {
   if (!s.v2) return;
   const v = s.v2, p = me(s); if (!p) return;
   if (!p.isWallet) who = p.name;
   const c = p.commitment || emptyC();
-  $('v2-link').href = ctUrl(v.id); $('v2-link').textContent = `VAULT V5 · ${short(v.id)} ↗`;
+  $('v2-link').href = ctUrl(v.id); $('v2-link').textContent = `Vault v6 · ${short(v.id)} ↗`;
   const st = W.status, wOn = who === 'wallet';
   const walletCard = W.address
     ? `<button class="id-card ${wOn ? 'on' : ''}" data-who="wallet">${avatar(W.address[1], W.address)}<div><b>Your wallet</b><small>${short(W.address)} · ${wrongNet() ? 'wrong network' : !st ? 'checking…' : st.ready ? 'issuer-approved' : 'setup needed'}</small></div><span class="check">${wOn ? icon('check') : ''}</span></button>`
@@ -596,7 +592,7 @@ function renderProviders(s) {
     ['On standby', `${fmt(c.available)}<small>TUSDC</small>`, c.discountBps == null ? 'no commitment yet' : `quoting ${(c.discountBps / 100).toFixed(2)}% below NAV`, 'good'],
     ['Under notice', `${fmt(c.pending)}<small>TUSDC</small>`, c.pending ? (left ? `unlocks in ${left} ledgers` : 'ready to withdraw') : 'nothing pending', c.pending ? 'warn' : ''],
     ['Fills', fmt(c.fills), `${fmt(c.filled)} TUSDC deployed`, ''],
-    ['TBENJI held', fmt(p.tbenji), `${usd(p.tbenji * (s.nav || 0))} at NAV${p.name === 'meridian' ? ' · incl. v1 fills' : ''}`, ''],
+    ['Standby fees', `${fmt(c.fees, 2)}<small>TUSDC</small>`, c.fees > 0 && !RO ? '<button class="linkish" data-claim>Claim to wallet</button>' : 'earned while on call', ''],
   ].map(([k, val, d, cls]) => `<div class="stat ${cls}"><div class="k">${k}</div><div class="v">${val}</div><div class="d">${d}</div></div>`).join(''));
   $('c-wallet').textContent = fmt(p.wallet); $('n-avail').textContent = fmt(c.available);
   updatePreviews();
@@ -610,7 +606,7 @@ function renderProviders(s) {
     $('w-l').textContent = `notice ${total} ledgers`; $('w-r').textContent = done ? 'ready' : `${left} to go`;
     $('w-go').disabled = !done || busy;
   } else {
-    setHTML($('w-state'), `<div class="empty" style="padding:18px 0 0"><div class="ic">${icon('lock')}</div><h3>Nothing under notice</h3><p>Give notice first. The capital stops backing liquidations right away and unlocks after ${total} ledgers.</p></div>`);
+    setHTML($('w-state'), `<div class="empty" style="padding:18px 0 0"><div class="ic">${icon('lock')}</div><h3>Nothing under notice</h3><p>Give notice first. It stops covering new auctions at once, still covers any auction already open, and unlocks after ${total} ledgers.</p></div>`);
     $('w-track').className = 'notice-track'; $('w-track').firstElementChild.style.width = '0';
     $('w-l').textContent = ''; $('w-r').textContent = ''; $('w-go').disabled = true;
   }
@@ -620,7 +616,7 @@ function renderProviders(s) {
       <div><div style="display:flex;align-items:center;gap:10px">${avatar(x.name, x.address, 28)}<b style="font:600 14px var(--display)">${esc(cap(x.name))}</b>${x.address === p.address ? '<span class="pill dim">You</span>' : ''}${x.frozen ? '<span class="pill bad">Frozen by issuer</span>' : x === nf ? '<span class="pill good">Fills next</span>' : x.commitment.available === 0 ? '<span class="pill dim">Skipped</span>' : ''}</div>
         <div class="bar"><i class="a" style="width:${(x.commitment.available / maxAmt) * 100}%"></i><i class="p" style="width:${(x.commitment.pending / maxAmt) * 100}%"></i></div></div>
       <div style="text-align:right"><div class="num" style="font-size:16px;font-weight:600">${(x.commitment.discountBps / 100).toFixed(2)}%</div><div class="muted mono" style="font-size:11px">${fmt(x.commitment.available)} avail</div></div></div>`).join('') || '<div class="muted">No commitments yet.</div>');
-  const mine = !p.address ? [] : s.txlog.filter((t) => t.addr === p.address || (!p.isWallet && t.step.toLowerCase().startsWith(p.name)) || (c.fills > 0 && /v[2345]\.execute/.test(t.step))).reverse();
+  const mine = !p.address ? [] : s.txlog.filter((t) => t.addr === p.address || (!p.isWallet && t.step.toLowerCase().startsWith(p.name)) || (c.fills > 0 && /v6\.execute/.test(t.step))).reverse();
   setHTML($('p-log'), mine.map((t) => `<tr><td class="mono muted">${t.at.slice(11, 19)}</td><td>${esc(t.step)}</td><td class="r">${hashLink(t.hash)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">No activity yet.</td></tr>');
 }
 function updatePreviews() {
@@ -637,7 +633,7 @@ function updatePreviews() {
   $('c-go').disabled = busy || amt <= 0 || over;
   const n = Number($('n-amount').value) || 0, overN = n > c.available;
   setHTML($('n-preview'), `<div class="row"><span>Standby after</span><b class="${overN ? 'c-red' : ''}">${overN ? 'more than available' : fmt(c.available - n) + ' TUSDC'}</b></div>
-    <div class="row"><span>Stops backing liquidations</span><b>immediately</b></div>
+    <div class="row"><span>Stops backing liquidations</span><b>for auctions that open later</b></div>
     <div class="row"><span>Unlocks at</span><b>ledger ≈ ${fmt(S.latestLedger + (S.v2.notice || 0))} · ~${Math.ceil((S.v2.notice || 0) * 5 / 60)} min</b></div>`);
   $('n-go').disabled = busy || n <= 0 || overN;
 }
@@ -699,7 +695,7 @@ function runAction(action, body, rows, title) {
       exec: (stage) => walletSign(action, body, stage) });
   }
   return runFlow({ title, rows, ok: 'Sign &amp; submit',
-    intro: `Signed with ${esc(cap(p.name))}'s testnet demo key and sent to vault v5.`,
+    intro: `Signed with ${esc(cap(p.name))}'s testnet demo key and sent to vault v6.`,
     stages: ['Simulating, signing and submitting to testnet', 'Confirmed in a ledger'],
     exec: async () => api(`/api/provider/${p.name}/${action}`, body) });
 }
@@ -730,20 +726,21 @@ function bindProviders() {
   $$('.quick').forEach((q) => q.addEventListener('click', (e) => { if (e.target.tagName !== 'BUTTON') return; $(q.dataset.q).value = e.target.textContent.replace(/,/g, ''); updatePreviews(); }));
   $$('[data-max]').forEach((b) => b.addEventListener('click', () => { const p = me(S), c = p.commitment || emptyC(); if (b.dataset.max === 'c') $('c-amount').value = Math.floor(p.wallet); else $('n-amount').value = Math.floor(c.available); updatePreviews(); }));
   ['c-amount', 'c-bps', 'n-amount'].forEach((id) => $(id).addEventListener('input', updatePreviews));
-  $('c-go').onclick = () => { const amt = Number($('c-amount').value), bps = Number($('c-bps').value); runAction('commit', { amount: amt, discount_bps: bps }, [['Action', 'commit'], ['Amount', `${fmt(amt)} TUSDC`], ['Discount to NAV', `${(bps / 100).toFixed(2)}%`], ['Moves from', `${me(S).isWallet ? 'your Freighter wallet' : 'provider wallet'} → vault v5`]], 'Commit standby capital'); };
-  $('n-go').onclick = () => { const amt = Number($('n-amount').value); runAction('request_withdraw', { amount: amt }, [['Action', 'request_withdraw'], ['Amount', `${fmt(amt)} TUSDC`], ['Notice', `${S.v2.notice} ledgers`], ['Backing liquidations', 'stops immediately']], 'Give withdrawal notice'); };
+  $('c-go').onclick = () => { const amt = Number($('c-amount').value), bps = Number($('c-bps').value); runAction('commit', { amount: amt, discount_bps: bps }, [['Action', 'commit'], ['Amount', `${fmt(amt)} TUSDC`], ['Discount to NAV', `${(bps / 100).toFixed(2)}%`], ['Moves from', `${me(S).isWallet ? 'your Freighter wallet' : 'provider wallet'} → vault v6`]], 'Commit standby capital'); };
+  $('n-go').onclick = () => { const amt = Number($('n-amount').value); runAction('request_withdraw', { amount: amt }, [['Action', 'request_withdraw'], ['Amount', `${fmt(amt)} TUSDC`], ['Notice', `${S.v2.notice} ledgers`], ['Backing liquidations', 'stops for auctions that open later']], 'Give withdrawal notice'); };
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-claim]')) { const c = me(S).commitment || emptyC(); runAction('claim_fees', {}, [['Action', 'claim_fees'], ['Earned', `${fmt(c.fees, 2)} TUSDC`], ['To', 'your wallet']], 'Claim standby fees'); } });
   $('w-go').onclick = () => { const c = me(S).commitment || emptyC(); runAction('withdraw', {}, [['Action', 'withdraw'], ['Amount', `${fmt(c.pending)} TUSDC`], ['To', 'your wallet']], 'Withdraw capital'); };
 }
 
 function renderPositions(s) {
   if (s.v2) setHTML($('pos-depth'), depthPanel(s));
-  const list = s.borrowers.filter((b) => b.who !== 'vulture');
+  const list = s.borrowers;
   const active = list.filter((b) => b.debt > 0);
   setHTML($('pos-kpis'), [
     ['Borrowers', fmt(list.length), `${active.length} with open debt`, ''],
     ['TBENJI collateral', fmt(list.reduce((t, b) => t + b.collateral, 0)), usd(list.reduce((t, b) => t + b.collateral, 0) * (s.nav || 0)) + ' at NAV', ''],
     ['Debt at risk', `${fmt(s.coverage.outstanding)}<small>TUSDC</small>`, 'borrowed against TBENJI', ''],
-    ['Pool', s.pool.status === 0 ? 'Active' : `Status ${s.pool.status}`, `c-factor ${s.pool.cFactor} · unmodified Blend v2`, 'good'],
+    ['Pool', s.pool.status === 0 ? 'Active' : `Status ${s.pool.status}`, `c-factor ${s.pool.cFactor} · Blend v2 mainnet code`, 'good'],
   ].map(([k, v, d, c]) => `<div class="stat ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join(''));
   setHTML($('pos-grid'), list.map((b) => {
     const [tone, label] = status(b), h = b.health, pct = h == null ? 0 : Math.min(100, (h / 2) * 100);
@@ -754,12 +751,12 @@ function renderPositions(s) {
       <div class="facts mt"><div class="row"><span>Health</span><span style="color:${col}">${h == null ? '—' : fmt(h, 3)}</span></div>
         <div class="row"><span>TBENJI collateral</span><span>${fmt(b.collateral)} · ${usd(b.collateral * (s.nav || 0))}</span></div>
         <div class="row"><span>TUSDC debt</span><span>${fmt(b.debt, 2)}</span></div></div>
-      ${b.auction ? `<a class="btn ghost sm block mt" href="#/app/auctions">Watch auction · +${b.auction.elapsed} <span class="arrow">→</span></a>` : ''}</div>`;
+      ${b.auction ? `<a class="btn ghost sm block mt" href="#/app/auctions">${b.auction.expired ? 'Auction expired unsold' : `Watch auction · +${b.auction.elapsed}`} <span class="arrow">→</span></a>` : ''}</div>`;
   }).join(''));
-  const v = s.borrowers.find((b) => b.who === 'vulture');
+  const v = s.stuck;
   setHTML($('vulture'), v ? `<div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">
       <div style="width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--red-soft);color:var(--red)">${icon('lock', 'i')}</div>
-      <div style="flex:1;min-width:260px"><span class="pill bad">Unapproved liquidator</span><h2 style="margin:10px 0 4px;text-transform:none;letter-spacing:0;font-size:20px">${fmt(v.collateral)} TBENJI stuck inside the pool</h2>
+      <div style="flex:1;min-width:260px"><span class="pill bad">Unapproved liquidator</span><h2 style="margin:10px 0 4px;text-transform:none;letter-spacing:0;font-size:20px">${fmt(v.collateral)} TBENJI stuck inside the first pool</h2>
       <p class="muted" style="margin:0">This wallet filled Ivan's auction and repaid the debt, but isn't on the issuer's allow-list. Every withdrawal reverts with <span class="mono">Error(Contract, #11)</span>.</p></div>
       <a class="btn ghost" href="#/app/proof">See the transactions</a></div>` : '');
 }
@@ -782,7 +779,7 @@ function renderIssuer() {
   const m = S.v2?.market, prov = (n) => S.v2?.providers?.find((p) => p.name === n);
   const targets = [['northwind', 'Northwind', 'Provider · 1.50% quote', prov('northwind')?.frozen],
     ['meridian', 'Meridian', 'Provider · 3.00% quote', prov('meridian')?.frozen],
-    ['vault', 'Standby vault v5', 'Freezing it pauses the market', m?.paused === 1]];
+    ['vault', 'Standby vault v6', 'Freezing it pauses the market', m?.paused === 1]];
   setHTML($('iss-freeze'), `<div class="facts">${targets.map(([t, name, d, fz]) => `<div class="row"><span><span class="light ${fz ? 'red' : 'green'}"></span><b style="color:var(--ink)">${name}</b><br><small>${d}</small></span>
       <span style="display:flex;gap:8px;align-items:center"><span class="pill ${fz ? 'bad' : 'good'}">${fz ? 'Frozen' : 'Authorized'}</span><button class="btn sm ${fz ? '' : 'ghost'}" data-freeze="${t}" data-to="${fz ? 0 : 1}" ${busy ? 'disabled' : ''}>${fz ? 'Unfreeze' : 'Freeze'}</button></span></div>`).join('')}</div>
     <p class="muted" style="font-size:12.5px;margin-top:12px">${m ? `Market: <b class="${m.paused ? 'c-red' : 'c-signal'}">${m.paused ? 'paused' : 'open'}</b> · eligible exit capacity <b class="num">${fmt(m.capacity)} TUSDC</b> from ${m.eligible} provider${m.eligible === 1 ? '' : 's'}${m.frozen ? ` · ${m.frozen} frozen` : ''}` : ''}</p>`);
@@ -791,11 +788,13 @@ function renderIssuer() {
 }
 
 const PHASES = [
+  [/^bela adds|^asha adds/, 'Two identical loans'], [/^atlas adds/, 'Vault v6 · second market, on mainnet Blend code'],
   [/NAV markdown TBENJI 0\.75 -> 0\.55/, 'Round 3 · Iona via vault v2'], [/deploy StandbyVault v2|v2 providers|meridian \(provider\)/, 'Vault v2 · provider commitments'],
   [/NAV markdown TBENJI 0\.85 -> 0\.75/, 'Round 2 · Iris'], [/NAV markdown TBENJI 1\.00 -> 0\.85/, 'Round 1 · Ivy & Ivan'],
 ];
 let showSetup = false;
 function renderProof(s) {
+  renderDuo(s, $('proof-duo')); renderTests(s);
   setHTML($('cases'), s.cases.map((c) => `<div class="panel case ${c.tone}"><div class="bar-top"></div><div class="body">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${c.offset ? `<span class="pill ${c.tone}">filled at +${c.offset}</span>` : `<span class="pill ${c.tone}">${c.tone === 'bad' ? 'failure mode' : 'evidence'}</span>`}${c.vault ? `<span class="pill dim">vault ${c.vault}</span>` : ''}${I?.fees?.[c.id] != null ? `<span class="pill dim">fee ${fmt(I.fees[c.id], 3)} XLM</span>` : ''}</div>
       <h3>${esc(c.title)}</h3><p>${esc(c.story)}</p>
@@ -816,7 +815,7 @@ function renderProof(s) {
         <div class="meta">${t.hash ? hashLink(t.hash) : ''}${t.status === 'FAILED' ? '<span class="pill bad">failed on-chain</span>' : ''}${t.note && !/^C[A-Z0-9]{55}$/.test(t.note) ? `<span class="muted mono" style="font-size:11px">${esc(t.note.slice(0, 120))}</span>` : ''}</div></div>`).join('')}
       ${setup ? `<button class="btn ghost sm" data-setup style="margin:0 0 10px -2px">${showSetup ? 'Hide' : 'Show'} ${items.length} setup transactions</button>` : ''}`;
   }).join(''));
-  setHTML($('contracts'), [['Blend pool', s.ids.pool, 'Unmodified Blend v2'], ['Standby vault v5', s.ids.vault2, 'Routes around issuer freezes'], ['Standby vault v4', s.ids.vaultV4, 'Split fills, each at its quote'], ['Standby vault v3', s.ids.vaultV3, 'Fills priced at the quote'], ['Standby vault v2', s.ids.vaultV2, 'Commitments + routing'], ['Standby vault v1', s.ids.vault, 'Spike vault'],
+  setHTML($('contracts'), [['Blend pool', s.ids.pool, 'Same code as mainnet'], ['Standby vault v6', s.ids.vault2, 'Bound capital, enforced quotes'], ['Blend pool, market 1', s.ids.pool1, 'Our build of Blend v2'], ['Standby vault v5', s.ids.vaultV5, 'Routes around issuer freezes'], ['Standby vault v4', s.ids.vaultV4, 'Split fills, each at its quote'], ['Standby vault v3', s.ids.vaultV3, 'Fills priced at the quote'], ['Standby vault v2', s.ids.vaultV2, 'Commitments + routing'], ['Standby vault v1', s.ids.vault, 'Spike vault'],
     ['TBENJI', s.ids.tbenji, 'Restricted SAC'], ['TUSDC', s.ids.tusdc, 'Debt asset'], ['Oracle', s.ids.oracle, 'Mock SEP-40'], ['Backstop', s.ids.backstop, 'Blend backstop'], ['Pool factory', s.ids.factory, 'Blend factory']]
     .filter(([, id]) => id).map(([n, id, d]) => `<div class="c-card"><span class="ic">${icon('cube')}</span><div><b>${n}</b><small>${short(id, 6)} · ${d}</small></div>
       <div class="acts"><button class="icon-btn" data-copy="${id}" title="Copy">${icon('copy')}</button><a class="icon-btn" href="${ctUrl(id)}" target="_blank" title="Open">${icon('ext')}</a></div></div>`).join(''));
@@ -835,17 +834,17 @@ document.addEventListener('click', async (e) => {
 });
 
 /* =========================== ROUTER =========================== */
-const APP = { auctions: renderAuctions, providers: renderProviders, positions: renderPositions, issuer: renderIssuer, proof: renderProof };
+const APP = { overview: renderOverview, auctions: renderAuctions, providers: renderProviders, positions: renderPositions, issuer: renderIssuer, proof: renderProof };
 const SITE = { home: renderHome, docs: renderDocs, brand: () => {} };
 const LEGACY = { auctions: 'app/auctions', console: 'app/providers', positions: 'app/positions', proof: 'app/proof' };
 function render() { if (!S) return; (APP[page] || SITE[page])?.(S); }
 function go() {
   let h = location.hash.replace(/^#\/?/, '');
   if (LEGACY[h]) { location.replace('#/' + LEGACY[h]); return; }
-  if (h === 'app') { location.replace('#/app/auctions'); return; }
+  if (h === 'app') { location.replace('#/app/overview'); return; }
   const [a, b] = h.split('/');
   const prev = page;
-  page = a === 'app' ? (APP[b] ? b : 'auctions') : a === 'docs' || a === 'brand' ? a : 'home';
+  page = a === 'app' ? (APP[b] ? b : 'overview') : a === 'docs' || a === 'brand' ? a : 'home';
   const isApp = !!APP[page];
   document.body.className = isApp ? 'app' : 'site';
   $$('.view').forEach((v) => v.classList.toggle('on', v.id === `v-${page}`));
@@ -869,13 +868,13 @@ async function poll() {
     const r = await fetch('/api/state', { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
     S = await r.json(); renderTop(S); render();
     if (W.address && (page === 'providers' || !W.status)) refreshWallet();
-  } catch { $$('.live-dot').forEach((d) => d.classList.add('off')); $$('.live-txt').forEach((t) => (t.textContent = 'RECONNECTING')); }
+  } catch { $$('.live-dot').forEach((d) => d.classList.add('off')); $$('.live-txt').forEach((t) => (t.textContent = 'Reconnecting')); }
 }
 async function pollIssuer() {
   try { const r = await fetch('/api/issuer', { cache: 'no-store' }); if (r.ok) { I = await r.json(); render(); } } catch { /* next time */ }
 }
 window.addEventListener('hashchange', go);
-bindProviders();
+bindProviders(); bindOverview();
 renderWallet();
 if (W.address) detectWallet().then((ok) => { if (ok) { checkNetwork(); watchWallet(); } });
 go(); poll(); pollIssuer();
