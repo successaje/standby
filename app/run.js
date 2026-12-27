@@ -17,7 +17,7 @@ const LOG_FILE = __dirname + '/txlog.json';
 const st = fs.existsSync(STATE_FILE) ? JSON.parse(fs.readFileSync(STATE_FILE)) : { keys: {}, ids: {}, done: {} };
 const txlog = fs.existsSync(LOG_FILE) ? JSON.parse(fs.readFileSync(LOG_FILE)) : [];
 const save = () => { fs.writeFileSync(STATE_FILE, JSON.stringify(st, null, 1)); fs.writeFileSync(LOG_FILE, JSON.stringify(txlog, null, 1)); };
-const log = (step, hash, note = '') => { txlog.push({ step, hash, note, at: new Date().toISOString() }); save(); console.log(`  ✓ ${step}${hash ? ' ' + hash : ''}${note ? ' — ' + note : ''}`); };
+const log = (step, hash, note = '') => { if (fs.existsSync(LOG_FILE)) txlog.splice(0, txlog.length, ...JSON.parse(fs.readFileSync(LOG_FILE))); txlog.push({ step, hash, note, at: new Date().toISOString() }); save(); console.log(`  ✓ ${step}${hash ? ' ' + hash : ''}${note ? ' — ' + note : ''}`); };
 const kp = (n) => Keypair.fromSecret(st.keys[n]);
 const pk = (n) => kp(n).publicKey();
 const U7 = 10_000_000n; // 7 decimals
@@ -116,6 +116,10 @@ const reserveCfg = (c, l) => ({
   r_base: 100_000, r_one: 500_000, r_two: 5_000_000, r_three: 15_000_000, reactivity: 20,
   index: 0, supply_cap: 10n ** 18n, enabled: true,
 });
+
+// run-v6.js reuses these helpers; the steps below only run when this file is started directly.
+module.exports = { S, st, save, log, kp, pk, U7, sleep, step, send, client, call, sac, addr, i128, contractIdFor, deploy, reserveCfg, server, RPC, PASS, WASMS, waitTx };
+if (require.main !== module) return;
 
 (async () => {
   const actors = ['mintIssuer', 'fundIssuer', 'admin', 'ivy', 'ivan', 'vulture', 'provider'];

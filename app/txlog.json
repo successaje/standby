@@ -1226,5 +1226,215 @@
   "at": "2026-12-21T22:28:38.355Z",
   "addr": "GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC",
   "status": "SUCCESS"
+ },
+ {
+  "step": "atlas adds TUSDC and TBENJI trustlines",
+  "hash": "17fb3e90e22f0cbfd92fa44e84043986aca75ffd6a83b846d7dcdd06e2db7bcd",
+  "note": "",
+  "at": "2026-12-27T20:06:31.676Z"
+ },
+ {
+  "step": "issuer approves Atlas as a TBENJI holder",
+  "hash": "157e7b81d7ec23124153d8e4894d3b70242f41e29a9f46199c5659fce3705f2c",
+  "note": "",
+  "at": "2026-12-27T20:06:36.729Z"
+ },
+ {
+  "step": "mint test tokens for the second market",
+  "hash": "48993cb82cfdfd9f5931d3a2b5b6e0d88cdf9b6834a88dbf56ea2dc2684a0780",
+  "note": "",
+  "at": "2026-12-27T20:06:41.872Z"
+ },
+ {
+  "step": "join comet: 25,000 LP shares for the second backstop",
+  "hash": "56af4ebd3ada69369b6e52a4372b3b28339452a2c72c097addf0c31c137242e9",
+  "note": "",
+  "at": "2026-12-27T20:06:46.316Z"
+ },
+ {
+  "step": "upload standby_vault_v6.wasm",
+  "hash": "dc3c0486edbbb09d90e1d891b47fe05a02cccd5ca8a1d936e19da105a2cd5f0d",
+  "note": "",
+  "at": "2026-12-27T20:06:53.271Z"
+ },
+ {
+  "step": "deploy pool factory (Blend's deployed wasm 31328050…)",
+  "hash": "75f87562f0c8836a52034074d781b0249c420acafa9a4a35601bc8a9b5c21b42",
+  "note": "CBNU6E3FEUCSCK2C7LAQ2TDLP2XIKGTJ4TOSHLU3WXUMU7VE5WQTZKYT",
+  "at": "2026-12-27T20:06:56.883Z"
+ },
+ {
+  "step": "deploy backstop (Blend's deployed wasm c1f4502a…)",
+  "hash": "5fa7d8baca1411a6581ca895ac69ce4a437f423373f4d0e2076d2a23d3898272",
+  "note": "CDN3GOJM74GUVOCKWPDGLWL4II5FXMNUQJ3DBMODF4G3VS5AWTLRYXAJ",
+  "at": "2026-12-27T20:07:03.355Z"
+ },
+ {
+  "step": "deploy mock SEP-40 oracle for the second market",
+  "hash": "8c5696aa9fdca013a0c3ac43b9f7565847982a0d0d491405f0a2a8649a9355ea",
+  "note": "CCH34RRHWMYCVVJ7UGQHPQGZBPSSRNEK2ANEY6S6FEOIVQWOAIII5726",
+  "at": "2026-12-27T20:07:06.511Z"
+ },
+ {
+  "step": "oracle set_data [TUSDC, TBENJI]",
+  "hash": "eb9a230494be1e6cfb32620f11256f237f24d1c931dd820ee041697d27b5e25a",
+  "note": "",
+  "at": "2026-12-27T20:07:12.392Z"
+ },
+ {
+  "step": "oracle NAV: TUSDC 1.00, TBENJI 1.00",
+  "hash": "8dd1ec9e71df99835de7755984b2dddd5e82250354ffe527d62d63f720e24028",
+  "note": "",
+  "at": "2026-12-27T20:07:17.467Z"
+ },
+ {
+  "step": "factory.deploy pool (Blend's deployed wasm a41fc53d…)",
+  "hash": "8920d33aeda3c197c7297aecb4509e6fc27adcb0ce6081235e63ecc476bf03d5",
+  "note": "CCQTH3QLJOMIECCGYN4WDNHIICWXWLLMXQBXELRXOQF7UPWUXQ2JPPCI",
+  "at": "2026-12-27T20:07:20.912Z"
+ },
+ {
+  "step": "queue_set_reserve TUSDC (market 2)",
+  "hash": "0b082a83aed897154e93906a01fd8dc4aa004a2d7a8c3092c54a8e5e76e1a029",
+  "note": "",
+  "at": "2026-12-27T20:07:26.328Z"
+ },
+ {
+  "step": "set_reserve TUSDC (market 2)",
+  "hash": "2a52ab32f3463622a76e5c38f59968e0138abca78dc09179692a8fc1171179f7",
+  "note": "",
+  "at": "2026-12-27T20:07:32.217Z"
+ },
+ {
+  "step": "queue_set_reserve TBENJI (market 2)",
+  "hash": "bb922efc4ec43789e22487142af80e56f3e95f33086bf1221e16d9b9cb3840a8",
+  "note": "",
+  "at": "2026-12-27T20:07:36.207Z"
+ },
+ {
+  "step": "set_reserve TBENJI (market 2)",
+  "hash": "10f5ceb003f13d73069b5c9f058eb1dedba517edacc8cb5d79fa54c812a62a91",
+  "note": "",
+  "at": "2026-12-27T20:07:41.374Z"
+ },
+ {
+  "step": "backstop.deposit 25,000 LP for the second pool",
+  "hash": "fad785da37588187d2f347a92d0b3f828b16bf7b1eaed39cfbc461012d572e61",
+  "note": "",
+  "at": "2026-12-27T20:07:46.490Z"
+ },
+ {
+  "step": "pool.set_status(0) active (market 2)",
+  "hash": "e4e00c0dd2b07ed2e358012bc6b28fe3146a6771350aa43009f4d98bdd5eb1a8",
+  "note": "",
+  "at": "2026-12-27T20:07:54.264Z"
+ },
+ {
+  "step": "admin supplies 50,000 TUSDC (market 2)",
+  "hash": "6d318f32958d4c65de413f0ef817af07b273715f51e619804466144a376c41d9",
+  "note": "",
+  "at": "2026-12-27T20:08:02.908Z"
+ },
+ {
+  "step": "deploy StandbyVault v6 (notice 401 ledgers, prices up to 24h old)",
+  "hash": "c914d11ee1af9a285083c6cb0889108e81ee82c9c15588ec99f060619ede6b4a",
+  "note": "CDSW5EE34RPDQKQ7D7KGZOQXDWGW2M7PBLDUGCX55KFKSSJUNXIGC4GE",
+  "at": "2026-12-27T20:08:12.723Z"
+ },
+ {
+  "step": "issuer set_authorized(second pool) on TBENJI",
+  "hash": "31c5c62d22eb9d83e55c1dc8f3568a4caa1709108a07d8f934417dce4d5a0e91",
+  "note": "",
+  "at": "2026-12-27T20:08:17.406Z"
+ },
+ {
+  "step": "issuer set_authorized(vault v6) on TBENJI",
+  "hash": "2cf7974a25f6aa77fcb6bdbe9c90a5795128a96e48a6a0fbb5d529d78c34e638",
+  "note": "",
+  "at": "2026-12-27T20:08:21.951Z"
+ },
+ {
+  "step": "Meridian commits 9,000 TUSDC at 3.00% (v6)",
+  "hash": "9a3d5b442e1e068f5452d0c02b33e8e3934bbd293179029cad6664552c715919",
+  "note": "",
+  "at": "2026-12-27T20:08:48.329Z"
+ },
+ {
+  "step": "Atlas commits 5,000 TUSDC at 2.00% (v6)",
+  "hash": "dedee14b2c233271c16aa34bc9cd0078d012afb930fff833be23e11726b0090b",
+  "note": "",
+  "at": "2026-12-27T20:08:57.933Z"
+ },
+ {
+  "step": "Atlas gives notice on 5,000 TUSDC (v6)",
+  "hash": "1a576ec2cc2f4145c7163a3619824aad4026a54308b6b89ce937b795c9dc1bfe",
+  "note": "",
+  "at": "2026-12-27T20:09:01.144Z"
+ },
+ {
+  "step": "pool operator funds a 500 TUSDC standby fee over 30 days (v6)",
+  "hash": "0081d93dd0ba159ff1b4f542654d473f421edfa7e038f438d6dae1c2c357d56c",
+  "note": "",
+  "at": "2026-12-27T20:09:07.184Z"
+ },
+ {
+  "step": "bela adds TUSDC and TBENJI trustlines",
+  "hash": "1de1c4666c10138c0e776b190f8947312ef27a06f33737878bbcde34ac11ac88",
+  "note": "",
+  "at": "2026-12-27T20:09:18.669Z"
+ },
+ {
+  "step": "asha adds TUSDC and TBENJI trustlines",
+  "hash": "3b740bd822b814966bdacb1d1d1fd63ca8569e7394edf9b51ffe466d0aecadcd",
+  "note": "",
+  "at": "2026-12-27T20:09:21.227Z"
+ },
+ {
+  "step": "issuer approves Asha and Bela, 10,000 TBENJI each",
+  "hash": "220230d884531a828c408783266babb7b459b6623c45f275c11129fe03502a3d",
+  "note": "",
+  "at": "2026-12-27T20:09:26.376Z"
+ },
+ {
+  "step": "NAV TBENJI 1.00 (market 2)",
+  "hash": "4b0cd32ff9d1e6c597db49d7490a05b0953a39b6f2f04eaea3029d2d3c48c1c2",
+  "note": "",
+  "at": "2026-12-27T20:09:30.934Z"
+ },
+ {
+  "step": "asha: 10,000 TBENJI collateral, borrows 8,000 TUSDC (market 2)",
+  "hash": "a4c594f31a49bcdc99a52803e78f115b6c919316d291b721a19084e071313394",
+  "note": "",
+  "at": "2026-12-27T20:09:36.063Z"
+ },
+ {
+  "step": "bela: 10,000 TBENJI collateral, borrows 8,000 TUSDC (market 2)",
+  "hash": "c408dee90f7a093dfb160bbb5258a8758bb188eeb8343c74db2c3c011e61707c",
+  "note": "",
+  "at": "2026-12-27T20:09:36.914Z"
+ },
+ {
+  "step": "NAV markdown TBENJI 1.00 -> 0.85 (market 2)",
+  "hash": "a32f3ca393826714854218f47505923091d3a4ff1b0eb00858ba5c8cb3fa8831",
+  "note": "",
+  "at": "2026-12-27T20:09:42.439Z"
+ },
+ {
+  "step": "new_auction: liquidate asha (100%, market 2)",
+  "hash": "2cf7aee31887a727ddc457ca5d8a39c395f82c165998e9a946dfe7db4cc5f62e",
+  "note": "",
+  "at": "2026-12-27T20:09:47.045Z"
+ },
+ {
+  "step": "new_auction: liquidate bela (100%, market 2)",
+  "hash": "9cb6dad20508ac3a49d2c8306c67bec3c634a996fcee9982844c28c6145fe98c",
+  "note": "",
+  "at": "2026-12-27T20:09:51.121Z"
+ },
+ {
+  "step": "vault v6 check on bela while the auction is young",
+  "hash": "",
+  "note": "{\"capacity\":15000,\"code\":1,\"debt\":8000.0001193,\"offset\":0,\"providers\":2,\"settle_at\":195}",
+  "at": "2026-12-27T20:09:52.060Z"
  }
 ]
