@@ -130,20 +130,6 @@ function depthChart(s, o = {}) {
     ${d.steps.length ? `<path class="depth-line" d="${path}"/>` : `<text class="lbl ${d.paused ? 'red' : 'muted'}" x="${W / 2}" y="${H / 2}" text-anchor="middle">${d.paused ? 'Market paused: no eligible exit' : 'No committed capital'}</text>`}
     ${labels}</svg>`;
 }
-// hero certificate: the guarantee as a live document, numbered by ledger
-function renderCert(s) {
-  const d = depth(s), tone = d.paused ? 'red' : d.frozen.length ? 'amber' : 'green';
-  $('hc-light').className = `light ${tone}`; $('hc-no').textContent = fmt(s.latestLedger); $('hc-vault').textContent = short(s.v2.id);
-  $('hero-cert').classList.toggle('paused', d.paused);
-  $('hc-label').textContent = d.paused ? 'Guarantee suspended' : 'Guaranteed exit, available now';
-  $('hc-big').innerHTML = d.paused ? 'Paused' : `${fmt(d.total)}<small>TUSDC</small>`;
-  $('hc-within').innerHTML = d.paused ? `${esc(s.v2.market.reason)}. No exit until the issuer lifts the freeze.` : `within <b>${(d.maxBps / 100).toFixed(2)}%</b> of NAV, filled in one transaction`;
-  const r = d.debt ? d.total / d.debt : 0;
-  $('hc-cover').textContent = d.debt ? `${fmt(r, 2)}×` : '—'; $('hc-cover').className = `v ${r >= 1 ? 'good' : 'warn'}`;
-  $('hc-prov').textContent = `${d.steps.length}${d.frozen.length ? ` · ${d.frozen.length} frozen` : ''}`; $('hc-prov').className = `v ${d.frozen.length ? 'warn' : ''}`;
-  $('hc-best').textContent = d.steps.length ? `${(d.steps[0].bps / 100).toFixed(2)}%` : '—';
-  setHTML($('hc-chart'), depthChart(s, innerWidth < 720 ? { w: 400, h: 260 } : { w: 560, h: 230 }));
-}
 function depthPanel(s) {
   return `<div class="panel depth-panel"><div class="panel-head"><div>${depthHeadline(s)}</div>
       <div class="end"><span class="muted mono" style="font-size:11px">as of ledger ${fmt(s.latestLedger)} · <a class="hash" href="${ctUrl(s.v2.id)}" target="_blank" rel="noopener">vault ${short(s.v2.id)}</a></span></div></div>
@@ -219,7 +205,7 @@ function modal(html) {
 /* ---------- header live state --------------------------------------------------------------- */
 function renderTop(s) {
   $$('.live-dot').forEach((d) => d.classList.remove('off'));
-  $$('.live-txt').forEach((t) => (t.textContent = 'Stellar Testnet'));
+  $$('.live-txt').forEach((t) => (t.textContent = 'Testnet'));
   const l = $('ledger');
   if (l.textContent !== fmt(s.latestLedger)) { l.textContent = fmt(s.latestLedger); l.classList.add('bump'); setTimeout(() => l.classList.remove('bump'), 600); }
 }
@@ -245,8 +231,8 @@ function heroFrame(ts) {
     else { heroT += dt * 30; if (heroT >= IONA.fillAt) { heroT = IONA.fillAt; heroHold = 3.2; } }
     t = heroT; if (t >= IONA.fillAt) filled = IONA.fillAt;
     $('hw-title').textContent = 'Liquidation replay';
-    $('hw-sub').textContent = 'Iona · filled by vault v2 on Stellar testnet';
-    $('hw-pill').innerHTML = '<span class="dot"></span>Replay'; $('hw-pill').className = 'pill good';
+    $('hw-sub').textContent = 'Iona, filled on Stellar testnet';
+    $('hw-pill').innerHTML = 'Replay'; $('hw-pill').className = 'pill good';
   }
   const svg = $('hw-chart');
   const r = svg.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
@@ -262,77 +248,10 @@ function heroFrame(ts) {
     <div class="row"><span>Bad debt</span><span class="c-signal">${filled ? '0 TUSDC' : '—'}</span></div>`);
 }
 
-// Scroll story: each step sets a target ledger; the chart eases toward it.
-let storyT = 0, storyTarget = 2, storyLast = 0;
-function storyFrame(ts) {
-  requestAnimationFrame(storyFrame);
-  const dt = storyLast ? Math.min(0.25, (ts - storyLast) / 1000) : 0.016; storyLast = ts;
-  if (page !== 'home') return;
-  const svg = $('st-chart'), r = svg.getBoundingClientRect();
-  if (r.bottom < 0 || r.top > innerHeight) return;
-  if (Math.abs(storyTarget - storyT) < 0.5 && svg._t === storyTarget) return;
-  storyT += (storyTarget - storyT) * (1 - Math.exp(-dt * 5));
-  if (Math.abs(storyTarget - storyT) < 0.5) storyT = storyTarget;
-  svg._t = storyT === storyTarget ? storyTarget : null;
-  const t = storyT, a = IONA, nav = IONA.nav, c = curve(a, nav, t);
-  svg.innerHTML = auctionChart(a, nav, { now: t, n: 90, loss: true, filled: storyTarget === 196 && t > 194 ? 196 : 0 });
-  $('st-pill').textContent = `Ledger +${Math.round(t)}`;
-  const edge = c.bid ? c.lot / c.bid - 1 : 0, bad = Math.max(0, a.bidBase - c.bid);
-  setHTML($('st-read'), `<div><span>Lot value</span><b>${usd(c.lot)}</b></div><div><span>Debt bid</span><b>${usd(c.bid)}</b></div>
-    <div><span>Filler edge</span><b class="${edge >= 0 ? 'c-signal' : 'c-red'}">${edge >= 0 ? '+' : ''}${fmt(edge * 100, 0)}%</b></div>
-    <div><span>Bad debt</span><b class="${bad > 0 ? 'c-red' : 'c-signal'}">${fmt(bad)}</b></div>`);
-}
-const stepObs = new IntersectionObserver((es) => {
-  es.forEach((e) => { if (e.isIntersecting) { $$('.story .s').forEach((s) => s.classList.toggle('on', s === e.target)); storyTarget = Number(e.target.dataset.t); } });
-}, { rootMargin: '-45% 0px -45% 0px' });
-$$('.story .s').forEach((s) => stepObs.observe(s));
 const revealObs = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); revealObs.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
 $$('.reveal').forEach((el) => revealObs.observe(el));
 
-$('aud-seg').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-a]'); if (!b) return;
-  $$('#aud-seg button').forEach((x) => x.classList.toggle('on', x === b));
-  $$('[data-aud]').forEach((p) => { p.hidden = p.dataset.aud !== b.dataset.a; if (!p.hidden) p.classList.add('in'); });
-});
-
-function renderHome(s) {
-  const items = [
-    ...s.cases.map((c) => `<span class="${c.tone === 'good' ? '' : 'bad'}"><b>●</b>${esc(c.title)}</span>`),
-    `<span><b>●</b>${fmt(s.v2?.coverage?.available)} TUSDC on standby</span>`, `<span><b>●</b>NAV ${usd(s.nav, 2)}</span>`, `<span><b>●</b>Ledger ${fmt(s.latestLedger)}</span>`,
-  ];
-  const tk = items.join(''); if ($('ticker').dataset.k !== tk) { $('ticker').dataset.k = tk; $('ticker').innerHTML = tk + tk; }
-  const ratio = s.coverage.ratio;
-  if (s.v2) setHTML($('home-depth'), depthPanel(s));
-  if (s.v2) renderCert(s);
-  setHTML($('live-stats'), [
-    ['Standby capital', `${fmt(s.coverage.committed)}<small>TUSDC</small>`, `${s.v2?.market?.eligible ?? 0} approved providers on call`, 'good'],
-    ['Debt at risk', `${fmt(s.coverage.outstanding)}<small>TUSDC</small>`, 'backed by restricted collateral', ''],
-    ['Coverage', ratio == null ? '—' : `${fmt(ratio, 2)}×`, 'standby capital ÷ debt at risk', ''],
-    ['Fills on testnet', fmt(fills(s).length), 'one transaction each', ''],
-  ].map(([k, v, d, c]) => `<div class="stat ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join(''));
-  renderDuo(s, $('home-duo'));
-  // audience art
-  const q = queue(s).filter((p) => p.commitment.available > 0), nf = nextFiller(s);
-  setHTML($('art-providers'), `<div class="muted mono" style="font-size:10.5px;letter-spacing:.14em">FILL QUEUE · VAULT V6</div>` + q.map((p, i) => `<div class="row">${avatar(p.name, p.address, 34)}<div><b>${cap(p.name)}</b><small>${fmt(p.commitment.available)} TUSDC available · ${p.commitment.fills} fills</small></div>
-      <div class="end" style="text-align:right"><div class="num" style="font-weight:600">${(p.commitment.discountBps / 100).toFixed(2)}%</div>${p === nf ? '<span class="pill good">Next</span>' : `<span class="muted mono" style="font-size:11px">#${i + 1}</span>`}</div></div>`).join('')
-    + (q.find((p) => p.commitment.fills) ? `<div class="row" style="border-color:var(--signal-line)"><span class="c-signal">${icon('checkc', 'i')}</span><div><b>${cap(q.find((p) => p.commitment.fills).name)} received ${fmt(q.find((p) => p.commitment.fills).tbenji)} TBENJI</b><small>below NAV, delivered in one transaction</small></div></div>` : ''));
-  const r = s.coverage.ratio, pct = r == null ? 100 : Math.min(100, (1 / Math.max(r, 1)) * 100);
-  setHTML($('art-pools'), `<div class="muted mono" style="font-size:10.5px;letter-spacing:.14em">COVERAGE · TBENJI LOANS</div>
-    <div style="font:600 64px/1 var(--display);margin-top:6px" class="c-signal">${r == null ? '∞' : fmt(r, 2) + '×'}</div>
-    <div class="muted">standby capital for every 1 TUSDC of debt at risk</div>
-    <div style="margin-top:14px;height:14px;border-radius:99px;background:var(--signal-soft);overflow:hidden;border:1px solid var(--signal-line)"><div style="height:100%;width:${pct}%;background:var(--amber)"></div></div>
-    <div class="legend"><span><i style="background:var(--amber)"></i>Debt at risk ${fmt(s.coverage.outstanding)}</span><span><i style="background:var(--signal)"></i>Standby ${fmt(s.v2?.coverage?.available)}</span></div>`);
-  if (I) renderIssuerArt();
-}
-function renderIssuerArt() {
-  const rows = I.holders.slice(0, 4).map((h) => `<div class="row">${avatar(h.name || '?', h.address, 34)}<div><b>${cap(h.name) || short(h.address)}</b><small>${roleOf(h.name)} · ${fmt(h.balance)} TBENJI</small></div>
-      <span class="end pill ${h.authorized ? 'good' : 'bad'}">${h.authorized ? 'Approved' : 'Blocked'}</span></div>`).join('');
-  const v = I.contracts.find((c) => c.label.includes('v7'));
-  setHTML($('art-issuers'), `<div class="muted mono" style="font-size:10.5px;letter-spacing:.14em">TBENJI ALLOW-LIST · LIVE</div>${rows}
-    ${v ? `<div class="row" style="border-color:var(--signal-line)"><span class="c-signal">${icon('shield', 'i')}</span><div><b>Standby vault v7</b><small>approved like the pool · holds ${fmt(v.balance)} TBENJI between fills</small></div><span class="end pill ${v.authorized ? 'good' : 'bad'}">${v.authorized ? 'Approved' : 'Frozen'}</span></div>` : ''}`);
-  const maxFee = Math.max(...Object.values(I.fees || {}).filter((x) => x != null));
-  if (Number.isFinite(maxFee)) $('fit-fee').textContent = `${fmt(I.fees.iona ?? maxFee, 2)} XLM`;
-}
+function renderHome(s) { renderLive(s); renderDuo(s, $('home-duo')); }
 
 function renderDocs(s) {
   setHTML($('docs-ids'), [['Blend pool', s.ids.pool], ['Standby vault v7', s.ids.vault2], ['TBENJI (restricted SAC)', s.ids.tbenji], ['TUSDC', s.ids.tusdc], ['Oracle (mock SEP-40)', s.ids.oracle]]
@@ -847,7 +766,7 @@ function go() {
   const prev = page;
   page = a === 'app' ? (APP[b] ? b : 'overview') : a === 'docs' || a === 'brand' ? a : 'home';
   const isApp = !!APP[page];
-  document.body.className = isApp ? 'app' : 'site';
+  document.body.className = isApp ? 'app' : page === 'home' ? 'site home' : 'site';
   $$('.view').forEach((v) => v.classList.toggle('on', v.id === `v-${page}`));
   $$('#nav a, #tabbar a, .site-nav a[data-r]').forEach((x) => x.classList.toggle('on', x.dataset.r === page));
   if (prev !== page) window.scrollTo({ top: 0, behavior: 'instant' });
@@ -882,4 +801,4 @@ go(); poll(); pollIssuer();
 setInterval(() => { if (!busy) poll(); }, POLL_MS);
 setInterval(pollIssuer, 30000);
 requestAnimationFrame(heroFrame);
-requestAnimationFrame(storyFrame);
+
