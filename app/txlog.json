@@ -1675,5 +1675,191 @@
   "hash": "62e8154f0a7917b6fa67dfe715f117ddf359bee5514b24dc5c5da4059765f0a1",
   "note": "",
   "at": "2026-12-27T21:26:07.673Z"
+ },
+ {
+  "step": "gala adds TUSDC and TBENJI trustlines",
+  "hash": "fda911691a7d13499781bf0b5ba06cd82eda7b92bc2136e9ec6af914fd1dd620",
+  "note": "",
+  "at": "2026-12-27T21:26:31.183Z"
+ },
+ {
+  "step": "femi adds TUSDC and TBENJI trustlines",
+  "hash": "2c88b5ce2aa86b535540835b85be316d3e445eff948a305a1c5da24ccc38ba06",
+  "note": "",
+  "at": "2026-12-27T21:26:32.211Z"
+ },
+ {
+  "step": "elio adds TUSDC and TBENJI trustlines",
+  "hash": "acc2a9783de95dd45b939d990b61e8f93bd64539086400ef6421ec390f8095ca",
+  "note": "",
+  "at": "2026-12-27T21:26:32.416Z"
+ },
+ {
+  "step": "issuer approves Elio, Femi and Gala, 10,000 TBENJI each",
+  "hash": "8b38c7a1a5deec66d08f680e6c73932305c95ea967eb9cf7ddeb4303ef26aefc",
+  "note": "",
+  "at": "2026-12-27T21:26:37.427Z"
+ },
+ {
+  "step": "admin supplies 30,000 TUSDC (market 2)",
+  "hash": "be0f41ce6feed38e021978ee5bca25d7aee6ad9e3dba6e96525d5f666b4ac96a",
+  "note": "",
+  "at": "2026-12-27T21:26:40.939Z"
+ },
+ {
+  "step": "NAV TBENJI 1.00 (market 2)",
+  "hash": "5bdefc89d01354cca3f70c7757c035c09146e50c7af145a0fc1db67a2561752c",
+  "note": "",
+  "at": "2026-12-27T21:26:46.285Z"
+ },
+ {
+  "step": "elio: 10,000 TBENJI collateral, borrows 8,000 TUSDC (market 2)",
+  "hash": "51a72911fec0401267576c8daf9e867dee1e557a134085b39a86f297d854a8cb",
+  "note": "",
+  "at": "2026-12-27T21:26:51.283Z"
+ },
+ {
+  "step": "femi: 10,000 TBENJI collateral, borrows 8,000 TUSDC (market 2)",
+  "hash": "d1a07904277f02335059224cca303b6553b43d9b870c9638bd3556868c870a52",
+  "note": "",
+  "at": "2026-12-27T21:26:52.186Z"
+ },
+ {
+  "step": "gala: 10,000 TBENJI collateral, borrows 8,000 TUSDC (market 2)",
+  "hash": "5c72db5481ac7303f62fcd1ad40925c5035c7781413aff18183adc989ab76a3a",
+  "note": "",
+  "at": "2026-12-27T21:26:52.568Z"
+ },
+ {
+  "step": "NAV markdown TBENJI 1.00 -> 0.85 (market 2)",
+  "hash": "43338641bd33f65147a8036b121e233e75544bc011e2ce221a3aa68a94f0ce20",
+  "note": "",
+  "at": "2026-12-27T21:26:57.478Z"
+ },
+ {
+  "step": "new_auction: liquidate elio (100%, market 2)",
+  "hash": "fb53e17f52a173306d8e3db5c787772d346cea01f85a816432f5d5cc7b1acb03",
+  "note": "",
+  "at": "2026-12-27T21:27:06.786Z"
+ },
+ {
+  "step": "new_auction: liquidate femi (100%, market 2)",
+  "hash": "61953b9f80f928c7df79adb9c8d3464d6bc41902dea0acb9a4cf54ee5cf95d74",
+  "note": "",
+  "at": "2026-12-27T21:27:12.530Z"
+ },
+ {
+  "step": "new_auction: liquidate gala (100%, market 2)",
+  "hash": "4744e77f61f89848fcbd69dbf6813b32b077eabf454883b9feedafd166e3a062",
+  "note": "",
+  "at": "2026-12-27T21:27:17.555Z"
+ },
+ {
+  "step": "sync standby fees: before a freeze (v7)",
+  "hash": "731b07e822c5b7ca225f09cdd4d65a23d657f884db0c8dfa3c151834ca8bd633",
+  "note": "",
+  "at": "2026-12-27T21:27:22.634Z"
+ },
+ {
+  "step": "issuer freezes Northwind (v7)",
+  "hash": "d6e04efa5fb6218dd06ba8d50809e3597b7be398c4a199245a22c1a79887350c",
+  "note": "",
+  "at": "2026-12-27T21:27:26.538Z"
+ },
+ {
+  "step": "sync standby fees: Northwind is frozen (v7)",
+  "hash": "4e7d9e92b29d9149d1641b066bbbd2aa5749b734def891d4423c0280772f0e60",
+  "note": "",
+  "at": "2026-12-27T21:27:32.119Z"
+ },
+ {
+  "step": "practice issuer requires approval to hold its token",
+  "hash": "cc46a82de66d6981d73330aab792134162a610f8d647ce5ea5b64af664359a22",
+  "note": "",
+  "at": "2026-12-27T21:28:32.222Z"
+ },
+ {
+  "step": "sandbox deployer adds trustlines",
+  "hash": "a1c8ce4eaea84b419e282fedd041377fb991b5bf89fedf8c664bc650f040e422",
+  "note": "",
+  "at": "2026-12-27T21:28:37.279Z"
+ },
+ {
+  "step": "deploy the practice fund token contract",
+  "hash": "83f75d128445afe53632e29cbe47e22ba812d96b8cf0ecd9b3867db1d4e4eec5",
+  "note": "",
+  "at": "2026-12-27T21:28:42.708Z"
+ },
+ {
+  "step": "upload standby_sandbox.wasm",
+  "hash": "045ad3c784877318f6e6d45ca2954e2dcae547956d483cf184bcfcafd513c137",
+  "note": "",
+  "at": "2026-12-27T21:28:52.571Z"
+ },
+ {
+  "step": "deploy the practice-market contract",
+  "hash": "a0429e497705f92a5b46340ac9f6f5a15f368ad53886a5c2e33eca38bc5c7069",
+  "note": "CAFUJCL3YI4LDVT33ROMZU3I56ULPHNY4IMSCHZREEI3FJAXP4E64ACR",
+  "at": "2026-12-27T21:28:56.133Z"
+ },
+ {
+  "step": "practice issuer hands its token to the practice-market contract",
+  "hash": "394576b5b15531222d3cb1fecd983732d832d6bd8b11e27934920e87c78881bb",
+  "note": "",
+  "at": "2026-12-27T21:29:01.693Z"
+ },
+ {
+  "step": "practice market: approve itself and vault v7",
+  "hash": "2fc6467dad20ae73fd4cb9f7936884653a648cf5b539bea9bdc05eaca84c9613",
+  "note": "",
+  "at": "2026-12-27T21:29:06.655Z"
+ },
+ {
+  "step": "mint test tokens for the practice markets",
+  "hash": "fe5e68fe3c2ba1b2f7cc292b8160c6e13acbf0d357b005e4fdcd4d39a2391007",
+  "note": "",
+  "at": "2026-12-27T21:29:11.716Z"
+ },
+ {
+  "step": "join comet: LP shares for 400 practice pools",
+  "hash": "d6b2c19a75c86c6ff3d83095a37c0f06dbadd18f82c616e25c8d68053240ccac",
+  "note": "",
+  "at": "2026-12-27T21:29:16.752Z"
+ },
+ {
+  "step": "stock the practice markets with LP shares",
+  "hash": "17f8de07656bf3a320c8cddb1ee91ad036d60637766947027c295de8b619d131",
+  "note": "",
+  "at": "2026-12-27T21:29:22.657Z"
+ },
+ {
+  "step": "stock the practice markets with TUSDC",
+  "hash": "1f4f07bb2060fb12e6c00a5146d7f50a793939ea0721178d1a45efd0e12a48c7",
+  "note": "",
+  "at": "2026-12-27T21:29:27.751Z"
+ },
+ {
+  "step": "sync standby fees: two minutes into the freeze (v7)",
+  "hash": "645a801573569c381301a36275d8c30947380e8686ada32d52cf442e8a019c25",
+  "note": "",
+  "at": "2026-12-27T21:29:46.113Z"
+ },
+ {
+  "step": "issuer unfreezes Northwind (v7)",
+  "hash": "2497bb869f5b7cf3c2f4e892179ff0dbfb7db636cc9b190d41b83ca7348eb558",
+  "note": "",
+  "at": "2026-12-27T21:29:52.593Z"
+ },
+ {
+  "step": "sync standby fees: the freeze is lifted (v7)",
+  "hash": "256a752eeda2bc5b32c564c1e69b948da8ea7a80b72ab39561ca451b439f117b",
+  "note": "",
+  "at": "2026-12-27T21:29:56.422Z"
+ },
+ {
+  "step": "fees while Northwind was frozen (v7)",
+  "hash": "",
+  "note": "{\"off\":{\"status\":\"SUCCESS\",\"txHash\":\"d6e04efa5fb6218dd06ba8d50809e3597b7be398c4a199245a22c1a79887350c\",\"latestLedger\":6476637,\"latestLedgerCloseTime\":\"1798406845\",\"oldestLedger\":6355678,\"oldestLedgerCloseTime\":\"1797802046\",\"ledger\":6476637,\"createdAt\":\"1798406845\",\"applicationOrder\":20,\"feeBump\":false,\"envelopeXdr\":{\"tx\":{\"tx\":{\"source_account\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\",\"fee\":110322,\"seq_num\":\"27114605281017899\",\"cond\":{\"time\":{\"min_time\":\"0\",\"max_time\":\"1798406963\"}},\"memo\":\"none\",\"operations\":[{\"source_account\":null,\"body\":{\"invoke_host_function\":{\"host_function\":{\"invoke_contract\":{\"contract_address\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"function_name\":\"set_authorized\",\"args\":[{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"bool\":false}]}},\"auth\":[{\"credentials\":\"source_account\",\"root_invocation\":{\"function\":{\"contract_fn\":{\"contract_address\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"function_name\":\"set_authorized\",\"args\":[{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"bool\":false}]}},\"sub_invocations\":[]}}]}}}],\"ext\":{\"v1\":{\"ext\":\"v0\",\"resources\":{\"footprint\":{\"read_only\":[{\"account\":{\"account_id\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}},{\"contract_data\":{\"contract\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"key\":\"ledger_key_contract_instance\",\"durability\":\"persistent\"}}],\"read_write\":[{\"trustline\":{\"account_id\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\",\"asset\":{\"credit_alphanum12\":{\"asset_code\":\"TBENJI\",\"issuer\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}}}}]},\"instructions\":216792,\"disk_read_bytes\":268,\"write_bytes\":124},\"resource_fee\":\"10322\"}}},\"signatures\":[{\"hint\":\"8953a08f\",\"signature\":\"f0f3a263f48006b515c072cff0f602294335c19c9e75e9e6c72557772ab432b11a1781627fa2f0422e9fb61c8c77c070b4f3377120450882d43cedd25af92b08\"}]}},\"resultXdr\":{\"fee_charged\":\"5544\",\"result\":{\"tx_success\":[{\"op_inner\":{\"invoke_host_function\":{\"success\":\"d5bd2f6819513be432c60d9c47976a198d2e94fa1aa92b216640bb3fef6fabb7\"}}}]},\"ext\":\"v0\"},\"resultMetaXdr\":{\"v4\":{\"ext\":\"v0\",\"tx_changes_before\":[{\"state\":{\"last_modified_ledger_seq\":6476637,\"data\":{\"account\":{\"account_id\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\",\"balance\":\"99996005049\",\"seq_num\":\"27114605281017898\",\"num_sub_entries\":0,\"inflation_dest\":null,\"flags\":3,\"home_domain\":\"\",\"thresholds\":\"01000000\",\"signers\":[],\"ext\":{\"v1\":{\"liabilities\":{\"buying\":\"0\",\"selling\":\"0\"},\"ext\":{\"v2\":{\"num_sponsored\":0,\"num_sponsoring\":0,\"signer_sponsoring_i_ds\":[],\"ext\":{\"v3\":{\"ext\":\"v0\",\"seq_ledger\":6476627,\"seq_time\":\"1798406795\"}}}}}}}},\"ext\":\"v0\"}},{\"updated\":{\"last_modified_ledger_seq\":6476637,\"data\":{\"account\":{\"account_id\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\",\"balance\":\"99996005049\",\"seq_num\":\"27114605281017899\",\"num_sub_entries\":0,\"inflation_dest\":null,\"flags\":3,\"home_domain\":\"\",\"thresholds\":\"01000000\",\"signers\":[],\"ext\":{\"v1\":{\"liabilities\":{\"buying\":\"0\",\"selling\":\"0\"},\"ext\":{\"v2\":{\"num_sponsored\":0,\"num_sponsoring\":0,\"signer_sponsoring_i_ds\":[],\"ext\":{\"v3\":{\"ext\":\"v0\",\"seq_ledger\":6476637,\"seq_time\":\"1798406845\"}}}}}}}},\"ext\":\"v0\"}}],\"operations\":[{\"ext\":\"v0\",\"changes\":[{\"state\":{\"last_modified_ledger_seq\":6476164,\"data\":{\"trustline\":{\"account_id\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\",\"asset\":{\"credit_alphanum12\":{\"asset_code\":\"TBENJI\",\"issuer\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}},\"balance\":\"448264668743\",\"limit\":\"9223372036854775807\",\"flags\":1,\"ext\":\"v0\"}},\"ext\":\"v0\"}},{\"updated\":{\"last_modified_ledger_seq\":6476637,\"data\":{\"trustline\":{\"account_id\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\",\"asset\":{\"credit_alphanum12\":{\"asset_code\":\"TBENJI\",\"issuer\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}},\"balance\":\"448264668743\",\"limit\":\"9223372036854775807\",\"flags\":2,\"ext\":\"v0\"}},\"ext\":\"v0\"}}],\"events\":[{\"ext\":\"v0\",\"contract_id\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"set_authorized\"},{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"string\":\"TBENJI:GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"bool\":false}}}}]}],\"tx_changes_after\":[],\"soroban_meta\":{\"ext\":{\"v1\":{\"ext\":\"v0\",\"total_non_refundable_resource_fee_charged\":\"4945\",\"total_refundable_resource_fee_charged\":\"499\",\"rent_fee_charged\":\"0\"}},\"return_value\":\"void\"},\"events\":[{\"stage\":\"before_all_txs\",\"event\":{\"ext\":\"v0\",\"contract_id\":\"CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fee\"},{\"address\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"i128\":\"10422\"}}}}},{\"stage\":\"after_all_txs\",\"event\":{\"ext\":\"v0\",\"contract_id\":\"CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fee\"},{\"address\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"i128\":\"-4878\"}}}}}],\"diagnostic_events\":[{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fn_call\"},{\"bytes\":\"2627c49f8c831a67a9a6e1eaba1442e93865cc7e842a690aa7666f407ae4b60d\"},{\"symbol\":\"set_authorized\"}],\"data\":{\"vec\":[{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"bool\":false}]}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"set_authorized\"},{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"string\":\"TBENJI:GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"bool\":false}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fn_return\"},{\"symbol\":\"set_authorized\"}],\"data\":\"void\"}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_entry\"}],\"data\":{\"u64\":\"3\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_entry\"}],\"data\":{\"u64\":\"1\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"ledger_read_byte\"}],\"data\":{\"u64\":\"268\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"ledger_write_byte\"}],\"data\":{\"u64\":\"124\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_key_byte\"}],\"data\":{\"u64\":\"132\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_key_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_data_byte\"}],\"data\":{\"u64\":\"268\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_data_byte\"}],\"data\":{\"u64\":\"124\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_code_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_code_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"emit_event\"}],\"data\":{\"u64\":\"1\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"emit_event_byte\"}],\"data\":{\"u64\":\"204\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"cpu_insn\"}],\"data\":{\"u64\":\"163542\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"mem_byte\"}],\"data\":{\"u64\":\"33465\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"invoke_time_nsecs\"}],\"data\":{\"u64\":\"145724\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_rw_key_byte\"}],\"data\":{\"u64\":\"92\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_rw_data_byte\"}],\"data\":{\"u64\":\"144\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_rw_code_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_emit_event_byte\"}],\"data\":{\"u64\":\"200\"}}}}}]}},\"events\":{\"contractEventsXdr\":[[{\"ext\":\"v0\",\"contract_id\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"set_authorized\"},{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"string\":\"TBENJI:GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"bool\":false}}}}]],\"transactionEventsXdr\":[{\"stage\":\"before_all_txs\",\"event\":{\"ext\":\"v0\",\"contract_id\":\"CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fee\"},{\"address\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"i128\":\"10422\"}}}}},{\"stage\":\"after_all_txs\",\"event\":{\"ext\":\"v0\",\"contract_id\":\"CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fee\"},{\"address\":\"GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"i128\":\"-4878\"}}}}}]},\"returnValue\":\"void\",\"diagnosticEventsXdr\":[{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fn_call\"},{\"bytes\":\"2627c49f8c831a67a9a6e1eaba1442e93865cc7e842a690aa7666f407ae4b60d\"},{\"symbol\":\"set_authorized\"}],\"data\":{\"vec\":[{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"bool\":false}]}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"type\":\"contract\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"set_authorized\"},{\"address\":\"GDUAKZ27NKSU4YPTSUSPMJK776CDQU2XOWJ7Q3L5ICNHZ5JQIEBGRDJC\"},{\"string\":\"TBENJI:GCPX7PCSWWZETWCHKT3XBU22HSGCGZUPIRI5IRSGUKLHOHUJKOQI74HC\"}],\"data\":{\"bool\":false}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":\"CATCPRE7RSBRUZ5JU3Q6VOQUILUTQZOMP2CCU2IKU5TG6QD24S3A2GRL\",\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"fn_return\"},{\"symbol\":\"set_authorized\"}],\"data\":\"void\"}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_entry\"}],\"data\":{\"u64\":\"3\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_entry\"}],\"data\":{\"u64\":\"1\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"ledger_read_byte\"}],\"data\":{\"u64\":\"268\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"ledger_write_byte\"}],\"data\":{\"u64\":\"124\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_key_byte\"}],\"data\":{\"u64\":\"132\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_key_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_data_byte\"}],\"data\":{\"u64\":\"268\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_data_byte\"}],\"data\":{\"u64\":\"124\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"read_code_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"write_code_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"emit_event\"}],\"data\":{\"u64\":\"1\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"emit_event_byte\"}],\"data\":{\"u64\":\"204\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"cpu_insn\"}],\"data\":{\"u64\":\"163542\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"mem_byte\"}],\"data\":{\"u64\":\"33465\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"invoke_time_nsecs\"}],\"data\":{\"u64\":\"145724\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_rw_key_byte\"}],\"data\":{\"u64\":\"92\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_rw_data_byte\"}],\"data\":{\"u64\":\"144\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_rw_code_byte\"}],\"data\":{\"u64\":\"0\"}}}}},{\"in_successful_contract_call\":true,\"event\":{\"ext\":\"v0\",\"contract_id\":null,\"type\":\"diagnostic\",\"body\":{\"v0\":{\"topics\":[{\"symbol\":\"core_metrics\"},{\"symbol\":\"max_emit_event_byte\"}],\"data\":{\"u64\":\"200\"}}}}}]},\"n0\":0.005787,\"m0\":0.0106095,\"from\":6476638,\"n1\":0.005787,\"m1\":0.036651,\"to\":6476665}",
+  "at": "2026-12-27T21:29:56.428Z"
  }
 ]

@@ -9,5 +9,6 @@
  "vault4": "../wasm/standby_vault_v4.wasm",
  "vault5": "../wasm/standby_vault_v5.wasm",
  "vault6": "../wasm/standby_vault_v6.wasm",
- "vault7": "../wasm/standby_vault_v7.wasm"
+ "vault7": "../wasm/standby_vault_v7.wasm",
+ "sandbox": "../wasm/standby_sandbox.wasm"
 }

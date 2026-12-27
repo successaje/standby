@@ -12,8 +12,9 @@ const PASS = Networks.TESTNET;
 const server = new rpc.Server(RPC);
 // wasm paths in wasms.json are relative to this folder
 const WASMS = Object.fromEntries(Object.entries(require('./wasms.json')).map(([k, p]) => [k, require('path').resolve(__dirname, p)]));
-const STATE_FILE = __dirname + '/state.json';
-const LOG_FILE = __dirname + '/txlog.json';
+// Each running script needs its own files: they are held in memory and written back whole.
+const STATE_FILE = __dirname + `/state${process.env.STANDBY_RUN ? '-' + process.env.STANDBY_RUN : ''}.json`;
+const LOG_FILE = __dirname + `/txlog${process.env.STANDBY_RUN ? '-' + process.env.STANDBY_RUN : ''}.json`;
 const st = fs.existsSync(STATE_FILE) ? JSON.parse(fs.readFileSync(STATE_FILE)) : { keys: {}, ids: {}, done: {} };
 const txlog = fs.existsSync(LOG_FILE) ? JSON.parse(fs.readFileSync(LOG_FILE)) : [];
 const save = () => { fs.writeFileSync(STATE_FILE, JSON.stringify(st, null, 1)); fs.writeFileSync(LOG_FILE, JSON.stringify(txlog, null, 1)); };

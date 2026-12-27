@@ -1,5 +1,7 @@
 # testnet keys: created by app/run.js and the demo runner. TESTNET ONLY, never commit.
 app/state.json
+app/state-*.json
+app/txlog-*.json
 app/demo.json
 .env*
 # build output and dependencies
