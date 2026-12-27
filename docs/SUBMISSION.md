@@ -16,11 +16,11 @@ Deadline: **29 December 2026, 21:00 UTC+1**. Check the hackathon page for its ex
 - [x] In-app docs: use cases, why Stellar, what it unlocks, road to mainnet, risks
 - [x] Brand kit: mark, app icon, colours, type, voice, social preview (`#/brand`, `docs/BRAND.md`)
 - [x] MIT licence
+- [x] Public GitHub repo: https://github.com/successaje/standby
 - [x] Live site, read-only: https://standby-phi.vercel.app (Vercel), mirror https://standby-t1ly.onrender.com (Render). Both redeploy on every push to `main`
 
 ## To do
 
-- [ ] **Make the GitHub repo public** (owner's decision). Links to it from the site 404 until then.
 - [ ] **Demo video**, about 3 minutes. Outline below.
 - [ ] Give judges the Vercel link. The Render mirror sleeps after 15 idle minutes and takes about a minute to wake.
 - [ ] Test the provider console with the real Freighter extension (only the API path has been tested).
