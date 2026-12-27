@@ -1574,5 +1574,106 @@
   "hash": "2d20e9a9d68eaa8644c5748f4a643680a29162de52d7e49b0c663a0e229ac3ba",
   "note": "",
   "at": "2026-12-27T20:48:42.041Z"
+ },
+ {
+  "step": "Demo · Pia: Friendbot creates the borrower account",
+  "hash": "ca0d8125ddd136d63af9a90fcecfb18157c789a6f1539f6affe033d674921035",
+  "note": "",
+  "at": "2026-12-27T21:21:56.827Z",
+  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV"
+ },
+ {
+  "step": "Demo · Pia: borrower trustlines",
+  "hash": "b1c922d7656ad1e40ddd6941192e2c873ec920d39af9f33704e04d0e85f4ca95",
+  "note": "",
+  "at": "2026-12-27T21:22:01.856Z",
+  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV"
+ },
+ {
+  "step": "Demo · Pia: issuer approves the borrower and sends 10,000 TBENJI",
+  "hash": "ddf5b5b3011750a3064d1fa424c4f0e036c5dd04c8195ee81cc37075e78b0064",
+  "note": "",
+  "at": "2026-12-27T21:22:05.893Z",
+  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV"
+ },
+ {
+  "step": "NAV reset TBENJI 0.85 -> 1.00",
+  "hash": "3822a76452eac805674f303c3079a9dab68bddf9d0e109cf43296109dc635e24",
+  "note": "",
+  "at": "2026-12-27T21:22:11.672Z"
+ },
+ {
+  "step": "Demo · Pia: 10,000 TBENJI collateral, borrows 8,000 TUSDC",
+  "hash": "2619507b1a2e8c72ae26f103a49ed8bcfce14378a7e4b49b0708834bca2f6c9a",
+  "note": "",
+  "at": "2026-12-27T21:22:17.189Z",
+  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV"
+ },
+ {
+  "step": "NAV markdown TBENJI 1.00 -> 0.85",
+  "hash": "7085b309089801b0894b609a99e769ea1ea1ce00722c0bea39d4bb15b8941720",
+  "note": "",
+  "at": "2026-12-27T21:22:22.689Z"
+ },
+ {
+  "step": "Demo · Pia: new_auction liquidates 96% of the position",
+  "hash": "a82a9a1373a93ae09f3b3a58e7bd32939ed64e1352447ec0d59671c23722e4c6",
+  "note": "",
+  "at": "2026-12-27T21:22:48.215Z",
+  "addr": "GC6B7NOS576SHUFMQ7I2MYLUQOSPC5LYK5SECQU3QWF7S3IOJ66T4ULV"
+ },
+ {
+  "step": "upload standby_vault_v7.wasm",
+  "hash": "08d4d330157d879a8457f9138a03ce5aa0c0774d0fc1293de7c450319dd4999d",
+  "note": "",
+  "at": "2026-12-27T21:25:12.962Z"
+ },
+ {
+  "step": "deploy StandbyVault v7 (notice 401 ledgers, prices up to 24h old)",
+  "hash": "4e88bceffa085316eeaab399760c64650f52707d2b95f83277e0161831eb6d74",
+  "note": "CBRH7U4BJ4MPFKFEMCI3T6PNSQSOVEU2BCRUEJSGTO5XTMT3OEZ4U7VG",
+  "at": "2026-12-27T21:25:22.857Z"
+ },
+ {
+  "step": "issuer set_authorized(vault v7) on TBENJI",
+  "hash": "e3082febbd5c6a7e0d9c8c69b39aeadc497abdea3cc36dbb90e176ec99538875",
+  "note": "",
+  "at": "2026-12-27T21:25:28.215Z"
+ },
+ {
+  "step": "mint test tokens for vault v7",
+  "hash": "b8e97cbb3822f86d4070c0b60228da41d569175d00b35116a812fd4e1d3ffbf3",
+  "note": "",
+  "at": "2026-12-27T21:25:31.421Z"
+ },
+ {
+  "step": "Northwind commits 6,000 TUSDC at 1.50% (v7)",
+  "hash": "1065e7c5187d450034a799a569a61784f1c96ddafff42190a1a3556bc40e334d",
+  "note": "",
+  "at": "2026-12-27T21:25:38.242Z"
+ },
+ {
+  "step": "Meridian commits 9,000 TUSDC at 3.00% (v7)",
+  "hash": "124f9e95e53e6c8f2bfd6f7eaf5ec26257a7e69b684afc305f285355a73133ed",
+  "note": "",
+  "at": "2026-12-27T21:25:47.842Z"
+ },
+ {
+  "step": "Atlas commits 5,000 TUSDC at 2.00% (v7)",
+  "hash": "0a1574b75437d08b287cef3eb70e20b4bce29d1765bc10668080af47f64aea85",
+  "note": "",
+  "at": "2026-12-27T21:25:58.110Z"
+ },
+ {
+  "step": "Atlas gives notice on 5,000 TUSDC (v7)",
+  "hash": "955570b489dfe5aa6f58b078d13cb1e0fffc0962ea2eb8d7f81e7fd1d4ffabed",
+  "note": "",
+  "at": "2026-12-27T21:26:01.808Z"
+ },
+ {
+  "step": "pool operator funds a 500 TUSDC standby fee over 30 days (v7)",
+  "hash": "62e8154f0a7917b6fa67dfe715f117ddf359bee5514b24dc5c5da4059765f0a1",
+  "note": "",
+  "at": "2026-12-27T21:26:07.673Z"
  }
 ]

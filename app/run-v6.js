@@ -218,6 +218,9 @@ async function late() {
   for (const n of ['bela', 'asha']) await call(`StandbyVault v6.execute on ${n}: late, after our script crashed at +195`, v, 'execute', { pool: m.pool, user: pk(n), collateral: tbenji });
 }
 
+module.exports = { R, T, TBENJI, authorize, account, market, sendExpectFail, m };
+if (require.main === module) {
 const cmd = { late, pair, setup, proof, topup: () => refill() }[process.argv[2]];
 if (!cmd) { console.log('usage: node run-v6.js setup | proof | pair | topup'); process.exit(1); }
 cmd().catch((e) => { console.error('FAILED:', String(e.message || e).slice(0, 900)); process.exit(1); });
+}
