@@ -219,4 +219,7 @@ First pair, Asha and Bela:
 - The rejected buyer's receipt (764e30f9…) is `trapped` with the asset's own `BalanceDeauthorized` (#11). The script now refuses any other reason.
 - Design gap this exposed: on a late settlement the borrower gets collateral back while lenders take a loss.
 
-@@V6RUN@@
+Second pair, Cora and Dario, with the fixed script:
+
+- Cora: the unapproved buyer was rejected at +197, tx 728fc9a3…40cb. 8,000 TUSDC still owed.
+- Dario: settled at +197, tx ae871583…bf45. Northwind paid 5,920.01 for 7,070.78 TBENJI (1.50%); Meridian paid 2,080.00 for 2,522.74 TBENJI (3.00%); 256.48 TBENJI back to Dario. No debt left. Fee 0.005 XLM.
