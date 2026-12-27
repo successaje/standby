@@ -186,7 +186,7 @@ function auctionChart(a, nav, o = {}) {
       ${[0, 100, 200, 300, 400].map((t) => `<text x="${x(t)}" y="${H - 10}" text-anchor="middle">+${t}</text>`).join('')}</g>
     <rect class="band" x="${x(AT - 5)}" y="${P.t}" width="${x(AT + 5) - x(AT - 5)}" height="${H - P.t - P.b}"/>
     <line class="band-line" x1="${x(AT)}" x2="${x(AT)}" y1="${P.t}" y2="${H - P.b}"/>
-    <text class="lbl sig" x="${x(AT)}" y="${P.t - 8}" text-anchor="middle">STANDBY SETTLES · +${AT}</text>
+    <text class="lbl sig" x="${x(AT)}" y="${P.t - 8}" text-anchor="middle">${o.mark || 'STANDBY SETTLES'} · +${AT}</text>
     ${profit}${loss}
     <polyline class="bid ${o.animate ? 'draw' : ''}" points="${bid.join(' ')}"/>
     <polyline class="lot ${o.animate ? 'draw' : ''}" points="${lot.join(' ')}"/>
