@@ -167,8 +167,9 @@ function paintDuo(p, t) {
   const end = p.standby.offset, done = t >= end;
   const chart = (at, mark) => auctionChart({ lotBase: p.collateral, bidBase: p.loan }, p.navTo, { w: 520, h: 230, n: 60, now: t, at, mark });
   $$('.duo-panel').forEach((el) => {
+    const clock = el.querySelector('[data-duo-clock]'); if (!clock) return; // the late-settlement panel shares the style, not the replay
     el.classList.toggle('done', done);
-    el.querySelector('[data-duo-clock]').textContent = `Ledger +${Math.round(t)}`;
+    clock.textContent = `Ledger +${Math.round(t)}`;
     el.querySelectorAll('[data-duo-chart]').forEach((c) => { c.innerHTML = c.closest('.duo-side').dataset.side === 'ordinary' ? chart(p.ordinary.offset, 'BUYER TRIES') : chart(end); });
     el.querySelectorAll('.duo-side').forEach((x) => { const bad = x.dataset.side === 'ordinary', pill = x.querySelector('[data-duo-pill]');
       pill.className = `pill ${done ? (bad ? 'bad' : 'good') : 'dim'}`; pill.textContent = done ? (bad ? 'Rejected by the asset' : `Settled at +${end}`) : 'Auction running'; });
