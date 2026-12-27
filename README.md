@@ -2,6 +2,10 @@
 
 **Live (read-only, Stellar testnet):** https://standby-phi.vercel.app (mirror: https://standby-t1ly.onrender.com)
 
+**Demo video (3:11):** https://youtu.be/z2_mNao8G1A
+
+[![Watch the Standby demo](https://i.ytimg.com/vi/z2_mNao8G1A/maxresdefault.jpg)](https://youtu.be/z2_mNao8G1A)
+
 **Guaranteed exit for permissioned real-world-asset collateral on Stellar.**
 
 Tokenized funds such as money-market and T-bill tokens are issued with `AUTH_REQUIRED`: only wallets the issuer approves can hold them. That breaks liquidations. Anyone can fill a Blend auction, but a filler who isn't approved can't take the collateral, so the transaction reverts. A filler who fills without withdrawing gets stuck holding a pool position they can't exit. The result is that when a loan backed by a tokenized fund goes bad, nobody is allowed to buy the collateral, the auction decays, and lenders take bad debt.
