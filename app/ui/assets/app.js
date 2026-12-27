@@ -420,7 +420,7 @@ function renderAuctions(s) {
       <p>${fmt(s.coverage.committed)} TUSDC is on standby for the next one.</p>${stale.map((b) => `<p>${esc(cap(b.who))}'s auction ran its full 400 ledgers without a buyer. ${fmt(b.debt)} TUSDC is still owed.</p>`).join('')}
       ${last ? `<p class="mono" style="margin-top:16px;font-size:12px">Last fill · ${esc(last.step.split(':')[0])} · ${hashLink(last.hash)}</p>` : ''}
       <div style="display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap"><a class="btn ghost" href="#/app/proof">Review past fills</a>${d?.status === 'filled' || d?.status === 'failed' ? '' : `<button class="btn" data-demo-start>Start a live liquidation <span class="arrow">→</span></button>`}</div>
-      <p class="muted" style="margin-top:14px;font-size:12.5px">${RO ? 'This public copy is read-only. New auctions are started from a local copy.' : 'Opens a real Blend auction on testnet. Standby fills it about 16 minutes later.'}</p></div></div>`));
+      <p class="muted" style="margin-top:14px;font-size:12.5px">${RO ? 'This public copy is read-only. To open an auction yourself, <a class="link" href="#/app/practice">start a practice market</a>.' : 'Opens a real Blend auction on testnet. Standby fills it about 16 minutes later.'}</p></div></div>`));
     chartKey = ''; return;
   }
   const b = liveAuction(s), a = b.auction, nav = s.nav, ck = a.check || {}, AT = ck.settleAt || FILL_AT, left = Math.max(0, AT - a.elapsed);
