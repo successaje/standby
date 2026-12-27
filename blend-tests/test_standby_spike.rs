@@ -638,9 +638,16 @@ fn v6_capital_only_covers_the_market_it_was_committed_to() {
     let e = ctx.env();
     // a second Blend pool the factory vouches for
     let admin = ctx.fixture.bombadil.clone();
-    let other = e.register(pool::PoolContract, (admin.clone(), soroban_sdk::String::from_str(e, "Other"), ctx.fixture.oracle.address.clone(),
-        0_1000000u32, 4u32, 1_0000000i128, ctx.fixture.backstop.address.clone(), admin));
-    e.invoke_contract::<()>(&ctx.fixture.pool_factory.address, &Symbol::new(e, "set_pool"), soroban_sdk::vec![e, soroban_sdk::IntoVal::into_val(&other, e)]);
+    let (name, oracle) = (soroban_sdk::String::from_str(e, "Other"), ctx.fixture.oracle.address.clone());
+    let other = if std::env::var("BLEND_WASM").is_ok() {
+        // the real factory deploys and records it
+        ctx.fixture.pool_factory.deploy(&admin, &name, &soroban_sdk::BytesN::from_array(e, &[7; 32]), &oracle, &0_1000000u32, &4u32, &1_0000000i128)
+    } else {
+        // the mock factory ignores the salt, so register the pool and vouch for it by hand
+        let id = e.register(pool::PoolContract, (admin.clone(), name, oracle, 0_1000000u32, 4u32, 1_0000000i128, ctx.fixture.backstop.address.clone(), admin));
+        e.invoke_contract::<()>(&ctx.fixture.pool_factory.address, &Symbol::new(e, "set_pool"), soroban_sdk::vec![e, soroban_sdk::IntoVal::into_val(&id, e)]);
+        id
+    };
     let v = V::new(&ctx);
     let p = Address::generate(e);
     ctx.sac().set_authorized(&p, &true);
