@@ -19,8 +19,8 @@ const server = new rpc.Server(RPC);
 // wasm paths in wasms.json are relative to this folder
 const WASMS = Object.fromEntries(Object.entries(require('./wasms.json')).map(([k, p]) => [k, require('path').resolve(__dirname, p)]));
 // The app runs on the newest vault. 'vault2' is the app-wide name for it; the older v2 stays listed as history.
-const C = () => { const c = JSON.parse(fs.readFileSync(path.join(__dirname, 'contracts.json'))); c.vaultV2 = c.vault2; c.vaultV3 = c.vault3; c.vaultV4 = c.vault4; c.vaultV5 = c.vault5; c.vault2 = c.vault6; return c; };
-const market = (ids) => ({ pool: ids.pool, collateral: ids.tbenji }); // vault v6 binds capital to one pool and collateral
+const C = () => { const c = JSON.parse(fs.readFileSync(path.join(__dirname, 'contracts.json'))); c.vaultV2 = c.vault2; c.vaultV3 = c.vault3; c.vaultV4 = c.vault4; c.vaultV5 = c.vault5; c.vaultV6 = c.vault6; c.vault2 = c.vault7; return c; };
+const market = (ids) => ({ pool: ids.pool, collateral: ids.tbenji }); // the vault binds capital to one pool and collateral
 const KEYS = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'state.json'))).keys;
 const PROVIDERS = { northwind: 'northwind', meridian: 'provider', atlas: 'atlas' }; // UI name -> state.json key name
 const appendLog = (step, hash, note = '', addr) => {
@@ -30,7 +30,7 @@ const appendLog = (step, hash, note = '', addr) => {
 const ERRORS = { 1: 'TooEarly', 2: 'NoCapacity', 3: 'BadAmount', 4: 'BadDiscount', 5: 'NoticeNotOver', 6: 'NothingPending', 7: 'NotProvider', 8: 'NoPrice', 9: 'NothingOwed', 10: 'MarketPaused', 11: 'StalePrice', 12: 'QuoteNotMet', 13: 'UnknownPool', 14: 'NotApproved', 15: 'MarketFull', 16: 'UnsupportedAuction', 17: 'NoAuction', 18: 'BadConfig' };
 const TXLOG = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'txlog.json')));
 const spec = Object.fromEntries(Object.entries(WASMS).map(([k, p]) => [k, contract.Spec.fromWasm(fs.readFileSync(p))]));
-spec.vault2 = spec.vault6;
+spec.vault2 = spec.vault7;
 const read = async (specName, contractId, method, args) => {
   const c = new contract.Client(spec[specName], { contractId, rpcUrl: RPC, networkPassphrase: PASS, publicKey: C().accounts.admin });
   const tx = await c[method](args);
@@ -64,7 +64,7 @@ async function state() {
   const borrowers = [];
   const runs = demoDb().runs.filter((r) => r.pool === ids.pool); // older runs used the first market
   const demoAddr = Object.fromEntries(runs.filter((r) => r.status !== 'failed').slice(-4).map((r) => [r.name.toLowerCase(), r.address]));
-  const who2addr = { ...Object.fromEntries(['asha', 'bela', 'cora', 'dario'].filter((w) => acct[w]).map((w) => [w, acct[w]])), ...demoAddr };
+  const who2addr = { ...Object.fromEntries(['cora', 'elio', 'femi', 'gala'].filter((w) => acct[w]).map((w) => [w, acct[w]])), ...demoAddr };
   const rows = await Promise.all(Object.keys(who2addr).map(async (who) => {
     const addr = who2addr[who];
     const [pos, auction] = await Promise.all([read('pool', ids.pool, 'get_positions', { address: addr }), read('pool', ids.pool, 'get_auction', { auction_type: 0, user: addr })]);
@@ -126,8 +126,8 @@ async function state() {
   return {
     network: 'testnet', v2, latestLedger: latest, fetchedAt: new Date().toISOString(),
     demo: { current: publicRun(runs.slice().reverse().find((r) => r.status !== 'failed' || Date.now() - Date.parse(r.startedAt) < 10 * 60_000)), runs: runs.slice(-6).map(publicRun) },
-    ids: { pool: ids.pool, vault: ids.vault, vault2: ids.vault2, vaultV2: ids.vaultV2, vaultV3: ids.vaultV3, vaultV4: ids.vaultV4, vaultV5: ids.vaultV5, pool1: ids.market1?.pool, oracle: ids.oracle, tbenji: ids.tbenji, tusdc: ids.tusdc, backstop: ids.backstop, factory: ids.factory, comet: ids.comet },
-    cases: json('cases.json', []), pair: json('pair.json', null), tests: json('tests.json', null),
+    ids: { pool: ids.pool, vault: ids.vault, vault2: ids.vault2, vaultV2: ids.vaultV2, vaultV3: ids.vaultV3, vaultV4: ids.vaultV4, vaultV5: ids.vaultV5, vaultV6: ids.vaultV6, sandbox: ids.sandbox, pfund: ids.pfund, pfundIssuer: ids.pfundIssuer, mintIssuer: acct.mintIssuer, pool1: ids.market1?.pool, oracle: ids.oracle, tbenji: ids.tbenji, tusdc: ids.tusdc, backstop: ids.backstop, factory: ids.factory, comet: ids.comet },
+    cases: json('cases.json', []), pair: json('pair.json', null), late: json('late.json', null), tests: json('tests.json', null),
     pool: { status: cfg.status, cFactor: cf, lFactor: lf, maxPositions: cfg.max_positions },
     nav, navTimestamp: navP ? Number(navP.timestamp) : null, usd: usdP ? num(usdP.price) : null,
     coverage: { committed: v2?.market?.capacity ?? 0, outstanding, ratio: outstanding > 0 ? (v2?.market?.capacity ?? 0) / outstanding : null },
@@ -228,7 +228,7 @@ async function issuer() {
     return { address: r.account_id, name: name[r.account_id] || null, balance: Number(b.balance || 0), authorized: !!b.is_authorized };
   }).sort((x, y) => Number(y.authorized) - Number(x.authorized) || y.balance - x.balance);
   const contracts = [];
-  for (const [label, id] of [['Blend pool', ids.pool], ['Standby vault v6', ids.vault2], ['Blend pool, market 1', ids.market1?.pool], ['Standby vault v5', ids.vaultV5], ['Standby vault v4', ids.vaultV4], ['Standby vault v3', ids.vaultV3], ['Standby vault v2', ids.vaultV2], ['Standby vault v1', ids.vault]]) {
+  for (const [label, id] of [['Blend pool', ids.pool], ['Standby vault v7', ids.vault2], ['Standby vault v6', ids.vaultV6], ['Blend pool, market 1', ids.market1?.pool], ['Standby vault v5', ids.vaultV5], ['Standby vault v4', ids.vaultV4], ['Standby vault v3', ids.vaultV3], ['Standby vault v2', ids.vaultV2], ['Standby vault v1', ids.vault]]) {
     if (!id) continue;
     const [auth, bal] = await Promise.all([sacAuthorized(ids.tbenji, id), read('comet', ids.tbenji, 'balance', { id })]);
     contracts.push({ label, id, authorized: auth, balance: bal == null ? null : num(bal) });
@@ -397,7 +397,7 @@ async function walletApprove(address) {
 
 let cache = { at: 0, body: null }, cacheGen = 0;
 
-// --- demo mode: one click opens a real liquidation, and a keeper settles it through vault v6 -------------
+// --- demo mode: one click opens a real liquidation, and a keeper settles it through vault v7 -------------
 // Each run makes a fresh TESTNET-ONLY borrower (key kept in demo.json, never served), resets NAV to 1.00,
 // borrows against TBENJI, marks NAV down to 0.85 and opens a Blend auction. The keeper calls
 // `execute` once the vault's `check` says it is ready; execute needs no provider signature.
@@ -531,6 +531,8 @@ async function demoFreeze({ target, frozen } = {}) {
   tx = await server.prepareTransaction(tx); tx.sign(fund);
   const sent = await server.sendTransaction(tx); if (sent.status === 'ERROR') throw new Error(`${label}: rejected`);
   await waitOk(sent.hash); appendLog(`${label} (demo)`, sent.hash, '', id);
+  // Share out the standby fee right away, so the change in who can settle counts from this ledger.
+  await invoke('vault2', ids.vault2, S.Keypair.fromSecret(keys.admin), 'sync', market(ids), `Sync standby fees: ${label.toLowerCase()}`).catch((e) => console.error('sync failed:', e.message));
   const out = { hash: sent.hash };
   invalidate();
   return { target, frozen, hash: out.hash };
@@ -554,7 +556,7 @@ async function keeperTick() {
         const before = Object.fromEntries(await Promise.all(plist.map(async (a) => [a, await read('vault2', ids.vault2, 'get_commitment', { provider: a, ...market(ids) })])));
         const bBefore = num((await read('comet', ids.tbenji, 'balance', { id: r.address })) ?? 0n);
         const out = await invoke('vault2', ids.vault2, admin, 'execute', { ...market(ids), user: r.address },
-          `StandbyVault v6.execute on ${r.name.toLowerCase()} (demo): debt repaid, each provider paid its quote, the rest back to the borrower`, r.address);
+          `StandbyVault v7.execute on ${r.name.toLowerCase()} (demo): debt repaid, each provider paid its quote, the rest back to the borrower`, r.address);
         let fillers = out.result?.unwrap ? out.result.unwrap() : out.result;
         if (!Array.isArray(fillers)) fillers = [fillers];
         const nameOf = (a) => Object.entries(PROVIDERS).find(([, k]) => C().accounts[k] === a)?.[0] || `${a.slice(0, 4)}…${a.slice(-4)}`;
@@ -657,9 +659,18 @@ async function handler(req, res) {
       res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'max-age=3600' });
       return fs.createReadStream(path.join(__dirname, 'node_modules/@stellar/freighter-api/build/index.min.js')).pipe(res);
     }
+    if (req.url.split('?')[0] === '/vendor/stellar-sdk.js') { // the practice page signs in the browser
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'max-age=3600' });
+      return fs.createReadStream(path.join(__dirname, 'node_modules/@stellar/stellar-sdk/dist/stellar-sdk.min.js')).pipe(res);
+    }
     if (req.url.startsWith('/api/issuer')) {
       const body = await issuerBody();
       res.writeHead(200, { 'content-type': 'application/json', ...edge(30) }); return res.end(JSON.stringify(body));
+    }
+    if (req.url.split('?')[0] === '/api/ids') {
+      const c = C();
+      res.writeHead(200, { 'content-type': 'application/json', ...edge(60) });
+      return res.end(JSON.stringify({ vault2: c.vault2, sandbox: c.sandbox, pfund: c.pfund, pfundIssuer: c.pfundIssuer, mintIssuer: c.accounts.mintIssuer }));
     }
     if (req.url.startsWith('/api/state')) {
       const body = await stateBody();

@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci --omit=dev --prefix app",
-  "buildCommand": "mkdir -p public && cp -R app/ui/assets public/assets",
+  "buildCommand": "mkdir -p public && cp -R app/ui/assets public/assets && mkdir -p public/vendor && cp app/node_modules/@stellar/stellar-sdk/dist/stellar-sdk.min.js public/vendor/stellar-sdk.js",
   "outputDirectory": "public",
   "functions": {
     "api/index.mjs": {

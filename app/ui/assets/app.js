@@ -834,10 +834,10 @@ document.addEventListener('click', async (e) => {
 });
 
 /* =========================== ROUTER =========================== */
-const APP = { overview: renderOverview, auctions: renderAuctions, providers: renderProviders, positions: renderPositions, issuer: renderIssuer, proof: renderProof };
+const APP = { overview: renderOverview, auctions: renderAuctions, providers: renderProviders, positions: renderPositions, issuer: renderIssuer, proof: renderProof, practice: renderPractice };
 const SITE = { home: renderHome, docs: renderDocs, brand: () => {} };
 const LEGACY = { auctions: 'app/auctions', console: 'app/providers', positions: 'app/positions', proof: 'app/proof' };
-function render() { if (!S) return; (APP[page] || SITE[page])?.(S); }
+function render() { if (!S && page !== 'practice') return; (APP[page] || SITE[page])?.(S); }
 function go() {
   let h = location.hash.replace(/^#\/?/, '');
   if (LEGACY[h]) { location.replace('#/' + LEGACY[h]); return; }
@@ -874,7 +874,7 @@ async function pollIssuer() {
   try { const r = await fetch('/api/issuer', { cache: 'no-store' }); if (r.ok) { I = await r.json(); render(); } } catch { /* next time */ }
 }
 window.addEventListener('hashchange', go);
-bindProviders(); bindOverview();
+bindProviders(); bindOverview(); bindPractice();
 renderWallet();
 if (W.address) detectWallet().then((ok) => { if (ok) { checkNetwork(); watchWallet(); } });
 go(); poll(); pollIssuer();

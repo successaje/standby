@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/styles.css?v=42">
+<link rel="stylesheet" href="/assets/styles.css?v=43">
 </head>
 <body class="site">
 
@@ -91,6 +91,7 @@
     <a href="#/app/providers" data-r="providers"><svg><use href="#i-coins"/></svg>Capital providers</a>
     <a href="#/app/issuer" data-r="issuer"><svg><use href="#i-building"/></svg>Issuer controls</a>
     <a href="#/app/proof" data-r="proof"><svg><use href="#i-shield"/></svg>Proof</a>
+    <a href="#/app/practice" data-r="practice" class="nav-try"><svg><use href="#i-cube"/></svg>Try it yourself</a>
   </nav>
   <div class="side-foot"><a href="#/docs">Documentation</a><a href="#/">Back to site</a></div>
 </aside>
@@ -115,7 +116,7 @@
           <p class="lead reveal d2">Lenders only accept collateral they can sell when a loan fails. Fund tokens can only be held by wallets their issuer approves, so ordinary liquidators can't buy them. Standby is committed, issuer-approved capital that buys the collateral at a quoted discount, in one transaction.</p>
           <div class="cta reveal d3">
             <a class="btn lg" href="#/app/overview">Open the desk <span class="arrow">→</span></a>
-            <a class="link" href="#/" data-anchor="how">See how it works</a>
+            <a class="link" href="#/app/practice">Try it yourself, no wallet needed</a>
           </div>
           <a class="proof-line reveal d3" href="#/app/proof">Live on Stellar testnet, on the same Blend code that runs on mainnet <b>See the proof →</b></a>
         </div>
@@ -646,7 +647,7 @@ cd app && npm install && node server.js   <span class="c"># → http://localhost
       <p><span class="ro-hide">Connect Freighter to commit your own testnet capital, or act as one of the demo providers. </span>Every action is a real Soroban transaction on vault v6.</p></div>
       <div class="actions"><a class="chip mono" id="v2-link" target="_blank">Vault v6 ↗</a></div>
     </div>
-    <div class="callout mb ro-only"><svg><use href="#i-shield"/></svg><div><b>You're viewing the public copy, which is read-only.</b><span>Balances, quotes and the fill queue below are live from testnet. Committing and withdrawing need a signer, so those controls run only in a local copy.</span></div></div>
+    <div class="callout mb ro-only"><svg><use href="#i-shield"/></svg><div><b>You're viewing the public copy, which is read-only.</b><span>Balances, quotes and the fill queue below are live from testnet. Committing and withdrawing need a signer, so those controls run only in a local copy. To commit capital yourself, <a class="link" href="#/app/practice">open a practice market</a>.</span></div></div>
     <div class="identity" id="identity"></div>
     <div class="grid g5 mt" id="p-stats"></div>
     <div class="grid g-main mt">
@@ -694,6 +695,22 @@ cd app && npm install && node server.js   <span class="c"># → http://localhost
     <div class="mt" id="prov-depth"></div>
     <div class="panel mt"><h2>Activity</h2><p class="sub">This provider's transactions on testnet.</p>
       <table><thead><tr><th style="width:120px">Time</th><th>Action</th><th class="r">Transaction</th></tr></thead><tbody id="p-log"></tbody></table></div>
+  </div>
+</section>
+
+<section class="view" id="v-practice">
+  <div class="wrap">
+    <div class="page-head"><div><h1>Try it yourself</h1>
+      <p>Open your own lending market on testnet, back it with your own capital, crash the price and see whether the exit holds. No wallet, no sign-up, no real money.</p></div></div>
+    <div class="grid g-main pr">
+      <ol class="panel pr-steps" id="pr-steps"></ol>
+      <div class="pr-side">
+        <div class="panel"><h2 id="pr-chart-h">Your coverage</h2><div id="pr-chart"></div></div>
+        <div class="kpis pr-kpis" id="pr-kpis"></div>
+        <div class="facts" id="pr-ids"></div>
+        <p class="muted pr-note">Your browser makes a throwaway testnet key, keeps it on this device and signs every step with it. PFUND is a practice token, not a real fund. The page only shows what the vault reports on-chain.</p>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -769,10 +786,12 @@ cd app && npm install && node server.js   <span class="c"># → http://localhost
   <a href="#/app/providers" data-r="providers"><svg><use href="#i-coins"/></svg>Capital</a>
   <a href="#/app/issuer" data-r="issuer"><svg><use href="#i-building"/></svg>Issuer</a>
   <a href="#/app/proof" data-r="proof"><svg><use href="#i-shield"/></svg>Proof</a>
+  <a href="#/app/practice" data-r="practice"><svg><use href="#i-cube"/></svg>Try it</a>
 </nav>
 <div class="toasts" id="toasts"></div>
 <script src="/vendor/freighter-api.js"></script>
-<script src="/assets/desk.js?v=2"></script>
-<script src="/assets/app.js?v=41"></script>
+<script src="/assets/desk.js?v=3"></script>
+<script src="/assets/practice.js?v=1"></script>
+<script src="/assets/app.js?v=42"></script>
 </body>
 </html>
