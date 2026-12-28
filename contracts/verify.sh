@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Rebuilds the vault from source and checks it is byte-for-byte the wasm in this repo.
 # With --live, also checks it is what runs at the vault's testnet address.
+# Run it on an Apple-silicon Mac, like the one v7 was built on: Rust gives different bytes on other systems.
 # Needs Rust 1.81 (rustup installs it from rust-toolchain.toml) and the Stellar CLI 22.2.0.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
