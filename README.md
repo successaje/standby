@@ -4,6 +4,8 @@
 
 **Demo video (3:11):** https://youtu.be/z2_mNao8G1A
 
+**DoraHacks:** https://dorahacks.io/build/57040
+
 [![Watch the Standby demo](https://i.ytimg.com/vi/z2_mNao8G1A/maxresdefault.jpg)](https://youtu.be/z2_mNao8G1A)
 
 **Guaranteed exit for permissioned real-world-asset collateral on Stellar.**
