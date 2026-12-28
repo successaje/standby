@@ -8,13 +8,13 @@
 
 [![Watch the Standby demo](https://i.ytimg.com/vi/z2_mNao8G1A/maxresdefault.jpg)](https://youtu.be/z2_mNao8G1A)
 
-**Guaranteed exit for permissioned real-world-asset collateral on Stellar.**
+**Committed exit for permissioned real-world-asset collateral on Stellar.**
 
-Tokenized funds such as money-market and T-bill tokens are issued with `AUTH_REQUIRED`: only wallets the issuer approves can hold them. That breaks liquidations. Anyone can fill a Blend auction, but a filler who isn't approved can't take the collateral, so the transaction reverts. A filler who fills without withdrawing gets stuck holding a pool position they can't exit. The result is that when a loan backed by a tokenized fund goes bad, nobody is allowed to buy the collateral, the auction decays, and lenders take bad debt.
+Tokenized funds such as money-market and T-bill tokens are issued with `AUTH_REQUIRED`: only wallets the issuer approves can hold them. That breaks liquidations. Anyone can fill a Blend auction, but a filler who isn't approved can't take the collateral, so the transaction reverts. A filler who fills without withdrawing gets stuck holding a pool position they can't exit. The result is that when a loan backed by a tokenized fund goes bad, most liquidators aren't allowed to take the collateral. Approved holders are, but none has committed to be there. If none shows up, the auction decays and the pool is left with bad debt.
 
 Standby keeps **issuer-approved capital on call**. Approved providers commit USDC behind a quote ("I'll buy at NAV minus 1.5%"). When a liquidation auction meets those quotes, anyone can call `execute`, and the vault settles it from the queue in one transaction, with no change to the lending pool.
 
-The app opens on that guarantee as an **exit depth curve**: eligible capital stacked by each provider's discount, against the debt it has to cover, read live from the vault. Below it, a **stress tool** answers what happens if the largest provider leaves, if NAV falls, or both.
+The app opens on that commitment as an **exit depth curve**: eligible capital stacked by each provider's discount, against the debt it has to cover, read live from the vault. Below it, a **stress tool** answers what happens if the largest provider leaves, if NAV falls, or both.
 
 Built for **Stellar Hacks: Full Orbit**. Everything below runs on **Stellar testnet** against new instances of the **exact Blend v2 code deployed on mainnet** (pool, backstop and factory matched by wasm hash).
 
@@ -24,7 +24,7 @@ Built for **Stellar Hacks: Full Orbit**. Everything below runs on **Stellar test
 
 As of October 16, 2026, Stellar held **$3.56 billion** of tokenized real-world assets, but only **$4.2 million** was used as lending collateral ([RedStone Research](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/)). The funds are on the chain; they just aren't working.
 
-That report names liquidation access as one of the gaps, because gated assets have no approved buyer on Stellar. Pricing is another: lending needs a trustworthy price around the clock. Pricing is necessary but not enough. Even with a perfect price, a pool can't list a token nobody is allowed to buy in a liquidation. Standby removes that second blocker.
+That report names liquidation access as one of the gaps, because gated assets have no approved buyer lined up on Stellar. Pricing is another: lending needs a trustworthy price around the clock. Pricing is necessary but not enough. Even with a perfect price, a pool can't safely list a token when no approved buyer has committed to be there for a liquidation. Standby is built to remove that second blocker.
 
 [RedStone Settle](https://www.redstone.finance/blog/redstone-settle-bringing-instant-settlement-to-real-world-assets-liquidations) takes a similar approach on EVM chains. Standby does it on Stellar today, on testnet: the capital is committed on-chain in advance, and it settles through Blend unchanged.
 
@@ -63,7 +63,7 @@ The app replays both side by side on its **Proof** page.
 
 ## When settlement is late, lenders come first
 
-After ledger +200 a Blend auction writes off part of the debt, and lenders carry it. Up to v6 our vault still handed the leftover collateral to the borrower. v7 sells it to the same providers at the same quotes, repays the pool, and only then pays the borrower. If the committed capital runs out, the pool gets the collateral itself.
+After ledger +200 a Blend auction writes off part of the debt. The pool's backstop carries it first, then lenders. Up to v6 our vault still handed the leftover collateral to the borrower. v7 sells it to the same providers at the same quotes, repays the pool, and only then pays the borrower. If the committed capital runs out, the pool gets the collateral itself.
 
 | Same loan, NAV $0.85 | Vault v6, late by accident | Vault v7, late on purpose |
 |---|---|---|
@@ -97,7 +97,7 @@ The recovered money goes in through Blend's own `gulp`, which credits the pool's
 | A provider, the vault or the pool is frozen while fees run | A frozen provider earns nothing and the others share it. If nobody can settle, the stream pauses and the sponsor keeps the time |
 | 300 random actions, freezes included | Holds at least what it owes after every step |
 
-**What went wrong along the way.** The first vault's first settlement [failed on-chain](https://stellar.expert/explorer/testnet/tx/012169ec947268f2ab6f3d1dd2e3ad83f32adb75445a3e714636ac4d586f3070): it was simulated too early, so it asked for too few resources. Two first commits sent at the same moment [clashed](https://stellar.expert/explorer/testnet/tx/5becc873fe8a81fb1665b919e0801bd9e289a09e0ad25c0f77f9ec76afc4acad): the first made the shared provider list longer, so the second ran out of resources. Our first run of the two-loan comparison [settled late](https://stellar.expert/explorer/testnet/tx/1623e26258bee8dc096f16078bc47c8f3c4c4a3a701952972612d55f4e58f001): the vault said ready at +196, but our own script crashed before sending, and lenders lost 1,560 of 8,000. Coverage needs more than one keeper. And reviewing v5 turned up a real hole: `execute` accepted any contract as the pool, so a fake one could have taken providers' capital. v5 only ever held test tokens. v6 closed it. That late run also exposed the rule v7 changes: v6 gave Bela 2,300 TBENJI back while lenders took the loss.
+**What went wrong along the way.** The first vault's first settlement [failed on-chain](https://stellar.expert/explorer/testnet/tx/012169ec947268f2ab6f3d1dd2e3ad83f32adb75445a3e714636ac4d586f3070): it was simulated too early, so it asked for too few resources. Two first commits sent at the same moment [clashed](https://stellar.expert/explorer/testnet/tx/5becc873fe8a81fb1665b919e0801bd9e289a09e0ad25c0f77f9ec76afc4acad): the first made the shared provider list longer, so the second ran out of resources. Our first run of the two-loan comparison [settled late](https://stellar.expert/explorer/testnet/tx/1623e26258bee8dc096f16078bc47c8f3c4c4a3a701952972612d55f4e58f001): the vault said ready at +196, but our own script crashed before sending, and 1,560 of 8,000 was written off to the pool's backstop. Coverage needs more than one keeper. And reviewing v5 turned up a real hole: `execute` accepted any contract as the pool, so a fake one could have taken providers' capital. v5 only ever held test tokens. v6 closed it. That late run also exposed the rule v7 changes: v6 gave Bela 2,300 TBENJI back while the backstop took the loss.
 
 ## Earlier testnet runs (vaults v1 to v5)
 
@@ -125,7 +125,7 @@ The app's **Proof** page lists every transaction from the run, grouped by scenar
    - if the auction is past +200, uses the leftover collateral to repay what Blend wrote off;
    - sends the rest back to the **borrower**, or holds it for `claim_refund` if the issuer has frozen them.
 
-**What a provider can't do.** Notice takes 401 ledgers, longer than any Blend auction. Capital under notice stops counting for new loans at once but still settles auctions that are already open. A higher quote applies only to auctions that open later.
+**What a provider can't do.** Notice takes 401 ledgers, longer than any Blend auction. Capital under notice stops counting for new loans at once but still settles auctions that are already open. A higher quote applies only to auctions that open later. There are two ways round this today, listed first under [the limits](#whats-mocked-and-the-limits).
 
 **What it refuses.** Pools it doesn't know, prices more than a day old, auctions it can't cover in full, frozen markets, and auctions with more than one debt or collateral asset.
 
@@ -212,6 +212,8 @@ cd contracts/standby-vault && cargo build --target wasm32-unknown-unknown --rele
 
 This is a hackathon build. Here is everything that isn't production-grade:
 
+- **One approved provider can block a market.** Payouts are direct transfers. If a provider's own trustline limit is too low to receive its fund shares, `check` still says ready but `execute` reverts for everyone in that liquidation. The minimum commitment is enough to do it. The auction then runs like any other Blend auction until the provider raises its limit or the issuer freezes it. We reproduced this in a test after deploying v7. The fix is to hold a share that can't be delivered for the provider to claim later, as the vault already does for borrower refunds.
+- **A provider can drop out without notice.** If it removes its own trustline to the fund token, the vault treats it as not approved and skips it, even in an open auction. Its capital stays locked until notice ends, but it no longer covers anything. A penalty for this isn't built.
 - **TBENJI is a test stand-in**, not Franklin Templeton's BENJI. It's a Stellar asset with `AUTH_REQUIRED` and `AUTH_REVOCABLE`, issued by a test account that plays the fund issuer. No real issuer is involved.
 - **The oracle is Blend's mock SEP-40 oracle.** NAV markdowns are set by hand to trigger liquidations. Production would read a real feed plus the issuer's published NAV. The vault already refuses old prices.
 - **Issuer approval is one `set_trust_line_flags` call by the test issuer.** A real fund would run KYC first.
@@ -219,7 +221,7 @@ This is a hackathon build. Here is everything that isn't production-grade:
 - **The demo providers' testnet keys live on the demo server** so the UI can act as them. Wallet-connected providers sign in Freighter, and the server only relays transactions it built.
 - **No audit.** No key can move vault funds, there is no upgrade path, and 38 tests cover it, but nobody independent has reviewed it.
 - **All or nothing.** The vault settles an auction only if its capital covers the whole bid. With too little it refuses, and settles late if the bid shrinks enough to fit.
-- **Lender recovery has edges.** It is credited to the pool's backstop, not to suppliers directly. If the pool is frozen or paused at that moment, the tokens arrive but are credited later, when anyone calls `gulp`. A borrower with other collateral or debts in the pool is skipped, because the vault can't tell what is really lost.
+- **Lender recovery has edges.** It is credited to the pool's backstop, not to suppliers directly. If the pool is frozen or paused at that moment, the tokens arrive but are credited later, when anyone calls `gulp`. A borrower with other collateral in the pool is skipped, because the vault can't value it. Other debts are not checked: the vault counts the remaining collateral against this debt alone, so it can recover less than was lost.
 - **The vault can't see a freeze by itself.** Fees are shared out whenever someone calls it, and a provider earns for a stretch only if it was approved at both ends. `sync` is open to anyone and should be called right after a freeze.
 - **Practice markets hold a finite stock of test tokens**, enough for about 400 visitors, and nothing stops one person using many.
 - **One debt asset per vault, at most 8 providers per market.** Shares are whole percents of what's left.

@@ -100,8 +100,8 @@ function depth(s, off) {
 }
 function depthHeadline(s) {
   const d = depth(s);
-  if (d.paused) return `<div class="depth-head"><span class="k">Guaranteed exit · TBENJI</span><b class="c-red">Paused</b><small>${esc(s.v2.market.reason)}. No exit until the freeze is lifted.</small></div>`;
-  return `<div class="depth-head"><span class="k">Guaranteed exit · TBENJI</span><b class="num">${fmt(d.total)}<small> TUSDC</small></b>
+  if (d.paused) return `<div class="depth-head"><span class="k">Committed exit · TBENJI</span><b class="c-red">Paused</b><small>${esc(s.v2.market.reason)}. No exit until the freeze is lifted.</small></div>`;
+  return `<div class="depth-head"><span class="k">Committed exit · TBENJI</span><b class="num">${fmt(d.total)}<small> TUSDC</small></b>
     <small>within <b class="num">${(d.maxBps / 100).toFixed(2)}%</b> of NAV · ${d.debt > 0 ? `<b class="num ${d.total >= d.debt ? 'c-signal' : 'c-amber'}">${fmt(d.total / d.debt, 2)}×</b> the TBENJI-backed debt · ` : ''}${d.steps.length} approved provider${d.steps.length === 1 ? '' : 's'}${d.within(200) && d.within(200) < d.total ? ` · ${fmt(d.within(200))} within 2.00%` : ''}${d.frozen.length ? ` · <span class="c-amber">${d.frozen.length} frozen, excluded</span>` : ''}</small></div>`;
 }
 function depthChart(s, o = {}) {

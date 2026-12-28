@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Standby · Capital ready, when it matters</title>
-<meta name="description" content="A guaranteed exit for tokenized fund collateral on Stellar. Issuer-approved capital buys restricted fund tokens out of Blend liquidations at a quoted discount, in one transaction.">
+<meta name="description" content="A committed exit for tokenized fund collateral on Stellar. Issuer-approved capital buys restricted fund tokens out of Blend liquidations at a quoted discount, in one transaction.">
 <meta property="og:title" content="Standby · Capital ready. When it matters.">
 <meta property="og:description" content="Issuer-approved capital that buys restricted fund tokens out of Blend liquidations on Stellar. Live on testnet against an unmodified Blend v2 pool.">
 <meta property="og:type" content="website">
@@ -145,7 +145,7 @@
       </div>
       <div class="cols2 reveal">
         <p>Fund tokens hold their value and earn yield, so lenders want them as collateral. But only wallets the issuer approves can hold one, and Stellar enforces that in the protocol.</p>
-        <p>When a loan fails, an ordinary liquidator can repay the debt and still never take the collateral out. So they stay away, the auction decays, and lenders take the loss.</p>
+        <p>When a loan fails, an ordinary liquidator can repay the debt and still never take the collateral out. So they stay away, the auction decays, and the pool is left with bad debt.</p>
       </div>
     </div>
   </div>
@@ -326,7 +326,7 @@
 
       <h2 id="d-impact">What it unlocks for Stellar</h2>
       <p>As of October 16, 2026, Stellar held $3.56 billion of tokenized real-world assets, but only $4.2 million was used as lending collateral (<a href="https://www.redstone.finance/research/next-phase-rwa-stellar-2026/" target="_blank" rel="noopener">RedStone Research ↗</a>). The assets are on the chain; they just aren't working.</p>
-      <p>That report names liquidation access as one of the gaps, because gated assets have no approved buyer on Stellar. Pricing is another: lending needs a trustworthy price for the asset around the clock. Pricing is necessary but not enough. Even with a perfect price, a pool cannot list a token that nobody is allowed to buy in a liquidation. Standby removes that second blocker, so any pool that already trusts a price can finally list the asset.</p>
+      <p>That report names liquidation access as one of the gaps, because gated assets have no approved buyer lined up on Stellar. Pricing is another: lending needs a trustworthy price for the asset around the clock. Pricing is necessary but not enough. Even with a perfect price, a pool cannot safely list a token when no approved buyer has committed to be there for a liquidation. Standby is built to remove that second blocker, so any pool that already trusts a price can finally list the asset.</p>
       <ul>
         <li><b>For the network:</b> every fund token that becomes collateral pulls stablecoin borrowing, lending volume and fees onto Stellar, the chain where the funds already sit.</li>
         <li><b>For issuers:</b> a reason to issue on Stellar rather than elsewhere: the fund can be used, not just held, with the allow-list intact.</li>
@@ -341,16 +341,19 @@
         <li><b>A written rule for freeze losses.</b> A pause that runs past +200 costs lenders bid decay (about 136 TUSDC in the Orin run). Who bears it has to be agreed before launch.</li>
         <li><b>Spread the capacity.</b> One provider holds most of today's testnet capacity. Mainnet needs several, ideally including the issuer.</li>
         <li><b>A keeper network.</b> Package the keeper as a small open-source bot so any operator can run it.</li>
+        <li><b>Payouts that can't be blocked.</b> Hold a share that can't be delivered for the provider to claim, and penalise providers who drop out.</li>
         <li><b>An audit.</b> The vault is tested against the real Blend contracts (38 tests) but has not been audited.</li>
       </ol>
 
       <h2 id="d-risks">Risks and open questions</h2>
       <ul>
-        <li><b>Concentration.</b> The guarantee is only as deep as the committed capital. The depth curve shows it live; the stress tool shows what is left if the largest provider goes.</li>
+        <li><b>One provider can block a market.</b> Payouts are direct transfers. If a provider's own trustline limit is too low to receive its fund shares, <code>check</code> still says ready but <code>execute</code> reverts for everyone in that liquidation, until the provider raises its limit or the issuer freezes it. We reproduced this in a test after deploying v7. The fix is to hold that share for the provider to claim later.</li>
+        <li><b>Dropping out without notice.</b> A provider that removes its own trustline to the fund token is skipped, even in an open auction. Its capital stays locked until notice ends, but it no longer covers anything. A penalty for this isn't built.</li>
+        <li><b>Concentration.</b> The commitment is only as deep as the committed capital. The depth curve shows it live; the stress tool shows what is left if the largest provider goes.</li>
         <li><b>Freezes during an auction.</b> Standby never fails halfway, but a long pause still lets the auction decay.</li>
         <li><b>Price.</b> Standby prices fills with the pool's own oracle and refuses prices over 24 hours old. A wrong price that is recent is still a wrong fill, for Standby and for the pool alike.</li>
         <li><b>All or nothing.</b> Standby settles an auction only if its capital covers the whole bid. With too little capital it refuses, and settles late if the bid shrinks enough to fit.</li>
-        <li><b>Late settlements.</b> After +200 Blend writes off part of the debt. Leftover collateral now repays that before the borrower gets anything. The money is credited to the pool's backstop, the layer that absorbs bad debt first; Blend offers no way to pay suppliers directly. A borrower who also has other collateral or debts in the pool is not covered by this rule.</li>
+        <li><b>Late settlements.</b> After +200 Blend writes off part of the debt. Leftover collateral now repays that before the borrower gets anything. The money is credited to the pool's backstop, the layer that absorbs bad debt first; Blend offers no way to pay suppliers directly. A borrower who also has other collateral in the pool is not covered by this rule. Other debts are not checked, so for a borrower who has them the vault can recover less than was lost.</li>
         <li><b>Freezes and fees.</b> The vault can't see a freeze until something calls it. Capital frozen between two calls stops earning from the last one, so fees are never paid to it, but they go to the others only once <code>sync</code> or any other call runs.</li>
         <li><b>Keeper liveness.</b> If nobody calls <code>execute</code> in the window, the auction runs like any other Blend auction.</li>
         <li><b>Provider exits.</b> Capital under notice stops counting for new loans at once, but still settles any auction already open, and can't leave for 401 ledgers (about 33 minutes on testnet). A production market would set this in days.</li>
@@ -650,6 +653,6 @@ cd app && npm install && node server.js   <span class="c"># → http://localhost
 <script src="/assets/home.js?v=8"></script>
 <script src="/assets/desk.js?v=5"></script>
 <script src="/assets/practice.js?v=4"></script>
-<script src="/assets/app.js?v=48"></script>
+<script src="/assets/app.js?v=49"></script>
 </body>
 </html>
