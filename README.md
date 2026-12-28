@@ -26,6 +26,8 @@ As of October 16, 2026, Stellar held **$3.56 billion** of tokenized real-world a
 
 That report names liquidation access as one of the gaps, because gated assets have no approved buyer on Stellar. Pricing is another: lending needs a trustworthy price around the clock. Pricing is necessary but not enough. Even with a perfect price, a pool can't list a token nobody is allowed to buy in a liquidation. Standby removes that second blocker.
 
+[RedStone Settle](https://www.redstone.finance/blog/redstone-settle-bringing-instant-settlement-to-real-world-assets-liquidations) takes a similar approach on EVM chains. Standby does it on Stellar today, on testnet: the capital is committed on-chain in advance, and it settles through Blend unchanged.
+
 **An example.** A small importer keeps its cash reserve in a tokenized Treasury fund on Stellar. A supplier wants paying in USDC on Friday. Today it redeems through the issuer and waits, or sells. With a pool that lists the fund behind Standby, it borrows the USDC against its shares in one transaction and keeps earning on the reserve.
 
 | Who | What they do | What they get |
