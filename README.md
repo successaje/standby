@@ -22,9 +22,9 @@ Built for **Stellar Hacks: Full Orbit**. Everything below runs on **Stellar test
 
 ## Why it matters
 
-More than **$3 billion** of tokenized real-world assets lived on Stellar by July 2026, but just over **$2 million** sat in the Blend pools that accept them ([RedStone research, via crypto.news](https://crypto.news/stellars-3b-rwa-market-faces-a-2m-defi-gap/)). The funds are on the chain; they just aren't working.
+As of October 16, 2026, Stellar held **$3.56 billion** of tokenized real-world assets, but only **$4.2 million** was used as lending collateral ([RedStone Research](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/)). The funds are on the chain; they just aren't working.
 
-That report blames pricing first: lending needs a trustworthy price around the clock. Pricing is necessary but not enough. Even with a perfect price, a pool can't list a token nobody is allowed to buy in a liquidation. Standby removes that second blocker.
+That report names liquidation access as one of the gaps, because gated assets have no approved buyer on Stellar. Pricing is another: lending needs a trustworthy price around the clock. Pricing is necessary but not enough. Even with a perfect price, a pool can't list a token nobody is allowed to buy in a liquidation. Standby removes that second blocker.
 
 **An example.** A small importer keeps its cash reserve in a tokenized Treasury fund on Stellar. A supplier wants paying in USDC on Friday. Today it redeems through the issuer and waits, or sells. With a pool that lists the fund behind Standby, it borrows the USDC against its shares in one transaction and keeps earning on the reserve.
 
