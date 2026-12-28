@@ -26,7 +26,7 @@ Deadline: **29 December 2026, 21:00 UTC+1**. Check the hackathon page for its ex
 - [x] Submitted to the hackathon, video included: https://dorahacks.io/build/57040
 - [x] A full practice market run on the public site, freeze included, [settled at +196](https://stellar.expert/explorer/testnet/tx/91337e06f784f9133248dfc3df657285f9e0fcb246bdccbc5311f84bdf037d8e)
 - [x] Judges get the Vercel link. The Render mirror sleeps after 15 idle minutes and takes about a minute to wake.
-- [ ] Test the provider console with the real Freighter extension (only the API path has been tested).
+- [x] Provider console tested with a real wallet extension, run locally on testnet: trustlines, approval, commit, notice, withdraw
 
 ## What the video covers
 
