@@ -313,7 +313,7 @@
 
       <h2 id="d-fees">Who pays for capital that waits</h2>
       <p>Capital on call has a cost whether or not a loan fails. In vault v7 a provider is paid twice: a <b>standby fee</b> while it waits, and its <b>quoted discount</b> when it settles. The first is funded by whoever needs the coverage, usually the lending pool's operator, with <code>fund_fees</code>. The second is paid by the borrower out of the collateral.</p>
-      <p>What it costs a pool is simple to work out: the share of debt covered, times the fee rate. As an illustration, covering 50% of a pool's debt at a 2% yearly fee adds 1% a year to the cost of that debt. Those rates are an example, not a market quote; no provider has priced this yet. The rate running on testnet is set high so the fee is visible within minutes.</p>
+      <p>What it costs a pool is simple to work out: the share of debt covered, times the fee rate. As an illustration, covering 50% of a pool's debt at a 2% yearly fee adds 1% a year to the cost of that debt. Those rates are an example, not a market quote; no provider has priced this yet. At 2% a provider earns less than 13-week T-bills paid on 24 December 2026 (4.45%) unless its capital also settles liquidations, so the real rate may need to be higher. The rate running on testnet is set high so the fee is visible within minutes.</p>
 
       <h2 id="d-stellar">Why Stellar</h2>
       <ul>

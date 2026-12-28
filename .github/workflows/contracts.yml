@@ -1,7 +1,7 @@
 name: contracts
 on:
   push:
-    branches: [main, ci]
+    branches: [main]
     paths: ['contracts/**', 'blend-tests/**', 'wasm/**', '.github/workflows/contracts.yml']
   pull_request:
   workflow_dispatch:

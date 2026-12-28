@@ -6,6 +6,8 @@
 
 **DoraHacks:** https://dorahacks.io/build/57040
 
+[![contracts](https://github.com/successaje/standby/actions/workflows/contracts.yml/badge.svg?branch=main)](https://github.com/successaje/standby/actions/workflows/contracts.yml)
+
 [![Watch the Standby demo](https://i.ytimg.com/vi/z2_mNao8G1A/maxresdefault.jpg)](https://youtu.be/z2_mNao8G1A)
 
 **Committed exit for permissioned real-world-asset collateral on Stellar.**
@@ -17,6 +19,14 @@ Standby keeps **issuer-approved capital on call**. Approved providers commit USD
 The app opens on that commitment as an **exit depth curve**: eligible capital stacked by each provider's discount, against the debt it has to cover, read live from the vault. Below it, a **stress tool** answers what happens if the largest provider leaves, if NAV falls, or both.
 
 Built for **Stellar Hacks: Full Orbit**. Everything below runs on **Stellar testnet** against new instances of the **exact Blend v2 code deployed on mainnet** (pool, backstop and factory matched by wasm hash).
+
+## Check it in two minutes
+
+1. **See a finished settlement.** Open the [Proof page](https://standby-phi.vercel.app/#/app/proof): two identical $8,000 loans, one rejected by the asset, one settled.
+2. **Check it on-chain.** The ordinary buyer was [rejected](https://stellar.expert/explorer/testnet/tx/a217771f65121bdc1d2564afc3413654130b4d43a7a7873afd3642ba7653ef54). Standby [settled in one transaction](https://stellar.expert/explorer/testnet/tx/f5f69e2c08517035449c1b251da1ac42d13124f70492ebc814955d3d48e6278d).
+3. **Check the code.** GitHub runs all 38 tests against Blend's real contracts, then rebuilds the vault and checks it is byte-for-byte the deployed one: [latest run](https://github.com/successaje/standby/actions/workflows/contracts.yml).
+
+Got 20 minutes? [Run your own liquidation](https://standby-phi.vercel.app/#/app/practice). It needs no wallet; most of the time is the auction itself.
 
 ---
 
@@ -43,6 +53,22 @@ That report names liquidation access as one of the gaps, because gated assets ha
 **If it works:** every fund token that becomes collateral pulls stablecoin borrowing, lending volume and fees onto Stellar; issuers get a reason to issue here; Blend gets deeper markets backed by government debt; and "approved buyer of last resort" becomes a business any permissioned asset can reuse.
 
 The app's docs cover use cases, the road to mainnet and the open risks in full.
+
+## Why wouldn't approved buyers just run a bot?
+
+They can, and Standby doesn't stop them. If an approved buyer fills an auction first, the pool is repaid and that's a good result. But a bot makes no promise. A pool deciding whether to list a fund can't see how much money is behind it, or whether it will still be there in a crash. Standby puts that money on-chain, with a price and a notice period, so the pool can check it before it lends. (Two known gaps in that promise are listed under [the limits](#whats-mocked-and-the-limits).)
+
+**The promise has to be paid for.** Here is one provider with $10,000 committed for a year:
+
+| | Per year |
+|---|---|
+| Given up by not holding 13-week T-bills at [4.45%](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_bill_rates&field_tdr_date_value_month=202612) (24 December 2026) | −$445 |
+| Standby fee, at our example rate of 2% | +$200 |
+| Each time the full $10,000 settles at NAV minus 1.5%, before redemption costs | +$152 |
+
+So at 2% a provider needs about 1.6 full settlements a year just to match T-bills. In a quiet year it loses out. For the fee alone to match them it has to be about 4.45%, which costs a pool about 2.2% a year on its debt at 50% cover. That may be too much for some pools.
+
+The way to lower that cost is to let committed capital earn while it waits. **That isn't built**, and no real provider has priced this yet.
 
 ## Two identical loans, one difference
 
@@ -183,11 +209,15 @@ cd blend-tests/blend-contracts-v2 && cargo test -p test-suites --test test_stand
 
 Set `BLEND_WASM=1` to run the same 38 tests against Blend's compiled contracts instead of its Rust source. Both pass.
 
-**Build the vault:**
+**Build the vault, and check it is what's deployed** (needs an Apple-silicon Mac and the Stellar CLI 22.2.0):
 
 ```bash
-cd contracts/standby-vault && cargo build --target wasm32-unknown-unknown --release
+./contracts/verify.sh --live
 ```
+
+It rebuilds v7 from source and compares three hashes: your build, the wasm in this repo and the contract live on testnet. Two things change the hash without changing the code: Rust writes local folder paths into the wasm, which the script maps, and it gives different bytes on Linux, which is why this check runs on a Mac. GitHub [runs it too](https://github.com/successaje/standby/actions/workflows/contracts.yml).
+
+To just build the vault, on any system: `cd contracts/standby-vault && cargo build --target wasm32-unknown-unknown --release`.
 
 ## Testnet addresses
 
